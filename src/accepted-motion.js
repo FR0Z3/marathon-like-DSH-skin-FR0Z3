@@ -8,7 +8,7 @@ const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:56
 // A workspace flip is assembled by ~85 % of its duration; the finished number, name and path then
 // stay on screen for only a few frames before clear() tears the overlay down. This hold (in ms at
 // full speed) keeps the finished frame readable without lengthening the motion itself.
-const LED_WORKSPACE_HOLD = 1400;
+const LED_WORKSPACE_HOLD = 900;
 function acceptedDuration(kind, motion) { return motion === 'off' ? 0 : Math.round(ACCEPTED_MOTION[kind] * (motion === 'quiet' ? .3 : 1)); }
 function nativeRightTrack(columns) { return Number(/minmax\(0px,\s*([\d.]+)px\)\s*$/.exec(columns)?.[1]??0); }
 function compactRailColumns(columns) {
@@ -34,7 +34,10 @@ function nativePaneKey(pane,panel) {
 
 // Mask v3 (print slab). Columns per event: workspace 4, page and side panels 3, dialog 2, menus 1.
 const MASK_COLUMNS=Object.freeze({workspace:4,page:3,columns:3,dialog:2,trace:1,menu:1,hover:1});
-const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:120,hold:45,exit:135},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
+// Session switches used to run the 3-column slab at 120/45/135 (a 360 ms pass with almost no
+// pause). It now shares the 4-column numbers 150/90/180, the values the workspace slab already
+// uses, so a session switch finally reads like a switch instead of a flash.
+const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:150,hold:90,exit:180},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
 const MASK_STAGGER=30,MASK_EASE='cubic-bezier(.7,0,.2,1)';
 // [enters from, leaves towards]: the slab falls in and keeps going, so the new surface shows from the leading edge.
 const MASK_SHUTTER=Object.freeze({'down-up':['inset(0 0 100% 0)','inset(100% 0 0 0)'],'left-right':['inset(0 100% 0 0)','inset(0 0 0 100%)'],'right-left':['inset(0 0 0 100%)','inset(0 100% 0 0)']});
@@ -140,7 +143,7 @@ function createAcceptedMotionController(getMotion) {
   const shellSurfaces=new Map(),dockBodies=new Map(),railFrames=new Map();
   const controller = new AbortController(), ease = 'cubic-bezier(.2,.78,.25,1)';
   const panelSelector = moduleSelector('.acid-model-popover,.acid-dialog[open],.AnXs9G_panel,[data-trigger-menu],.haSm5q_details,[role="dialog"]:not(.acid-dialog)');
-  let disposed = false, pendingStage, routeRun, workspaceRun, navigationFrame, observedFrame;
+  let disposed = false, pendingStage, routeRun, workspaceRun, navigationFrame, observedFrame, workspaceTicket = 0;
   const geometryObserver=new MutationObserver(()=>scanShellSurfaces());
   const localRouteSelector=moduleSelector('.Dc7zOa_tab,[data-row-key^="session:"][role="treeitem"]');
 
@@ -418,7 +421,7 @@ function createAcceptedMotionController(getMotion) {
     routeRun=undefined;pendingStage=undefined;
     for(const record of [...shellSurfaces.values(),...dockBodies.values()])record.captured=undefined;
   }
-  function cancelWorkspace() { workspaceRun?.finish();workspaceRun=undefined; }
+  function cancelWorkspace() { workspaceTicket++;workspaceRun?.finish();workspaceRun=undefined; }
   // Marathon chrome replaces the digit roll with an LED flip, scored against the workspace mask:
   // 0–14 % the old number breaks into dots · 11–43 % the scan line wipes them left → right ·
   // 43–84 % the new number lights row by row, the leading rows in the workspace colour ·
@@ -433,6 +436,10 @@ function createAcceptedMotionController(getMotion) {
     const clear=()=>{cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';};
     // The hold scales with the running profile: quiet flips at 0.3 keep the same proportion.
     const hold=Math.round(LED_WORKSPACE_HOLD*duration/ACCEPTED_MOTION.workspace),holdRatio=duration?hold/duration:0;
+    // The hand-back happens the moment the motion ends: the clones go away and the original nodes
+    // (already painted with the new value) take over, so nothing stale can stay on screen. Only the
+    // counter keeps its dot mask for the hold, which is what the pause is actually made of.
+    let detailCopy=null,handedBack=false;
     const current=run(index,duration+hold,clear);workspaceRun=current;
     const place=clone=>{
       clone.classList.add('acid-led-clone');clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
@@ -449,7 +456,7 @@ function createAcceptedMotionController(getMotion) {
     // random letters shown before each one locks take exactly its width — nothing reflows.
     const decoders=[];
     if(detail){
-      const copy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
+      const copy=detailCopy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
       // The copy keeps #workspace-name: the name's type is keyed on that id. It comes after the
       // original in the DOM, so every lookup still finds the original.
       // Placed from client rects, not offset*: those round to whole pixels, and a fraction of a pixel
@@ -489,6 +496,11 @@ function createAcceptedMotionController(getMotion) {
     const draw=()=>{
       if(current.ended){clear();return;}
       const k=(performance.now()-t0)/duration,wipe=ledLerp(0,w,(k-.11)/.32);
+      if(k>=1&&!handedBack){
+        handedBack=true;
+        if(detail)detail.style.opacity='';
+        for(const node of [old,edge,detailCopy,scan])node?.remove();
+      }
       if(k<.43){
         const radius=ledLerp(LED_FULL,LED_DOT,k/.14),key=stamp(radius)+'|'+stamp(wipe);
         if(painted.old!==key){
@@ -535,7 +547,22 @@ function createAcceptedMotionController(getMotion) {
     // what "the animation stopped halfway and the workspace just switched" looked like.
     if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)return;
     cancelWorkspace();
-    if(chromeMarathon())return ledWorkspace(button,index,label,ordinal,name,acceptedDuration('workspace',getMotion()));
+    if(chromeMarathon()){
+      const duration=acceptedDuration('workspace',getMotion());
+      if(!duration)return;
+      // The switch also rewrites theme tokens and re-renders the masthead on this same tick. The
+      // flip's phases are wall-clock based, so a stall here eats its first frames — which reads as
+      // "the transition was missed". Two frames put the start behind that render; a newer switch
+      // invalidates the pending one through the ticket.
+      const ticket=++workspaceTicket;
+      const begin=depth=>{
+        if(ticket!==workspaceTicket)return;
+        if(depth>0){requestAnimationFrame(()=>begin(depth-1));return;}
+        ledWorkspace(button,index,label,ordinal,name,duration);
+      };
+      requestAnimationFrame(()=>begin(1));
+      return;
+    }
     const previous=index.textContent,value=formatWorkspaceIndex(ordinal);paintDigits(index,value);index.dataset.ordinal=String(ordinal);label.textContent=name;
     button.setAttribute('aria-label',`切换工作区：${value} ${name}`);index.dataset.calibration='scan-digits-only';
     const duration=acceptedDuration('workspace',getMotion());if(!duration)return;
