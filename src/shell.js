@@ -85,6 +85,19 @@ function csHead(n,en,label){return h('div',{className:'acid-cs-head'},h('span',n
 function csSegmented(options,value,onPick,label){
   return h('div',{className:'acid-cs-seg',role:'group','aria-label':label},...options.map(([key,text])=>h('button',{key,type:'button','aria-pressed':value===key,onClick:()=>onPick(key)},text)));
 }
+// The Plugins page opens this when the bundle's row is configured. Motion and canvas are client
+// state, so they write straight into the appearance store and take effect on the next frame;
+// host flags (masthead height, diagnostics, desktop icon) live in the bundle config and restart.
+function PluginConfigPage({view,useAppearance,updateAppearance}){
+  const appearance=useAppearance();
+  if(view==='summary')return h('span',null,'MOTION · CANVAS');
+  return h('div',{className:'acid-plugin-config'},
+    h('section',{className:'acid-pc-block'},h('b',null,'MOTION'),
+      csSegmented([['full','FULL'],['quiet','QUIET'],['off','OFF']],appearance.motion,value=>updateAppearance({motion:value}),'motion')),
+    h('section',{className:'acid-pc-block'},h('b',null,'CANVAS'),
+      csSegmented([['paper','PAPER'],['night','NIGHT'],['adaptive','ADAPTIVE']],appearance.canvas,value=>updateAppearance({canvas:value}),'canvas')),
+    h('p',{className:'acid-pc-note'},'Masthead height · diagnostics · desktop icon are Host config (cordis.patch.yml) and need a restart.'));
+}
 function ColorSystem({t,appearance,updateAppearance,items,numbers,identity,marks,activity,setWorkspaceColor,setWorkspaceMark}){
   const [open,setOpen]=React.useState(null);
   const mode=appearance.mode,palette=appearance.palettes[mode],scheme=makeScheme(mode,palette);

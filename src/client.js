@@ -386,6 +386,9 @@ window.__ModuleLoader__.load({
       register('conversation.hero.brand.mark', 'industrial.hero', HeroMark, { priority: -50 });
       register('sidebar.footer.action', 'industrial.signature', AppearanceFooter, { order: 1000 });
       register('settings.header', 'industrial.settings-header', SettingsHeader, { priority: -50 });
+      // The bundle's row on the Plugins page. Motion and canvas are client state, so the page
+      // writes them straight through the appearance store; host flags stay in the bundle config.
+      register('plugins.row.config', 'industrial.acid.config', props => h(PluginConfigPage, { ...props, useAppearance, updateAppearance }), { key: 'dsh-industrial-acid-skin#industrial-acid-skin' });
       register('settings.general.item', 'industrial.canvas', CanvasRow, { order: 12 });
       register('settings.general.item', 'industrial.marathon', props=>h(MarathonSettings,{...props,useMarathon,store:marathonStore,play:playMarathon,applyTheme:()=>updateAppearance({palettes:MARATHON_THEME})}), { order: 13 });
       installModelControls(ctx, useAppearance);

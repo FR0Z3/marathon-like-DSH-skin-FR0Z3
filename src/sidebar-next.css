@@ -342,3 +342,9 @@ html[data-industrial-motion=off] .acid-drawer-handle[data-state=alert]{animation
 .acid-cs-mark-pick[data-on]{border-color:var(--dsw-alias-label-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-label-primary)}
 .acid-cs-mark-pick:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}
 .acid-cs-mark-pick>.acid-cs-mark{pointer-events:none}
+/* Plugins page: the bundle's row configuration. Only client-side settings live here; host flags
+   (masthead height, diagnostics, desktop icon) stay in the bundle config and need a restart. */
+.acid-plugin-config{display:flex;flex-direction:column;gap:14px;padding:4px 0 8px}
+.acid-pc-block{display:flex;flex-direction:column;gap:8px;max-width:360px}
+.acid-pc-block>b{font:700 10px/1 var(--acid-mono);letter-spacing:.14em;color:var(--dsw-alias-label-secondary)}
+.acid-pc-note{margin:0;font:12px/1.45 var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}
