@@ -1,10 +1,10 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-industrial-acid-skin',
+  id: 'marathon-like-dsh-skin-fr0z3',
   factory: (require) => {
     const React = require('react');
     const { createPortal, flushSync } = require('react-dom');
     const h = React.createElement;
-    const ID = 'dsh-industrial-acid-skin';
+    const ID = 'marathon-like-dsh-skin-fr0z3';
     const CSS = "__SKIN_CSS__";
     const MASTHEAD = "__MASTHEAD_SVG__";
     const SYMBOL = "__SYMBOL_SVG__";
@@ -77,12 +77,14 @@ window.__ModuleLoader__.load({
     /*__SHELL_CORE__*/
     /*__SIDEBAR_CORE__*/
     /*__MODEL_CORE__*/
-    const PREF = `${ID}:canvas`;
-    const PALETTE_PREF = `${ID}:palettes`;
-    const MOTION_PREF = `${ID}:motion`;
-    const SIDEBAR_PREF = `${ID}:sidebar-style`;
-    const WORKSPACE_ACCENT_PREF = `${ID}:workspace-accent`;
-    const COLOR_SET_PREF = `${ID}:workspace-color-set`;
+    // Storage keys keep the skin's original name on purpose: the fork renamed the bundle, but
+    // renaming these would orphan every existing palette / canvas / workspace-identity setting.
+    const PREF = 'dsh-industrial-acid-skin:canvas';
+    const PALETTE_PREF = 'dsh-industrial-acid-skin:palettes';
+    const MOTION_PREF = 'dsh-industrial-acid-skin:motion';
+    const SIDEBAR_PREF = 'dsh-industrial-acid-skin:sidebar-style';
+    const WORKSPACE_ACCENT_PREF = 'dsh-industrial-acid-skin:workspace-accent';
+    const COLOR_SET_PREF = 'dsh-industrial-acid-skin:workspace-color-set';
     const normalizeWorkspaceAccent = value => value === 'off' ? 'off' : 'on';
     const normalizeSidebar = value => value === 'classic' ? 'classic' : 'next';
     const NS = 'industrial.acid';
@@ -388,7 +390,7 @@ window.__ModuleLoader__.load({
       register('settings.header', 'industrial.settings-header', SettingsHeader, { priority: -50 });
       // The bundle's row on the Plugins page. Motion and canvas are client state, so the page
       // writes them straight through the appearance store; host flags stay in the bundle config.
-      register('plugins.row.config', 'industrial.acid.config', props => h(PluginConfigPage, { ...props, useAppearance, updateAppearance }), { key: 'dsh-industrial-acid-skin#industrial-acid-skin' });
+      register('plugins.row.config', 'industrial.acid.config', props => h(PluginConfigPage, { ...props, useAppearance, updateAppearance }), { key: 'marathon-like-dsh-skin-fr0z3#acid-skin-fr0z3' });
       register('settings.general.item', 'industrial.canvas', CanvasRow, { order: 12 });
       register('settings.general.item', 'industrial.marathon', props=>h(MarathonSettings,{...props,useMarathon,store:marathonStore,play:playMarathon,applyTheme:()=>updateAppearance({palettes:MARATHON_THEME})}), { order: 13 });
       installModelControls(ctx, useAppearance);

@@ -115,14 +115,14 @@ test('a stylesheet inventory resolves modules that are not mounted yet', () => {
   const { modulesFromStylesheets } = require(path.join(__dirname, '..', 'src', 'module-map.cjs'));
   // Sidebar CSS is known; the workspace tree has not rendered at all.
   const doc = sheetDoc([{ textContent: `.${BUILT}_root{display:flex}.${BUILT}_footArea{color:red}`, dataset: {} }]);
-  const inventory = modulesFromStylesheets(doc, 'dsh-industrial-acid-skin');
+  const inventory = modulesFromStylesheets(doc, 'marathon-like-dsh-skin-fr0z3');
   assert.equal(inventory.get(BUILT).size, 2);
 });
 
 test('class names split at their last underscore so dashed and underscore hashes survive', () => {
   const { modulesFromStylesheets } = require(path.join(__dirname, '..', 'src', 'module-map.cjs'));
   const doc = sheetDoc([{ textContent: '.rh_gBW_table{x:1}.Kjh-qa_listArea{y:2}._77Pn0W_row{z:3}', dataset: {} }]);
-  const inventory = modulesFromStylesheets(doc, 'dsh-industrial-acid-skin');
+  const inventory = modulesFromStylesheets(doc, 'marathon-like-dsh-skin-fr0z3');
   assert.ok(inventory.get('rh_gBW')?.has('table'));
   assert.ok(inventory.get('Kjh-qa')?.has('listArea'));
   assert.ok(inventory.get('_77Pn0W')?.has('row'));
@@ -131,10 +131,10 @@ test('class names split at their last underscore so dashed and underscore hashes
 test('the skin never resolves against its own stylesheet', () => {
   const { modulesFromStylesheets } = require(path.join(__dirname, '..', 'src', 'module-map.cjs'));
   const doc = sheetDoc([
-    { textContent: `.${BUILT}_root{x:1}`, dataset: { plugin: 'dsh-industrial-acid-skin' } },
+    { textContent: `.${BUILT}_root{x:1}`, dataset: { plugin: 'marathon-like-dsh-skin-fr0z3' } },
     { textContent: '.acid-drawer{x:1}', dataset: {} }
   ]);
-  const inventory = modulesFromStylesheets(doc, 'dsh-industrial-acid-skin');
+  const inventory = modulesFromStylesheets(doc, 'marathon-like-dsh-skin-fr0z3');
   assert.equal(inventory.size, 0);
 });
 

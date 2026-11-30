@@ -5,6 +5,10 @@ let activeAcceptedMotion;
 const composerSelector=()=>moduleSelector('[data-composer-card=true],.RlGAzG_card');
 const KEY_BUTTONS='.acid-masthead button,.acid-ws-command,.acid-drawer-handle,.acid-thin-expand,.acid-dialog button';
 const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:560,menu:500,dialog:600,composer:360,trace:500,signal:1200});
+// A workspace flip is assembled by ~85 % of its duration; the finished number, name and path then
+// stay on screen for only a few frames before clear() tears the overlay down. This hold (in ms at
+// full speed) keeps the finished frame readable without lengthening the motion itself.
+const LED_WORKSPACE_HOLD = 1400;
 function acceptedDuration(kind, motion) { return motion === 'off' ? 0 : Math.round(ACCEPTED_MOTION[kind] * (motion === 'quiet' ? .3 : 1)); }
 function nativeRightTrack(columns) { return Number(/minmax\(0px,\s*([\d.]+)px\)\s*$/.exec(columns)?.[1]??0); }
 function compactRailColumns(columns) {
@@ -427,7 +431,9 @@ function createAcceptedMotionController(getMotion) {
     let frame=0,tick=0;
     const detail=button.querySelector('.workspace-detail');
     const clear=()=>{cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';};
-    const current=run(index,duration,clear);workspaceRun=current;
+    // The hold scales with the running profile: quiet flips at 0.3 keep the same proportion.
+    const hold=Math.round(LED_WORKSPACE_HOLD*duration/ACCEPTED_MOTION.workspace),holdRatio=duration?hold/duration:0;
+    const current=run(index,duration+hold,clear);workspaceRun=current;
     const place=clone=>{
       clone.classList.add('acid-led-clone');clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
       clone.setAttribute('aria-hidden','true');clone.dataset.acidMotionOwned='';
@@ -491,7 +497,7 @@ function createAcceptedMotionController(getMotion) {
         }
       }else old.style.visibility='hidden';
       scan.style.transform=`translateX(${wipe}px)`;scan.style.opacity=k>.09&&k<.45?'1':'0';
-      if(k>=1){clear();return;}
+      if(k>=1+holdRatio){clear();return;}
       tick++;
       for(const d of decoders)if(!d.done&&k>=d.from+d.span){d.el.textContent=d.text;d.done=true;}
       // Letters wait in cipher, then lock one by one. A frame now writes a handful of glyphs

@@ -1,8 +1,8 @@
 // NEXT sidebar: staggered workspace strips, hover flyout, identity colours.
 // Native rows stay mounted and own every action; this layer only arranges
 // them and proxies interaction, so ordering, menus and drag reorder stay native.
-const IDENTITY_PREF=`${ID}:workspace-identity`;
-const WORKSPACE_COLORS_PREF=`${ID}:workspace-colors`;
+const IDENTITY_PREF='dsh-industrial-acid-skin:workspace-identity';
+const WORKSPACE_COLORS_PREF='dsh-industrial-acid-skin:workspace-colors';
 function normalizeWorkspaceColors(value){
   return Object.fromEntries(Object.entries(value&&typeof value==='object'&&!Array.isArray(value)?value:{}).flatMap(([id,color])=>{
     const hex=normalizeHex(color,null);return hex?[[id,hex]]:[];
@@ -64,7 +64,7 @@ const MARK_CANDIDATE_SEEDS=Object.freeze([7,19,31,47,71,97,131,173]);
 const MARK_CANDIDATES=Object.freeze(MARK_FAMILIES.flatMap(family=>MARK_CANDIDATE_SEEDS.map(seed=>
   Object.freeze({id:`${family}:${seed}`,family,seed}))));
 const MARK_CANDIDATE_BY_ID=new Map(MARK_CANDIDATES.map(candidate=>[candidate.id,candidate]));
-const WORKSPACE_MARKS_PREF=`${ID}:workspace-marks`;
+const WORKSPACE_MARKS_PREF='dsh-industrial-acid-skin:workspace-marks';
 function normalizeWorkspaceMarks(value){
   const out={};
   if(!value||typeof value!=='object')return out;
@@ -157,7 +157,7 @@ function identityInk(color,custom=false){return custom?foreground(color):STRIP_I
 // drop out and the rest close the gap in order. A reorder the user performs
 // (native drag, or dragging strips) rewrites the order, so numbers always
 // follow what is on screen.
-const ORDER_PREF=`${ID}:workspace-order`;
+const ORDER_PREF='dsh-industrial-acid-skin:workspace-order';
 function rankWorkspaces(stored,ids,adopt=false){
   const present=new Set(ids);
   let order=[...new Set((Array.isArray(stored)?stored:[]).filter(id=>typeof id==='string'))];

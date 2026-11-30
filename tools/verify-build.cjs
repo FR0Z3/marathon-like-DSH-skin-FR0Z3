@@ -11,7 +11,7 @@ const { hostStyles } = require('./host-styles.cjs');
 
 const ASAR = process.env.DSH_ASAR || '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar';
 const SRC = path.join(__dirname, '..', 'src');
-const OWN = 'dsh-industrial-acid-skin';
+const OWN = 'marathon-like-dsh-skin-fr0z3';
 
 const CSS = fs.readdirSync(SRC)
   .filter(name => name.endsWith('.css'))

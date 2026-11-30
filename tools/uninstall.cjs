@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const ID = 'dsh-industrial-acid-skin';
+const ID = 'marathon-like-dsh-skin-fr0z3';
 const profile = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'profiles', 'desktop');
 const file = path.join(profile, 'package.json');
 const text = fs.readFileSync(file, 'utf8');

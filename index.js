@@ -5,7 +5,7 @@ import { installDesktopIcon } from './lib/desktop-icon-host.js';
 import { installWindowControlHost } from './lib/window-control-host.js';
 
 /** Host half: validates options and serves counters from read-only session observations. */
-export const name = 'industrial-acid-skin';
+export const name = 'acid-skin-fr0z3';
 
 /** Mount daily usage counters and the optional temporary validation connection. */
 export function apply(ctx, raw = {}) {

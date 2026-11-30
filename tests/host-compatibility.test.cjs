@@ -9,7 +9,7 @@ const { mapModules, modulesFromStylesheets } = require('../src/module-map.cjs');
 test('installed host maps right sidebar and font controls to their actual stylesheets', { skip: !process.env.DSH_ASAR }, () => {
   const sheets = hostStyles(process.env.DSH_ASAR);
   const doc = { querySelectorAll: selector => selector === 'style' ? sheets : [] };
-  const inventory = modulesFromStylesheets(doc, 'dsh-industrial-acid-skin');
+  const inventory = modulesFromStylesheets(doc, 'marathon-like-dsh-skin-fr0z3');
   const src = path.join(__dirname, '..', 'src');
   const css = fs.readdirSync(src).filter(name => name.endsWith('.css'))
     .map(name => fs.readFileSync(path.join(src, name), 'utf8')).join('\n');

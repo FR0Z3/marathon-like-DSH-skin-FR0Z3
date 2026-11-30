@@ -20,7 +20,7 @@ function run(home) {
 
 function fakeHome(version) {
   const home = mkdtempSync(join(tmpdir(), 'acid-verify-'));
-  const dir = join(home, '.dsh', 'plugins', 'dsh-industrial-acid-skin', version, 'lib');
+  const dir = join(home, '.dsh', 'plugins', 'marathon-like-dsh-skin-fr0z3', version, 'lib');
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, 'window-control-host.js'),
@@ -39,5 +39,5 @@ test('checks the version directory that is installed, not a pinned one', () => {
 test('says so when nothing is deployed instead of printing nothing', () => {
   const home = mkdtempSync(join(tmpdir(), 'acid-verify-empty-'));
   const out = run(home);
-  assert.match(out, /no deployed dsh-industrial-acid-skin/);
+  assert.match(out, /no deployed marathon-like-dsh-skin-fr0z3/);
 });

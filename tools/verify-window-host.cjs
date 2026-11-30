@@ -9,7 +9,7 @@ const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const home = homedir();
-const PACKAGE = 'dsh-industrial-acid-skin';
+const PACKAGE = 'marathon-like-dsh-skin-fr0z3';
 const HOST = join('lib', 'window-control-host.js');
 
 // The plugin is deployed twice: pnpm copies it into the profile's node_modules, and the versioned

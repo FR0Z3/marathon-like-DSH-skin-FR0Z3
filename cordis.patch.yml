@@ -1,6 +1,6 @@
 - insert:
-    - id: industrial-acid-skin
-      name: dsh-industrial-acid-skin
+    - id: acid-skin-fr0z3
+      name: marathon-like-dsh-skin-fr0z3
       config:
         mastheadHeight: 128
         canvas: night

@@ -134,7 +134,7 @@ for (let code = 0x20; code <= 0x7e; code++) {
 }
 
 const font = new opentype.Font({ familyName: 'Acid Cipher', styleName: 'Regular', unitsPerEm: EM, ascender: EM, descender: 0, glyphs,
-  copyright: 'Original glyphs for the dsh-industrial-acid-skin. MIT License.', version: '1.000' });
+  copyright: 'Original glyphs for the marathon-like-dsh-skin-fr0z3. MIT License.', version: '1.000' });
 const out = path.join(root, 'assets/fonts/acid-cipher.otf');
 const bytes = Buffer.from(font.toArrayBuffer());
 fs.writeFileSync(out, bytes);
