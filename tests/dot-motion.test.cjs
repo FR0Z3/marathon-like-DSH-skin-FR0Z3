@@ -72,3 +72,10 @@ test('the chrome stylesheet carries the dot field, the rate meter and the LED fa
   for (const rule of ['[data-acid-dots]{isolation:isolate}', '.acid-dots-field{position:absolute;inset:0;z-index:-1', '.acid-hud-rate{display:block;width:72px;height:15px', '@property --led-r', '.acid-led-digit[data-phase=lock]', ".acid-mask-char[data-cipher]{font-family:'Acid Cipher'", '.acid-mask-col[data-face=mark] .acid-ws-mark{transform:translate(-50%,-50%) scale(var(--mark-scale,2))!important}'])
     assert.ok(chrome.includes(rule), rule);
 });
+
+test('an unchanged workspace ordinal never restarts the flip that is already playing', () => {
+  // The masthead effect reruns for activity, colours and session lists. cancelWorkspace() at the
+  // top of calibrateWorkspace used to kill a flip mid-flight, which read as "the animation froze
+  // halfway and the workspace just switched".
+  assert.match(motion, /if\(index\.dataset\.ordinal===String\(ordinal\)&&label\.textContent===name\)return;/);
+});
