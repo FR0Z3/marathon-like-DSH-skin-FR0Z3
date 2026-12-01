@@ -86,7 +86,19 @@ html[data-acid-sidebar=next] [data-acid-ws-strip] .wnFoaW_projectRow:focus-visib
 .acid-ws-fly-row[data-drop-side=after]:before{bottom:0}
 .acid-ws-fly-dot{box-sizing:border-box;width:7px;height:7px;border:1px solid currentColor;border-radius:50%;opacity:.38}
 .acid-ws-fly-dot[data-status]{border:0;opacity:1}
-.acid-ws-fly-dot[data-status=attention]{background:#BA5A00}
+/* A session that waits for the user. The dot exists only inside the flyout card, so the blink
+   runs exactly while that card is open. The colour follows the workspace unless a global
+   attention colour is set; the pace is deliberately slow and shallow so several waiting sessions
+   do not turn into a strobe. Stepped, like the rest of the skin. */
+.acid-ws-fly-dot[data-status=attention]{
+  background:var(--acid-attention,var(--acid-ws-id,#BA5A00));
+  border-color:var(--acid-attention,var(--acid-ws-id,#BA5A00));
+}
+/* The blink is an attribute toggle (data-acid-attn on the flyout), not a CSS animation: the skin
+   repaints its stylesheet whenever new class names appear, and a re-parse restarts CSS animations at
+   frame 0, which made the animated version look static. Only opacity moves, so nothing can read as a
+   size change. */
+.acid-ws-flyout[data-acid-attn="1"] .acid-ws-fly-dot[data-status=attention]{opacity:.3!important}
 .acid-ws-fly-dot[data-status=working]{background:#3568E2}
 .acid-ws-fly-dot[data-status=done]{background:#087F52}
 .acid-ws-fly-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -276,6 +288,7 @@ html[data-industrial-acid] .acid-drawer-handle[data-state=open] .acid-drawer-che
 @keyframes acid-sys-march{from{background-position:0 0}to{background-position:22.6px 0}}
 html[data-industrial-motion=off] .acid-drawer-handle[data-state=alert]{animation:none}
 @media(prefers-reduced-motion:reduce){.acid-drawer-handle[data-state=alert]{animation:none}}
+html[data-industrial-acid][data-acid-tokens-alert=off] .acid-drawer-handle[data-state=alert]{animation:none}
 /* 12 — 01 COLOR SYSTEM dialog */
 .acid-dialog.acid-cs-dialog{width:min(900px,calc(100vw - 36px))}
 .acid-color-system{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;margin-top:6px;border:1px solid var(--acid-rule)}
@@ -287,6 +300,7 @@ html[data-industrial-motion=off] .acid-drawer-handle[data-state=alert]{animation
 .acid-cs-head>b{font:700 11px/1 var(--acid-mono);letter-spacing:.08em}
 .acid-cs-head>span:last-child{font:13px/1 var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}
 .acid-cs-note{margin:-4px 0 0;font:12px/1.4 var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}
+.acid-cs-link{border:0;background:none;padding:0;font:inherit;color:var(--dsw-alias-link,currentColor);text-decoration:underline;cursor:pointer}
 .acid-cs-sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .acid-cs-set{display:flex;flex-direction:column;gap:7px;padding:9px;border:1px solid var(--acid-rule);border-radius:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .acid-cs-set[aria-pressed=true]{border-color:var(--dsw-alias-label-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-label-primary)}

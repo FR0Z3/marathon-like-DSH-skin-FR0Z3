@@ -103,7 +103,7 @@ html[data-acid-chrome=marathon] .acid-ws-fly-row:hover .acid-ws-fly-time{color:#
 html[data-acid-chrome=marathon] .acid-ws-fly-time{font:500 9px/1 var(--acid-mono)!important;letter-spacing:.06em;color:var(--mf-muted)!important}
 /* Status as squares, the game's rarity marks. */
 html[data-acid-chrome=marathon] .acid-ws-fly-dot{width:8px!important;height:8px!important;border-radius:0!important;border:1px solid var(--mf-line-2)!important;opacity:1!important;background:transparent}
-html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=attention]{background:var(--acid-ws-id)!important;border-color:var(--acid-ws-id)!important}
+html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=attention]{background:var(--acid-attention,var(--acid-ws-id))!important;border-color:var(--acid-attention,var(--acid-ws-id))!important}
 html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=working]{background:var(--mf-paper)!important;border-color:var(--mf-paper)!important;animation:mf-blink 1.1s steps(2) infinite}
 html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=done]{background:var(--mf-muted)!important;border-color:var(--mf-muted)!important}
 @keyframes mf-blink{50%{opacity:.25}}

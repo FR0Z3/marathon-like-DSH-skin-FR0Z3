@@ -1,8 +1,8 @@
 const ACTIVITY_PREF = 'dsh-industrial-acid-skin:token-thresholds';
 const ACTIVITY_COLLAPSED_PREF = 'dsh-industrial-acid-skin:token-calendar-collapsed';
 const ACTIVITY_DICTIONARIES = {
-  zh: { 'activity.expand':'展开 token 日历', 'activity.collapse':'收起 token 日历', 'activity.title':'TOKEN 活动', 'activity.today':'今日', 'activity.settings':'每日 token 界限', 'activity.description':'整个应用 · 所有会话的输入 + 输出 · 北京时间每日归零。每超过一个界限，切换一种调色盘颜色。', 'activity.limit':'界限', 'activity.invalid':'请输入三个递增的正整数。', 'activity.save':'保存界限', 'activity.reset':'恢复 100万 / 1000万 / 5000万', 'activity.loading':'正在读取用量…', 'activity.unavailable':'用量暂不可用', 'activity.stale':'连接中断 · 显示上次记录', 'activity.partial':'部分会话未能读取', 'activity.missing':'部分请求未报告用量', 'activity.input':'输入', 'activity.output':'输出', 'activity.total':'总量', 'activity.empty':'无已记录用量', 'activity.future':'尚未到来', 'activity.low':'低', 'activity.high':'高', 'activity.range':'最近 18 周 · 一格一天', 'activity.scope':'含缓存输入与推理输出，不重复叠加；仅统计应用记录的提供方用量。' },
-  en: { 'activity.expand':'Expand token calendar', 'activity.collapse':'Collapse token calendar', 'activity.title':'TOKEN ACTIVITY', 'activity.today':'Today', 'activity.settings':'Daily token thresholds', 'activity.description':'All application sessions · input + output · days reset at midnight Beijing time. Each exceeded threshold selects the next palette color.', 'activity.limit':'Threshold', 'activity.invalid':'Enter three increasing positive integers.', 'activity.save':'Save thresholds', 'activity.reset':'Reset 1M / 10M / 50M', 'activity.loading':'Reading usage…', 'activity.unavailable':'Usage unavailable', 'activity.stale':'Disconnected · last recorded usage', 'activity.partial':'Some sessions could not be read', 'activity.missing':'Some requests did not report usage', 'activity.input':'Input', 'activity.output':'Output', 'activity.total':'Total', 'activity.empty':'No recorded usage', 'activity.future':'Future day', 'activity.low':'Low', 'activity.high':'High', 'activity.range':'Last 18 weeks · one day per square', 'activity.scope':'Includes cached input and reasoning output without adding them twice. Counts provider usage recorded by the application.' }
+  zh: { 'activity.expand':'展开 token 日历', 'activity.collapse':'收起 token 日历', 'activity.title':'TOKEN 活动', 'activity.today':'今日', 'activity.settings':'每日 token 界限', 'activity.description':'整个应用 · 所有会话的输入 + 输出 · 北京时间每日归零。每超过一个界限，切换一种调色盘颜色。', 'activity.limit':'界限', 'activity.invalid':'请输入三个递增的正整数。', 'activity.save':'保存界限', 'activity.reset':'恢复 100万 / 1000万 / 5000万', 'activity.loading':'正在读取用量…', 'activity.unavailable':'用量暂不可用', 'activity.stale':'连接中断 · 显示上次记录', 'activity.partial':'部分会话未能读取', 'activity.missing':'部分请求未报告用量', 'activity.input':'输入', 'activity.output':'输出', 'activity.total':'总量', 'activity.empty':'无已记录用量', 'activity.future':'尚未到来', 'activity.low':'低', 'activity.high':'高', 'activity.range':'最近 18 周 · 一格一天', 'activity.alert':'高用量动效', 'activity.alert.description':'到达第三个界限时，抽屉把手上的警示条会滚动；关闭后保持静止', 'activity.alert.on':'滚动', 'activity.alert.off':'静止', 'activity.scope':'含缓存输入与推理输出，不重复叠加；仅统计应用记录的提供方用量。' },
+  en: { 'activity.expand':'Expand token calendar', 'activity.collapse':'Collapse token calendar', 'activity.title':'TOKEN ACTIVITY', 'activity.today':'Today', 'activity.settings':'Daily token thresholds', 'activity.description':'All application sessions · input + output · days reset at midnight Beijing time. Each exceeded threshold selects the next palette color.', 'activity.limit':'Threshold', 'activity.invalid':'Enter three increasing positive integers.', 'activity.save':'Save thresholds', 'activity.reset':'Reset 1M / 10M / 50M', 'activity.loading':'Reading usage…', 'activity.unavailable':'Usage unavailable', 'activity.stale':'Disconnected · last recorded usage', 'activity.partial':'Some sessions could not be read', 'activity.missing':'Some requests did not report usage', 'activity.input':'Input', 'activity.output':'Output', 'activity.total':'Total', 'activity.empty':'No recorded usage', 'activity.future':'Future day', 'activity.low':'Low', 'activity.high':'High', 'activity.range':'Last 18 weeks · one day per square', 'activity.alert':'Top-tier motion', 'activity.alert.description':'Past the third threshold the warning stripe on the drawer handle marches; off keeps it still', 'activity.alert.on':'Marching', 'activity.alert.off':'Still', 'activity.scope':'Includes cached input and reasoning output without adding them twice. Counts provider usage recorded by the application.' }
 };
 
 function createTokenActivityStore(ctx) {
@@ -65,7 +65,8 @@ function compactTokens(value) {
 function tokenActivityRange(level, limits) {
   return level === 1 ? `≤ ${compactTokens(limits[0])}` : level === 4 ? `> ${compactTokens(limits[2])}` : `> ${compactTokens(limits[level - 2])} · ≤ ${compactTokens(limits[level - 1])}`;
 }
-function TokenActivitySettings({ t, store, prefix = 'acid' }) {
+function TokenActivitySettings({ t, store, prefix = 'acid', useAppearance, updateAppearance }) {
+  const appearance = useAppearance ? useAppearance() : null;
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [draft, setDraft] = React.useState(state.thresholds.map(String));
   React.useEffect(() => setDraft(state.thresholds.map(String)), [state.thresholds]);
@@ -75,12 +76,15 @@ function TokenActivitySettings({ t, store, prefix = 'acid' }) {
     h('div', { className: 'acid-token-thresholds' }, ...draft.map((value, i) => h('div', { key: i },
       h('label', { htmlFor: `${prefix}-token-limit-${i}` }, `${t('activity.limit')} ${i + 1}`),
       h('input', { id: `${prefix}-token-limit-${i}`, type: 'number', min: 1, step: 1, inputMode: 'numeric', value, 'data-token-limit': i, 'aria-invalid': !valid, onChange: event => setDraft(draft.map((old, n) => n === i ? event.target.value : old)) })))),
+    h('div', { className: 'acid-setting-row' },
+      h('div', null, h('label', { htmlFor: `${prefix}-tokens-alert` }, t('activity.alert')), h('p', null, t('activity.alert.description'))),
+      h('select', { id: `${prefix}-tokens-alert`, value: appearance?.tokensAlert || 'on', onChange: event => updateAppearance?.({ tokensAlert: event.target.value }) }, ...['on', 'off'].map(value => h('option', { key: value, value }, t(`activity.alert.${value}`))))),
     h('div', { className: 'acid-token-settings-actions' }, h('button', { type: 'button', disabled: !valid, 'data-token-save': true, onClick: () => store.setThresholds(values) }, t('activity.save')),
       h('button', { type: 'button', 'data-token-reset': true, onClick: () => store.setThresholds(TOKEN_ACTIVITY_DEFAULTS) }, t('activity.reset'))),
     !valid ? h('p', { className: 'acid-token-error', role: 'alert' }, t('activity.invalid')) : null,
     h('p', { className: 'acid-token-scope' }, t('activity.scope')));
 }
-function TokenActivity({ wide, t, store, useAppearance }) {
+function TokenActivity({ wide, t, store, useAppearance, updateAppearance }) {
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot), appearance = useAppearance();
   const [settingsOpen, setSettingsOpen] = React.useState(false), [hovered, setHovered] = React.useState(null);
   const calendarId = React.useId();
@@ -110,5 +114,5 @@ function TokenActivity({ wide, t, store, useAppearance }) {
         h('span', null, !available ? t('activity.unavailable') : `${t('activity.input')} ${hovered.input.toLocaleString()} · ${t('activity.output')} ${hovered.output.toLocaleString()}`),
         h('b', null, available ? `${(hovered.input + hovered.output).toLocaleString()} token` : '—'), hovered.missingUsage ? h('span', null, t('activity.missing')) : null) : null),
       h('div', { className: 'acid-token-legend', title: t('activity.description') }, h('span', null, warning ?? `${t('activity.range')}`), h('span', { className: 'acid-token-scale' }, t('activity.low'), ...colors.map((color, i) => h('i', { key: i, style: { background: color }, title: `${tokenActivityRange(i + 1, state.thresholds)} token` })), t('activity.high')))) : null,
-    settingsOpen ? h(NativeDialog, { title: t('activity.settings'), onClose: () => setSettingsOpen(false), className: 'acid-token-dialog' }, h(TokenActivitySettings, { t, store, prefix: 'acid-token-dialog' })) : null);
+    settingsOpen ? h(NativeDialog, { title: t('activity.settings'), onClose: () => setSettingsOpen(false), className: 'acid-token-dialog' }, h(TokenActivitySettings, { t, store, prefix: 'acid-token-dialog', useAppearance, updateAppearance })) : null);
 }

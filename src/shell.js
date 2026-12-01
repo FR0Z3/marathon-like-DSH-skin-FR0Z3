@@ -96,6 +96,7 @@ function PluginConfigPage({view,useAppearance,updateAppearance}){
       csSegmented([['full','FULL'],['quiet','QUIET'],['off','OFF']],appearance.motion,value=>updateAppearance({motion:value}),'motion')),
     h('section',{className:'acid-pc-block'},h('b',null,'CANVAS'),
       csSegmented([['paper','PAPER'],['night','NIGHT'],['adaptive','ADAPTIVE']],appearance.canvas,value=>updateAppearance({canvas:value}),'canvas')),
+    h('p',{className:'acid-pc-note'},'The question panel switch lives in Settings → General, next to the skin appearance row.'),
     h('p',{className:'acid-pc-note'},'Masthead height · diagnostics · desktop icon are Host config (cordis.patch.yml) and need a restart.'));
 }
 function ColorSystem({t,appearance,updateAppearance,items,numbers,identity,marks,activity,setWorkspaceColor,setWorkspaceMark}){
@@ -152,6 +153,12 @@ function ColorSystem({t,appearance,updateAppearance,items,numbers,identity,marks
         h('p',{className:'acid-cs-note'},t('signal.description')),
         h(ColorField,{field:'accent',prefix:'acid-cs',value:palette.accent,t,onColor:color=>setPalette({accent:color})}),
         h('p',{className:'acid-cs-note'},t('standby.description')),
+        // Waiting sessions: one colour for every workspace, or empty to follow the workspace strip.
+        h(ColorField,{field:'attention',prefix:'acid-cs',value:palette.attention||'',fallback:'#BA5A00',allowEmpty:true,t,onColor:color=>setPalette({attention:color||''})}),
+        h('p',{className:'acid-cs-note'},
+          t('attention.description'),
+          h('span',null,' · '),
+          h('button',{type:'button',className:'acid-cs-link',onClick:()=>setPalette({attention:''})},t('attention.auto'))),
         h('div',{className:'acid-cs-follow'},h('span',null,t('wsAccent'),h('small',null,t('cs.followNote'))),
           csSegmented([['on',t('wsAccent.on')],['off',t('wsAccent.off')]],appearance.workspaceAccent,value=>updateAppearance({workspaceAccent:value}),t('wsAccent')))),
       h('div',{className:'acid-cs-foot'},h('span',null,t('cs.live')),h('button',{type:'button',onClick:()=>setPalette(DEFAULT_PALETTES[mode])},t('reset')))));

@@ -1,6 +1,6 @@
 const DEFAULT_PALETTES = {
-  day: { accent: '#D5FF00', signal: '#5234EC', surface: '#F0F1E8', text: '#111511' },
-  night: { accent: '#D5FF00', signal: '#7957FF', surface: '#0C100F', text: '#EDEFE7' }
+  day: { accent: '#D5FF00', signal: '#5234EC', surface: '#F0F1E8', text: '#111511', attention: '' },
+  night: { accent: '#D5FF00', signal: '#7957FF', surface: '#0C100F', text: '#EDEFE7', attention: '' }
 };
 const PALETTE_PRESETS = {
   acid: DEFAULT_PALETTES,
@@ -16,24 +16,31 @@ const PALETTE_PRESETS = {
 function normalizeHex(value, fallback) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : fallback;
 }
-function ColorField({ field, value, t, onColor, prefix='acid' }) {
+function ColorField({ field, value, t, onColor, prefix='acid', fallback='', allowEmpty=false }) {
   const [draft, setDraft] = React.useState(value);
   React.useEffect(() => setDraft(value), [value]);
-  const valid = /^#[0-9a-f]{6}$/i.test(draft);
-  const commit = () => { if (valid) onColor(draft.toUpperCase()); else setDraft(value); };
+  // An optional field is empty on purpose; a native colour input cannot hold "", so it shows the
+  // fallback while the text field stays empty and is not flagged as invalid.
+  const shown = value || fallback || '#000000';
+  const valid = /^#[0-9a-f]{6}$/i.test(draft) || (allowEmpty && draft === '');
+  const commit = () => { if (valid && draft !== '') onColor(draft.toUpperCase()); else if (allowEmpty && draft === '') onColor(null); else setDraft(value); };
   return h('div', { className: 'acid-color-field' },
     h('label', { htmlFor: `${prefix}-color-${field}` }, t(field)),
     h('div', { className: 'acid-color-inputs' },
-      h('input', { type: 'color', id: `${prefix}-color-${field}`, value, onInput: event => onColor(event.target.value) }),
-      h('input', { type: 'text', id: `${prefix}-hex-${field}`, 'aria-label': `${t(field)} ${t('hex')}`, value: draft, maxLength: 7, spellCheck: false, autoComplete: 'off', 'aria-invalid': !valid, onChange: event => {
+      h('input', { type: 'color', id: `${prefix}-color-${field}`, value: shown, onInput: event => onColor(event.target.value) }),
+      h('input', { type: 'text', id: `${prefix}-hex-${field}`, 'aria-label': `${t(field)} ${t('hex')}`, value: draft, placeholder: allowEmpty ? 'AUTO' : undefined, maxLength: 7, spellCheck: false, autoComplete: 'off', 'aria-invalid': !valid, onChange: event => {
         setDraft(event.target.value);
         if (/^#[0-9a-f]{6}$/i.test(event.target.value)) onColor(event.target.value.toUpperCase());
       }, onBlur: commit, onKeyDown: event => { if (event.key === 'Enter') { commit(); event.currentTarget.blur(); } else if (event.key === 'Escape') setDraft(value); } })));
 }
 function normalizePalettes(value) {
-  return Object.fromEntries(['day', 'night'].map(mode => [mode, Object.fromEntries(
+  const out = Object.fromEntries(['day', 'night'].map(mode => [mode, Object.fromEntries(
     Object.entries(DEFAULT_PALETTES[mode]).map(([key, fallback]) => [key, normalizeHex(value?.[mode]?.[key], fallback)])
   )]));
+  // The needs-input colour is optional: it only exists once someone picks one, so a palette that
+  // never carried it keeps exactly the shape it had (the canvas then follows the workspace colour).
+  for (const mode of ['day', 'night']) if (!out[mode].attention) delete out[mode].attention;
+  return out;
 }
 // The active (or hovered) workspace's identity colour takes over the acid accent in both modes.
 // Only the accent moves: signal, reading canvas and text stay the user's, and makeScheme keeps
@@ -142,6 +149,8 @@ function makeScheme(mode, palette) {
   };
   const variables = {
     '--acid-lime': palette.accent, '--acid-blue': palette.signal,
+    // Empty means "follow the workspace colour", which is what the canvas falls back to.
+    ...(palette.attention ? { '--acid-attention': palette.attention } : {}),
     '--acid-palette-surface': palette.surface, '--acid-palette-text': palette.text,
     '--acid-accent-fore': accentForeground, '--acid-blue-fore': signalForeground,
     '--acid-accent-display': readable(palette.accent, surfaces, 3.1),

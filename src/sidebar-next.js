@@ -452,6 +452,19 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   },[state.group]);
   // Reuse the skin's own four-colour wipe, sideways like the sidebar itself.
   React.useLayoutEffect(()=>{if(ref.current)activeAcceptedMotion?.mask(ref.current,{kind:'hover',direction:'left-right'});},[]);
+  // The blink is a plain attribute toggle, not a CSS animation: the skin repaints its whole
+  // stylesheet when new class names appear (token streaming does that several times a second while
+  // another session works), and every re-parse would restart a CSS animation at frame 0 — which is
+  // exactly why an animation-driven blink looked static. A timer survives that.
+  React.useEffect(()=>{
+    const node=ref.current;
+    if(!node)return;
+    if(typeof motion==='function'&&motion()==='off')return;
+    if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+    let on=false;
+    const timer=setInterval(()=>{on=!on;node.dataset.acidAttn=on?'1':'0';},850);
+    return()=>{clearInterval(timer);delete node.dataset.acidAttn;};
+  },[]);
   const place=state.anchor;
   const top=Math.max(8,place.top),bottom=Math.max(8,window.innerHeight-place.bottom);
   const up=top+380>window.innerHeight&&bottom<top;
