@@ -65,11 +65,19 @@ window.__ModuleLoader__.load({
     };
     // Discard the cached resolution; the next read recomputes it from the current DOM.
     const invalidateModules = () => { cssCache = null; };
-    const paintStyle = (style, palette) => {
+    // Two style elements: the resolved stylesheet and the palette variables. Replacing the whole
+    // text of a stylesheet restarts every CSS animation in it, so palette / accent updates (which
+    // happen whenever the workspace colour changes) must not touch the rules themselves. The
+    // stylesheet is rewritten only when a module mapping actually moved.
+    const paintStyle = (style, css) => {
       if (!style) return;
-      const css = currentMapping().css + '\n' + palette;
       if (style.textContent === css) return;
       style.textContent = css;
+    };
+    const paintPalette = (style, palette) => {
+      if (!style) return;
+      if (style.textContent === palette) return;
+      style.textContent = palette;
     };
 
     /*__WORKSPACE_CORE__*/
@@ -164,7 +172,7 @@ window.__ModuleLoader__.load({
       const getMotion=()=>reduce?.matches?'off':preferences.motion;
       let motionController;
       const height = Number.isFinite(config.mastheadHeight) ? Math.max(96, Math.min(260, config.mastheadHeight)) : 128;
-      let refreshTokens, ownedStyle;
+      let refreshTokens, ownedStyle, ownedPaletteStyle;
       const listeners = new Set();
       const themeSnapshot = () => ctx.theme.getTheme();
       let view = { ...preferences, effectiveMotion: getMotion(), mode: resolveMode(preferences.canvas, themeSnapshot().active.colorScheme), effectivePalettes: preferences.palettes };
@@ -183,7 +191,8 @@ window.__ModuleLoader__.load({
         const palettes = effectivePalettes();
         const scheme = makeScheme(mode, palettes[mode]);
         if (ownedStyle) {
-          paintStyle(ownedStyle, 'html[data-industrial-acid]{' + Object.entries(scheme.variables).map(([key, value]) => `${key}:${value}`).join(';') + '}');
+          paintStyle(ownedStyle, currentMapping().css);
+          paintPalette(ownedPaletteStyle, 'html[data-industrial-acid]{' + Object.entries(scheme.variables).map(([key, value]) => `${key}:${value}`).join(';') + '}');
           document.documentElement.setAttribute('data-industrial-canvas', preferences.canvas);
           document.documentElement.setAttribute('data-industrial-mode', mode);
           document.documentElement.setAttribute('data-industrial-motion',getMotion());
@@ -252,6 +261,11 @@ window.__ModuleLoader__.load({
         style.dataset.pluginCss = `${ID}/skin.css`;
         style.dataset.plugin = ID;
         ownedStyle = style;
+        // Palette variables live in their own element so a colour change never re-parses the rules.
+        const paletteStyle = document.createElement('style');
+        paletteStyle.dataset.pluginCss = `${ID}/palette.css`;
+        paletteStyle.dataset.plugin = ID;
+        ownedPaletteStyle = paletteStyle;
         root.setAttribute('data-industrial-acid', '');root.setAttribute('data-industrial-shell','planar-v2');root.setAttribute('data-industrial-motion-set','accepted-r3');
         // Marathon chrome: graphite surfaces with colour as a signal, filled empty space, inverted
         // selection and tag-style labels (src/chrome.css). Keyed on its own attribute so it can
@@ -267,6 +281,7 @@ window.__ModuleLoader__.load({
         syncAppearance();
         root.style.setProperty('--acid-header-max', `${height}px`);
         document.head.appendChild(style);
+        document.head.appendChild(paletteStyle);
         // Harness's home whale letters its code once, on the first click, using whatever font has
         // loaded by then; a canvas never triggers a web-font load itself. Load the cipher up front.
         document.fonts?.load?.('7px "Acid Cipher"').catch(() => {});
@@ -287,7 +302,7 @@ window.__ModuleLoader__.load({
           if (sweep) return;
           const relevant = records.some(record => {
             const target = record.target?.nodeType === 3 ? record.target.parentNode : record.target;
-            if (target === style) return false;
+            if (target === style || target === paletteStyle) return false;
             return hostStyle(target) || [...record.addedNodes || [], ...record.removedNodes || []]
               .some(node => hostStyle(node) || [...node.querySelectorAll?.('style') || []].some(hostStyle));
           });
@@ -308,7 +323,9 @@ window.__ModuleLoader__.load({
           clearTimeout(settleTimer);
           if (sweep) cancelAnimationFrame(sweep);
           style.remove();
+          paletteStyle.remove();
           ownedStyle = undefined;
+          ownedPaletteStyle = undefined;
           for (const [key, value] of [['data-industrial-acid', previous.enabled], ['data-industrial-canvas', previous.canvas], ['data-industrial-mode', previous.mode], ['data-industrial-shell', previous.shell], ['data-industrial-motion', previous.motion], ['data-acid-chrome', previous.chrome], ['data-industrial-motion-set', previous.motionSet]]) {
             if (value === null) root.removeAttribute(key); else root.setAttribute(key, value);
           }

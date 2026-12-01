@@ -46,7 +46,7 @@ test('mount and withdraw only owned visuals, preserving another plugin and prior
   const unrelated = { dataset: { plugin: 'other-plugin' } };
   runtime.styles.add(unrelated);
   runtime.exports.apply(runtime.ctx, {});
-  assert.equal(runtime.styles.size, 2);
+  assert.equal(runtime.styles.size, 3); // unrelated + resolved rules + palette variables
   assert.equal(runtime.slots.size, 8);
   assert.ok(runtime.slots.has('industrial.marathon'));
   // The bundle's own row on the Plugins page: motion and canvas, not host config.
@@ -177,9 +177,9 @@ test('separate palettes restore from storage and malformed data cannot add CSS d
   const saved = JSON.stringify({ day: { accent: '#ff953d' }, night: { signal: '#8058eb', surface: '#10191f', text: 'red;}body{display:none}' } });
   const runtime = harness({ storage: { [key]: saved, 'dsh-industrial-acid-skin:canvas': 'night' } });
   runtime.exports.apply(runtime.ctx, {});
-  const style = [...runtime.styles][0];
-  assert.ok(style.textContent.includes('--acid-blue:#8058EB'));
-  assert.ok(!style.textContent.includes('red;}body'));
+  const style = [...runtime.styles].map(node => node.textContent).join('\n');
+  assert.ok(style.includes('--acid-blue:#8058EB'));
+  assert.ok(!style.includes('red;}body'));
   assert.equal([...runtime.layers.values()][0].tokens['--dsw-alias-bg-base'].light, '#10191F');
   runtime.storage.set(key, '{ broken json');
   runtime.notifyStorage(key);
@@ -203,11 +203,12 @@ test('palette controls update only the active mode and persist across plugin rem
   treeFind(render('industrial.canvas'), n => n[1]?.['data-palette-preset'] === 'orange')[1].onClick();
   const saved = JSON.parse(runtime.storage.get('dsh-industrial-acid-skin:palettes'));
   assert.equal(saved.night.accent, '#FF953D'); assert.equal(saved.day.accent, '#D5FF00');
-  assert.ok([...runtime.styles][0].textContent.includes('--acid-palette-surface:' + saved.night.surface));
-  assert.ok([...runtime.styles][0].textContent.includes('--acid-palette-text:' + saved.night.text));
+  const paletteVars = [...runtime.styles].map(node => node.textContent).join('\n');
+  assert.ok(paletteVars.includes('--acid-palette-surface:' + saved.night.surface));
+  assert.ok(paletteVars.includes('--acid-palette-text:' + saved.night.text));
   const next = harness({ storage: Object.fromEntries(runtime.storage) }); next.exports.apply(next.ctx, {});
   assert.equal(next.attributes.get('data-industrial-mode'), 'night');
-  assert.ok([...next.styles][0].textContent.includes('--acid-lime:#FF953D'));
+  assert.ok([...next.styles].map(node => node.textContent).join('\n').includes('--acid-lime:#FF953D'));
   treeFind(render('industrial.canvas'), n => n[1]?.['data-palette-reset'])[1].onClick();
   assert.equal(JSON.parse(runtime.storage.get('dsh-industrial-acid-skin:palettes')).night.accent, '#D5FF00');
   runtime.dispose(); next.dispose();
