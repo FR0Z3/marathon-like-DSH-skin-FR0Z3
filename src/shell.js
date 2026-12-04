@@ -204,6 +204,29 @@ function Masthead(props){
   let running=0,waiting=0;
   for(const status of statuses.values?.()??[]){if(status?.running===true)running++;if(status?.pendingInteraction!==undefined)waiting++;}
   const ops=hudOps(ordered.map(item=>String(item.workspaceId)),activity,shownId,numbers);
+  // Running subagents per workspace, polled only while the OPS row shows a working entry. The host
+  // answers with counts, never with catalogs, and a four-second cache keeps windows from re-reading
+  // the same ones.
+  const [agentCounts,setAgentCounts]=React.useState({});
+  React.useEffect(()=>{
+    if(typeof setInterval!=='function'||typeof props.hostRpc!=='function')return;
+    let disposed=false;
+    const poll=async()=>{
+      const snapshot=props.statusSource?.getSnapshot?.();
+      const ids=[];
+      try{snapshot?.forEach?.((status,id)=>{if(status?.running===true&&ids.length<4)ids.push(String(id));});}catch{return;}
+      if(!ids.length)return;
+      try{
+        const result=await props.hostRpc('industrial-acid/subagents',{workspaces:ids});
+        if(!disposed&&result?.ok)setAgentCounts(result.value&&typeof result.value==='object'?result.value:{});
+      }catch{/* a missing count is not an error the HUD should show */}
+    };
+    poll();
+    const timer=setInterval(poll,8000);
+    return()=>{disposed=true;clearInterval(timer);};
+  },[]);
+  // One to four agents: "·1 S.AGENT", "·2 S.AGENTS". Zero renders nothing at all.
+  const agentLabel=id=>{const count=activity[id]==='working'?(agentCounts[id]??0):0;return count>0?`·${count} S.AGENT${count===1?'':'S'}`:'';};
   React.useLayoutEffect(()=>{const root=document.documentElement;root.setAttribute('data-acid-masthead','hud');return()=>root.removeAttribute('data-acid-masthead');},[]);
   React.useLayoutEffect(()=>{props.setWorkspaceAccent?.(accent);},[accent]);
   React.useEffect(()=>()=>props.setWorkspaceAccent?.(null),[]);
@@ -364,10 +387,10 @@ function Masthead(props){
       h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},'OPS'),
         ops.length?ops.slice(0,4).map(id=>{
           const state=activity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
-          return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id]},title:`${number} ${name} · ${props.t(`ws.${state}`)}`,'aria-label':`${number} ${name} · ${props.t(`ws.${state}`)}`,onClick:()=>{
+          return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id]},title:`${number} ${name} · ${props.t(`ws.${state}`)}${agentLabel(id)?' · '+agentLabel(id):''}`,'aria-label':`${number} ${name} · ${props.t(`ws.${state}`)}${agentLabel(id)?' · '+agentLabel(id):''}`,onClick:()=>{
             if(id===workspace?.workspaceId){props.goHome();return;}
             props.motion()?.captureStage();props.pickWorkspace(id);
-          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state])));
+          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state]),agentLabel(id)?h('span',{className:'acid-hud-op-agents'},agentLabel(id)):null));
         }):h('span',{className:'acid-hud-quiet'},'ALL QUIET'),
         ops.length>4?h('span',{className:'acid-hud-more'},`+${ops.length-4}`):null)),
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},

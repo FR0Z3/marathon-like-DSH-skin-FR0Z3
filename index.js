@@ -1,6 +1,7 @@
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { installTokenActivityHost } from './lib/token-activity-host.js';
+import { installSubagentCountsHost } from './lib/subagents-host.js';
 import { installDesktopIcon } from './lib/desktop-icon-host.js';
 import { installWindowControlHost } from './lib/window-control-host.js';
 
@@ -27,6 +28,9 @@ export function apply(ctx, raw = {}) {
   // Windows only, and reversible: the helper hands the icon and the corners back on disable.
   installDesktopIcon(ctx, process, undefined, { icon: raw.desktopIcon !== false, squareCorners: raw.squareCorners !== false });
   ctx.inject(['connection', 'sessionQuery'], installTokenActivityHost);
+  // Read-only counts for the OPS row; the services behind it are optional, so the install only
+  // needs the connection.
+  ctx.inject(['connection'], installSubagentCountsHost);
   // The macOS build exposes no window-control channel to the renderer, so the caption buttons
   // route through the host half, which can reach the accessibility API.
   ctx.inject(['connection'], installWindowControlHost);
