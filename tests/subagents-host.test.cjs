@@ -43,7 +43,8 @@ test('counts fall back to zero for unreadable catalogs, missing services and unk
   let result = await (await mount(registry, throwing))({ workspaces: ['ws-a'] });
   assert.equal(result.status, 200);
   assert.equal(result.body.result.value['ws-a'], 0);
-  result = await (await mount(registry, undefined))({ workspaces: ['ws-a'] });
+  const withSessions = { list: () => [{ id: 'ws-a', sessionIds: ['s1'] }] };
+  result = await (await mount(withSessions, undefined))({ workspaces: ['ws-a'] });
   assert.equal(result.body.result.value['ws-a'], 0);
   result = await (await mount({ list: () => [{ id: 'ws-a', sessionIds: ['s1'] }] }, { listDescendants: async () => [] }))({ workspaces: ['ws-unknown'] });
   assert.equal(result.body.result.value['ws-unknown'], 0);
@@ -60,4 +61,29 @@ test('malformed envelopes and workspace lists are rejected without touching cata
     assert.equal(result.status, 400, JSON.stringify(payload));
   }
   assert.equal(reads, 0);
+});
+
+test('a workspace with more sessions than the cap is reported as truncated instead of silently counted', async () => {
+  const sessions = Array.from({ length: 13 }, (_, i) => 's' + i);
+  const registry = { list: () => [{ id: 'ws-a', sessionIds: sessions }] };
+  const subagents = { listDescendants: async () => [{ kind: 'child', id: 'c', activity: 'running', mode: 'continuable', label: 'x', hasChildren: false, parentId: 'p', depth: 1 }] };
+  const result = await (await mount(registry, subagents))({ workspaces: ['ws-a'], debug: true });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.result.debug.workspaces[0].sessions, 13);
+  assert.equal(result.body.result.debug.workspaces[0].truncated, true);
+});
+
+test('a scan that failed is not cached, so the next poll can recover', async () => {
+  let fail = true;
+  const registry = { list: () => [{ id: 'ws-a', sessionIds: ['s1'] }] };
+  const subagents = { listDescendants: async () => {
+    if (fail) throw new Error('temporarily unavailable');
+    return [{ kind: 'child', id: 'c', activity: 'running', mode: 'continuable', label: 'x', hasChildren: false, parentId: 'p', depth: 1 }];
+  } };
+  const call = await mount(registry, subagents);
+  let result = await call({ workspaces: ['ws-a'] });
+  assert.equal(result.body.result.value['ws-a'], 0);
+  fail = false;
+  result = await call({ workspaces: ['ws-a'] });
+  assert.equal(result.body.result.value['ws-a'], 1);
 });
