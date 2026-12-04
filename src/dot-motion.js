@@ -137,15 +137,17 @@ function createDotMotion({getMotion,statusSource}){
     if(style===undefined){style='rgba('+r+','+g+','+b+','+(bucket/12)+')';styles.set(key,style);}
     return style;
   };
-  let frames=0;
-  function drawField(){
+  let lastWipe=-Infinity;
+  function drawField(now){
     if(!fctx)return false;
     const [r,g,b]=wsRgb();
     // Incremental erasing depends on the previous box being exact. A missed frame (a resize, a
     // suspended rAF, a zoom that changes the device pixel ratio) can leave a speck behind forever,
-    // so a full wipe lands every couple of seconds. The lit dots are repainted right after, so the
-    // picture does not change.
-    if(++frames%105===0){fctx.clearRect(0,0,fw,fh);dirty=null;}
+    // so a full wipe lands at most 1.75 s after the previous one. Wall time, not frame count: under
+    // load the frame rate drops and a frame-counted wipe would stretch exactly when specks are
+    // most likely, and a high refresh rate would wipe twice as often as needed. The lit dots are
+    // repainted right after, so the picture does not change.
+    if(typeof now==='number'&&now-lastWipe>=1750){fctx.clearRect(0,0,fw,fh);dirty=null;lastWipe=now;}
     else if(dirty)fctx.clearRect(dirty[0],dirty[1],dirty[2]-dirty[0],dirty[3]-dirty[1]);
     let lit=false,x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
     for(let k=0;k<energy.length;k++){
@@ -196,7 +198,7 @@ function createDotMotion({getMotion,statusSource}){
     frame=0;if(disposed)return;
     if(incoming){arrived+=incoming;if(allowed('field'))head=writingPoint();incoming=0;}
     let more=false;
-    if(allowed('field')&&root){if(fieldLit||waves.length||head){feed(now);fieldLit=drawField();}more=fieldLit||waves.length>0;}
+    if(allowed('field')&&root){if(fieldLit||waves.length||head){feed(now);fieldLit=drawField(now);}more=fieldLit||waves.length>0;}
     else if(root&&fctx&&fieldLit){fctx.clearRect(0,0,fw,fh);waves.length=0;energy.fill(0);fieldLit=false;}
     if(allowed('rate'))more=drawRate(now)||more;
     if(more)frame=requestAnimationFrame(tick);
