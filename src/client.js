@@ -99,6 +99,10 @@ window.__ModuleLoader__.load({
     // The daily token meter keeps its top-level hazard stripe either way; this only decides whether
     // the stripe marches. Off is for people who want the warning without the motion.
     const TOKENS_ALERT_PREF = 'dsh-industrial-acid-skin:tokens-alert';
+    // How the workspace mark animates while a session works: shell = compositor heartbeat,
+    // stall = the same heartbeat but only after the main thread was blocked, svg = the skin's
+    // original SVG-child animation only.
+    const MARK_MOTION_PREF = 'dsh-industrial-acid-skin:mark-motion';
     const normalizeWorkspaceAccent = value => value === 'off' ? 'off' : 'on';
     const normalizeSidebar = value => value === 'classic' ? 'classic' : 'next';
     const NS = 'industrial.acid';
@@ -106,8 +110,8 @@ window.__ModuleLoader__.load({
     /*__TOKEN_ACTIVITY_CORE__*/
     /*__MARATHON_CORE__*/
     const dictionaries = {
-      zh: { 'workspace': '工作区', 'none': '未选择工作区', 'plugins': '插件', 'settings': '设置', 'canvas': '皮肤外观', 'canvas.description': '白天与黑天切换整套皮肤；跟随应用使用原有外观设置。', 'paper': '白天', 'night': '黑天', 'adaptive': '跟随应用', 'local': '本地工作区', 'palette': '调色盘', 'palette.description': '调整即生效，白天与黑天分别保存。', 'accent': '待机色', 'signal': '交互色', 'surface': '阅读背景', 'text': '正文色', 'acid': '经典酸性', 'orange': '工业橙', 'polar': '极地信号', 'reset': '恢复默认', 'contrast': '正文对比度', 'adjusted': '已增强正文对比度，实际颜色', 'hex': 'HEX 色值', 'attention': '等待确认色', 'attention.description': '小卡片里等待你处理的会话会用它慢闪', 'attention.auto': '点这里恢复跟随工作区', 'question': '题面卡片', 'question.description': '关闭后提问面板回到 DSH 原生样式', 'question.on': '皮肤重绘', 'question.off': '宿主原样', 'motion': '动效', 'full': '完整', 'quiet': '克制', 'off': '停止' },
-      en: { 'workspace': 'WORKSPACE', 'none': 'No workspace selected', 'plugins': 'Plugins', 'settings': 'Settings', 'canvas': 'Skin appearance', 'canvas.description': 'Day and night switch the entire skin. Follow app uses the existing appearance setting.', 'paper': 'Day', 'night': 'Night', 'adaptive': 'Follow app', 'local': 'LOCAL WORKSPACE', 'palette': 'Palette', 'palette.description': 'Updates immediately. Day and night palettes are saved separately.', 'accent': 'Standby color', 'signal': 'Interaction', 'surface': 'Reading canvas', 'text': 'Text', 'acid': 'Classic acid', 'orange': 'Industrial orange', 'polar': 'Polar signal', 'reset': 'Reset palette', 'contrast': 'Text contrast', 'adjusted': 'Text contrast enhanced; effective color', 'hex': 'HEX color', 'attention': 'Needs-input color', 'attention.description': 'Sessions waiting for you in a workspace card blink in this colour', 'attention.auto': 'Click to follow the workspace', 'question': 'Question panel', 'question.description': 'Off hands the panel back to the host’s own styling', 'question.on': 'Restyled', 'question.off': 'Host', 'motion': 'Motion', 'full': 'Full', 'quiet': 'Quiet', 'off': 'Off' }
+      zh: { 'workspace': '工作区', 'none': '未选择工作区', 'plugins': '插件', 'settings': '设置', 'canvas': '皮肤外观', 'canvas.description': '白天与黑天切换整套皮肤；跟随应用使用原有外观设置。', 'paper': '白天', 'night': '黑天', 'adaptive': '跟随应用', 'local': '本地工作区', 'palette': '调色盘', 'palette.description': '调整即生效，白天与黑天分别保存。', 'accent': '待机色', 'signal': '交互色', 'surface': '阅读背景', 'text': '正文色', 'acid': '经典酸性', 'orange': '工业橙', 'polar': '极地信号', 'reset': '恢复默认', 'contrast': '正文对比度', 'adjusted': '已增强正文对比度，实际颜色', 'hex': 'HEX 色值', 'attention': '等待确认色', 'attention.description': '小卡片里等待你处理的会话会用它慢闪', 'attention.auto': '点这里恢复跟随工作区', 'question': '题面卡片', 'question.description': '关闭后提问面板回到 DSH 原生样式', 'question.on': '皮肤重绘', 'question.off': '宿主原样', 'markMotion': '图标动画', 'markMotion.description': '工作区图标忙碌时的动效实现方式', 'markMotion.shell': '外壳心跳', 'markMotion.stall': '仅卡顿时', 'markMotion.svg': 'SVG 原样', 'motion': '动效', 'full': '完整', 'quiet': '克制', 'off': '停止' },
+      en: { 'workspace': 'WORKSPACE', 'none': 'No workspace selected', 'plugins': 'Plugins', 'settings': 'Settings', 'canvas': 'Skin appearance', 'canvas.description': 'Day and night switch the entire skin. Follow app uses the existing appearance setting.', 'paper': 'Day', 'night': 'Night', 'adaptive': 'Follow app', 'local': 'LOCAL WORKSPACE', 'palette': 'Palette', 'palette.description': 'Updates immediately. Day and night palettes are saved separately.', 'accent': 'Standby color', 'signal': 'Interaction', 'surface': 'Reading canvas', 'text': 'Text', 'acid': 'Classic acid', 'orange': 'Industrial orange', 'polar': 'Polar signal', 'reset': 'Reset palette', 'contrast': 'Text contrast', 'adjusted': 'Text contrast enhanced; effective color', 'hex': 'HEX color', 'attention': 'Needs-input color', 'attention.description': 'Sessions waiting for you in a workspace card blink in this colour', 'attention.auto': 'Click to follow the workspace', 'question': 'Question panel', 'question.description': 'Off hands the panel back to the host’s own styling', 'question.on': 'Restyled', 'question.off': 'Host', 'markMotion': 'Mark motion', 'markMotion.description': 'How a busy workspace mark animates', 'markMotion.shell': 'Wrapper heartbeat', 'markMotion.stall': 'Only when stalled', 'markMotion.svg': 'SVG only', 'motion': 'Motion', 'full': 'Full', 'quiet': 'Quiet', 'off': 'Off' }
     };
 
     Object.assign(dictionaries.zh, { 'wsAccent': '工作区配色', 'wsAccent.description': '整套皮肤跟随当前工作区的颜色；悬停其他色条时只点亮那一条。关闭后固定使用待机色。', 'wsAccent.on': '跟随工作区', 'wsAccent.off': '固定调色盘', 'ws.collapse': '收起为色线', 'ws.expand': '展开工作区' });
@@ -140,7 +144,7 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx, config = {}) {
-      let preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', question: 'on', tokensAlert: 'on' };
+      let preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', question: 'on', tokensAlert: 'on', markMotion: 'shell' };
       try {
         const stored = localStorage.getItem(PREF);
         if (['paper', 'night', 'adaptive'].includes(stored)) preferences.canvas = stored;
@@ -154,6 +158,7 @@ window.__ModuleLoader__.load({
       try { preferences.colorSet = normalizeColorSet(localStorage.getItem(COLOR_SET_PREF)); } catch {}
       try { preferences.question = localStorage.getItem(QUESTION_PREF) === 'off' ? 'off' : 'on'; } catch {}
       try { preferences.tokensAlert = localStorage.getItem(TOKENS_ALERT_PREF) === 'off' ? 'off' : 'on'; } catch {}
+      try { const storedMark = localStorage.getItem(MARK_MOTION_PREF); if (['shell','stall','svg'].includes(storedMark)) preferences.markMotion = storedMark; } catch {}
       setIdentitySet(preferences.colorSet);
       // Runtime only: the colour of the current workspace, or of the strip being hovered. It never
       // reaches storage, so the saved palette stays the user's acid default.
@@ -198,15 +203,16 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-industrial-motion',getMotion());
           document.documentElement.setAttribute('data-acid-question', preferences.question);
           document.documentElement.setAttribute('data-acid-tokens-alert', preferences.tokensAlert);
+          document.documentElement.setAttribute('data-acid-mark-motion', preferences.markMotion);
           if(getMotion()==='off')motionController?.cancel();
         }
-        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.effectivePalettes !== palettes) {
+        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.effectivePalettes !== palettes) {
           view = { ...preferences, mode, effectiveMotion: getMotion(), effectivePalettes: palettes };
           for (const listener of listeners) listener();
         }
       }
       function updateAppearance(next) {
-        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), question: next.question === 'off' ? 'off' : 'on', tokensAlert: next.tokensAlert === 'off' ? 'off' : 'on' };
+        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), question: next.question === 'off' ? 'off' : 'on', tokensAlert: next.tokensAlert === 'off' ? 'off' : 'on', markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
         preferences = updated;setIdentitySet(preferences.colorSet);
@@ -221,6 +227,7 @@ window.__ModuleLoader__.load({
           localStorage.setItem(COLOR_SET_PREF, preferences.colorSet);
           localStorage.setItem(QUESTION_PREF, preferences.question);
           localStorage.setItem(TOKENS_ALERT_PREF, preferences.tokensAlert);
+          localStorage.setItem(MARK_MOTION_PREF, preferences.markMotion);
         } catch { /* Changes remain usable in this session if storage is blocked. */ }
         refreshTokens?.();
       }
@@ -398,6 +405,7 @@ window.__ModuleLoader__.load({
           // The question panel is the one surface authored against another module's markup, so it
           // ships with its own switch: off hands the panel back to the host's own styling.
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-question`},t('question')),h('p',null,t('question.description'))),h('select',{id:`${prefix}-question`,value:state.question||'on',onChange:event=>updateAppearance({question:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`question.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-mark-motion`},t('markMotion')),h('p',null,t('markMotion.description'))),h('select',{id:`${prefix}-mark-motion`,value:state.markMotion||'shell',onChange:event=>updateAppearance({markMotion:event.target.value})},...['shell','stall','svg'].map(value=>h('option',{key:value,value},t(`markMotion.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-ws-accent`},t('wsAccent')),h('p',null,t('wsAccent.description'))),h('select',{id:`${prefix}-ws-accent`,value:state.workspaceAccent,onChange:event=>updateAppearance({workspaceAccent:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`wsAccent.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sidebar-style`},t('sidebarStyle')),h('p',null,t('sidebarStyle.description'))),h('select',{id:`${prefix}-sidebar-style`,value:state.sidebarStyle,onChange:event=>updateAppearance({sidebarStyle:event.target.value})},...['next','classic'].map(value=>h('option',{key:value,value},t(`sidebarStyle.${value}`))))),
           h('div', { className: 'acid-palette-head' }, h('div', null, h('strong', null, `${t(state.mode === 'day' ? 'paper' : 'night')} / ${t('palette')}`), h('p', null, t('palette.description'))), h('button', { type: 'button', 'data-palette-reset': true, onClick: () => setPalette(DEFAULT_PALETTES[state.mode]) }, t('reset'))),
@@ -409,6 +417,18 @@ window.__ModuleLoader__.load({
       }
 
       ctx.effect(installComposerMenuClearance,`${ID}: native composer menu clearance`);
+      // Cheap stall probe for the "only while stalled" mark motion: a 250 ms interval that
+      // arrives more than 120 ms late means the main thread was blocked, which is exactly what
+      // freezes animation on SVG children.
+      ctx.effect(()=>{
+        if(typeof setInterval!=='function')return;
+        const root=document.documentElement;
+        let last=Date.now();
+        const probe=()=>{const now=Date.now(),gap=now-last;last=now;const stalled=gap>370;
+          if(stalled!==root.hasAttribute('data-acid-stall'))root.toggleAttribute('data-acid-stall',stalled);};
+        const id=setInterval(probe,250);
+        return()=>{clearInterval(id);root.removeAttribute('data-acid-stall');};
+      },`${ID}: stall probe`);
       ctx.effect(()=>{motionController=installSkinMotion(getMotion);const onReduce=()=>syncAppearance();reduce?.addEventListener('change',onReduce);return()=>{reduce?.removeEventListener('change',onReduce);motionController.dispose();motionController=undefined;for(const row of document.querySelectorAll('[data-acid-ordinal],[data-acid-ws-color]')){row.removeAttribute('data-acid-ordinal');row.removeAttribute('data-acid-ws-color');row.style.removeProperty('--acid-ws-id');}};},`${ID}: retractable motion`);
       // Dot-matrix motion belongs to the Marathon chrome: event-driven, idle when nothing happens.
       let dotMotion;
