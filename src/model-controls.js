@@ -264,9 +264,9 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
           h('span', {className:'acid-model-option-copy'},
             h('strong', null, model.name),
-            listMode === 'clustered' && duplicateNames.has(model.name) ? h('span', {className:'acid-model-provider-inline'}, group.name ?? group.id) : null),
+            listMode === 'clustered' && duplicateNames.has(model.name) ? h('span', {className:'acid-model-provider-inline', title:String(group.name ?? group.id)}, group.name ?? group.id) : null),
           h('span', {className:'acid-model-option-side'},
-            listMode === 'clustered' && duplicateNames.has(model.name) ? null : h('span', {className:'acid-model-provider'}, group.name ?? group.id),
+            listMode === 'clustered' && duplicateNames.has(model.name) ? null : h('span', {className:'acid-model-provider', title:String(group.name ?? group.id)}, group.name ?? group.id),
             selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
