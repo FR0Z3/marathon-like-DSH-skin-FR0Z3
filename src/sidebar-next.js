@@ -506,7 +506,9 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   const top=Math.max(8,place.top),bottom=Math.max(8,window.innerHeight-place.bottom);
   const up=top+380>window.innerHeight&&bottom<top;
   const offset=up?bottom:top;
-  const style={left:place.left+'px',[up?'bottom':'top']:offset+'px',maxHeight:`min(480px, calc(100vh - ${offset+8}px))`,'--acid-ws-id':color};
+  // The card and its mask columns read the context pair; scoping it here keeps the reveal in the
+  // card's own colour instead of the workspace that happens to be on screen.
+  const style={left:place.left+'px',[up?'bottom':'top']:offset+'px',maxHeight:`min(480px, calc(100vh - ${offset+8}px))`,'--acid-ws-id':color,'--acid-ws-context':color,'--acid-ws-context-fore':identityInk(color,!!custom)};
   const create=state.group.querySelector(moduleSelector('.wnFoaW_projectRow .wnFoaW_rowActions button[aria-keyshortcuts]'));
   const overflow=state.group.querySelector(':scope > button[data-row-key^="overflow:"]');
   const overflowLabel=overflow?.textContent.trim();
