@@ -503,6 +503,9 @@ function createAcceptedMotionController(getMotion) {
   // 84–100 % the dots grow until they touch, which is exactly the unmasked glyph.
   function ledWorkspace(button,index,label,ordinal,name,duration){
     pendingCancelFinish?.();pendingCancelFinish=null;
+    // Defensive sweep: if any previous run leaked its clones, drop them before placing a new set so
+    // the top card can never show two numbers, names or paths at once.
+    for(const stale of button.querySelectorAll('.acid-led-clone,.acid-led-detail,.acid-workspace-scan'))stale.remove();
     const counter=index.closest('.workspace-counter')||index,before=counter.cloneNode(true),value=formatWorkspaceIndex(ordinal);
     paintDigits(index,value);index.dataset.ordinal=String(ordinal);label.textContent=name;
     button.setAttribute('aria-label',`切换工作区：${value} ${name}`);index.dataset.calibration='led';
