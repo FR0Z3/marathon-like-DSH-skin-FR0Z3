@@ -229,7 +229,7 @@ function Masthead(props){
       // `activity` is keyed by workspace id; the status snapshot is keyed by session id, which the
       // host cannot resolve, so the workspaces the HUD shows as working are what gets asked about.
       const ids=[];
-      for(const id of Object.keys(activityRef.current))if((activityRef.current[id]==='working'||activityRef.current[id]==='done')&&ids.length<4)ids.push(id);
+      for(const id of Object.keys(activityRef.current))if(activityRef.current[id]!=='attention'&&ids.length<4)ids.push(id);
       if(!ids.length)return;
       // A hidden window renders nothing, so it must not keep reading catalogs.
       if(typeof document!=='undefined'&&document.hidden)return;
@@ -254,7 +254,7 @@ function Masthead(props){
   // still run reads as done. While the host reports live subagents, keep it as working.
   const liveActivity=React.useMemo(()=>{
     const out={...activity};
-    for(const [id,count] of Object.entries(agentCounts))if(count>0&&out[id]==='done')out[id]='working';
+    for(const [id,count] of Object.entries(agentCounts))if(count>0&&out[id]!=='attention')out[id]='working';
     return out;
   },[activity,agentCounts]);
   const ops=hudOps(ordered.map(item=>String(item.workspaceId)),liveActivity,shownId,numbers);
