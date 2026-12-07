@@ -215,10 +215,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     if (aOwn !== bOwn) return aOwn ? -1 : 1;
     return providerLabel(a.group).localeCompare(providerLabel(b.group)) || a.model.name.localeCompare(b.model.name);
   });
-  // Only names that actually collide get the provider appended; unique names stay clean.
-  const nameCounts = new Map();
-  for (const row of modelRows) nameCounts.set(row.model.name, (nameCounts.get(row.model.name) ?? 0) + 1);
-  const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
+
   const stripeColor = group => {
     if (stripeMode === 'off') return undefined;
     const custom = providerColors[group.id];
@@ -262,11 +259,9 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
           style: { '--acid-model-provider-color': stripeColor(group) },
           disabled: busy || locked, className: 'acid-model-option', onClick: () => selected ? close(true) : submit({ provider: group.id, model: model.id,
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
-          h('span', {className:'acid-model-option-copy'},
-            h('strong', null, model.name),
-            listMode === 'clustered' && duplicateNames.has(model.name) ? h('span', {className:'acid-model-provider-inline', title:String(group.name ?? group.id)}, group.name ?? group.id) : null),
+          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name)),
           h('span', {className:'acid-model-option-side'},
-            listMode === 'clustered' && duplicateNames.has(model.name) ? null : h('span', {className:'acid-model-provider', title:String(group.name ?? group.id)}, group.name ?? group.id),
+            h('span', {className:'acid-model-provider', title:String(group.name ?? group.id)}, group.name ?? group.id),
             selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
