@@ -429,7 +429,14 @@ window.__ModuleLoader__.load({
         if(typeof setInterval!=='function')return;
         const root=document.documentElement;
         let last=Date.now();
-        const probe=()=>{const now=Date.now(),gap=now-last;last=now;const stalled=gap>370;
+        const probe=()=>{const now=Date.now(),gap=now-last;last=now;
+          // The probe only matters while the setting asks for the stalled-only heartbeat; in the
+          // other modes it must not touch the root at all.
+          if(root.getAttribute('data-acid-mark-motion')!=='stall'){
+            if(root.hasAttribute('data-acid-stall'))root.removeAttribute('data-acid-stall');
+            return;
+          }
+          const stalled=gap>370;
           if(stalled!==root.hasAttribute('data-acid-stall'))root.toggleAttribute('data-acid-stall',stalled);};
         const id=setInterval(probe,250);
         return()=>{clearInterval(id);root.removeAttribute('data-acid-stall');};
