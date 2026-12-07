@@ -203,6 +203,18 @@ function Masthead(props){
   const shownItem=shownId?items.find(item=>String(item.workspaceId)===shownId):null;
   let running=0,waiting=0;
   for(const status of statuses.values?.()??[]){if(status?.running===true)running++;if(status?.pendingInteraction!==undefined)waiting++;}
+  // Active sessions per workspace: the HUD already holds the status map and each workspace's
+  // session ids, so this is a local filter. No extra request, no timer, no new subscription.
+  const sessionActive=React.useMemo(()=>{
+    const out={};
+    for(const item of items){
+      const ids=item.sessionIds||[];
+      let count=0;
+      for(const id of ids){const status=statuses.get?.(String(id));if(status?.running===true)count++;}
+      if(count)out[String(item.workspaceId)]=count;
+    }
+    return out;
+  },[items,statuses]);
   const ops=hudOps(ordered.map(item=>String(item.workspaceId)),activity,shownId,numbers);
   // Running subagents per workspace, polled only while the OPS row shows a working entry. The host
   // answers with counts, never with catalogs, and a four-second cache keeps windows from re-reading
@@ -401,11 +413,11 @@ function Masthead(props){
       h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},'OPS'),
         ops.length?ops.slice(0,4).map(id=>{
           const state=activity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
-          const agents=agentLabel(id);
+          const agents=agentLabel(id),sessions=sessionActive[id]??0;
           return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id]},title:`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,'aria-label':`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,onClick:()=>{
             if(id===workspace?.workspaceId){props.goHome();return;}
             props.motion()?.captureStage();props.pickWorkspace(id);
-          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state]),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
+          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state],sessions>1?h('span',{className:'acid-hud-op-sessions'},' ·'+sessions):null),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
         }):h('span',{className:'acid-hud-quiet'},'ALL QUIET'),
         ops.length>4?h('span',{className:'acid-hud-more'},`+${ops.length-4}`):null)),
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},

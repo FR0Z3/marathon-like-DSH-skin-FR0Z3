@@ -102,6 +102,10 @@ html[data-industrial-acid] .v01cdW_themeCube[aria-pressed=true]{background:var(-
 .acid-mode-switch-rail button{width:28px;flex:none}
 .acid-appearance-settings{padding-bottom:16px;border-bottom:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
 .acid-appearance-settings .acid-setting-row{border-bottom:0;padding-bottom:12px}
+/* Fork-only settings group: a labelled block that closes off the upstream rows. */
+.acid-setting-group{margin-top:14px;padding-top:10px;border-top:1px solid var(--acid-sidebar-rule)}
+.acid-setting-group-title{margin:0 0 2px;font:700 10px/1 var(--acid-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acid-next-fore)}
+.acid-setting-group-note{margin:0 0 8px;font:10px/1.4 var(--acid-mono);color:var(--acid-next-fore);opacity:.6}
 .acid-palette-head{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:2px}
 .acid-palette-head strong{font:14px/1.5 var(--acid-mono)}
 .acid-palette-head p{font-size:12px;color:var(--dsw-alias-label-secondary);margin:4px 0 10px}

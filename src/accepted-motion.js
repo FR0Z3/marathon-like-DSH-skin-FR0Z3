@@ -471,7 +471,15 @@ function createAcceptedMotionController(getMotion) {
     for(const record of [...shellSurfaces.values(),...dockBodies.values()])record.captured=undefined;
   }
   function cancelWorkspace() {
-    workspaceTicket++;workspaceRun?.finish();workspaceRun=undefined;
+    const run = workspaceRun;
+    workspaceTicket++;workspaceRun = undefined;
+    if (!run) return;
+    // A rapid second switch used to tear the clones down instantly, which read as the card
+    // vanishing without an exit. Fade the temporary nodes for 120 ms, then drop the run.
+    let finished = false;
+    const finish = () => { if (!finished) { finished = true; run.finish(); } };
+    for (const node of run.nodes || []) { try { node.animate?.([{ opacity: '1' }, { opacity: '0' }], { duration: 120, fill: 'forwards' }); } catch {} }
+    if (typeof setTimeout === 'function') setTimeout(finish, 120); else finish();
   }
   // Marathon chrome replaces the digit roll with an LED flip, scored against the workspace mask:
   // 0–14 % the old number breaks into dots · 11–43 % the scan line wipes them left → right ·
