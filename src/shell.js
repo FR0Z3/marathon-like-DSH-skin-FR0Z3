@@ -410,7 +410,7 @@ function Masthead(props){
           // Today's total with the live arrival rate beside it (dot-motion.js draws the meter).
           ?h('b',{className:'acid-hud-tokens'},h('span',null,value),h('canvas',{className:'acid-hud-rate','aria-hidden':true,ref:canvas=>props.dots?.()?.attachRate(canvas)}))
           :h('b',null,value)))),
-      h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},'OPS'),
+      h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},h('i',null,'BGD'),h('b',null,'OPS')),
         ops.length?ops.slice(0,4).map(id=>{
           const state=activity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
           const agents=agentLabel(id),sessions=sessionActive[id]??0;

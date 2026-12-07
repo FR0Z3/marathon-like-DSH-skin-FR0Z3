@@ -245,6 +245,10 @@ html[data-industrial-acid] .acid-masthead[data-acid-hud] .acid-workspace-arrow{d
 .acid-hud-field>span{font:500 9px/1 var(--acid-mono);letter-spacing:.08em;color:var(--hud-muted);white-space:nowrap}
 .acid-hud-field>b{font:700 13px/1 var(--acid-mono);letter-spacing:.04em;white-space:nowrap}
 .acid-hud-ops{display:flex;align-items:center;gap:14px;min-width:0;padding:0 12px;border-top:1px solid var(--hud-line);border-left:1px solid var(--hud-line);overflow:hidden}
+/* The ops block reads as a stacked tag: section over function. */
+.acid-hud-label{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1}
+.acid-hud-label>i{font-style:normal;font-size:7px;opacity:.55;letter-spacing:.14em}
+.acid-hud-label>b{font:700 9px/1 var(--acid-mono);letter-spacing:.08em}
 .acid-hud-label,.acid-hud-quiet,.acid-hud-more{flex:none;font:700 9px/1 var(--acid-mono);letter-spacing:.08em;color:var(--hud-muted)}
 .acid-hud-quiet{font-weight:500}
 .acid-hud-op{display:flex;align-items:center;gap:6px;flex:none;padding:0;border:0;background:none;color:var(--hud-text);cursor:pointer;-webkit-app-region:no-drag}

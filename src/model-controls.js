@@ -1,11 +1,11 @@
 // The native per-session directory owns the catalog and durable selection.
 const MODEL_DICTIONARIES = {
-  zh: { 'models.title':'模型与思考', 'models.model':'模型选择', 'models.effort':'思考强度', 'models.search':'搜索已配置模型',
+  zh: { 'models.title':'模型与思考', 'models.team':'团队协作', 'models.model':'模型选择', 'models.effort':'思考强度', 'models.search':'搜索已配置模型',
     'models.default':'Default', 'models.choose':'选择模型', 'models.loading':'正在加载模型…', 'models.empty':'没有匹配的模型',
     'models.none':'当前模型未提供推理等级。', 'models.unavailable':'当前保存的等级已不可用，请选择一个支持的等级。',
     'models.partial':'部分提供方加载失败，已加载的模型仍可选择。', 'models.close':'关闭模型选择', 'models.retry':'重试',
     'models.saving':'正在保存选择…', 'models.next':'应用于下一条消息', 'models.inUse':'会话正由其他连接使用，请稍后重试。' },
-  en: { 'models.title':'Model & reasoning', 'models.model':'Model', 'models.effort':'Reasoning effort', 'models.search':'Search configured models',
+  en: { 'models.title':'Model & reasoning', 'models.team':'Agent team', 'models.model':'Model', 'models.effort':'Reasoning effort', 'models.search':'Search configured models',
     'models.default':'Default', 'models.choose':'Select model', 'models.loading':'Loading models…', 'models.empty':'No matching models',
     'models.none':'This model provides no reasoning levels.', 'models.unavailable':'The saved level is unavailable. Choose a supported level.',
     'models.partial':'Some providers failed to load. Loaded models remain available.', 'models.close':'Close model selection', 'models.retry':'Retry',
@@ -203,11 +203,15 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const optionsRow = () => typeof renderSlot !== 'function' ? null
     : h('div', { className:'acid-model-team' }, renderSlot('conversation.input.model.options',
       { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
+  // #28: the model trigger opens the model + team panel; the effort trigger opens the slider
+  // panel on its own, with the same slider (and MAX easter egg) as before.
+  const targetEffort = intent.current === 'effort';
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
     h('header', { className: 'acid-model-popover-head' }, h('span', null, 'MODEL / REASONING'), h('h2', null, t('models.title')),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
+    ...(targetEffort ? [] : [
     h('label', { className: 'acid-model-section', htmlFor: `${id}-search` }, h('span', null, '01'), t('models.model')),
     h('input', { ref: search, id: `${id}-search`, type: 'search', className: 'acid-model-search', value: query,
       placeholder: t('models.search'), autoComplete: 'off', onChange: event => setQuery(event.target.value) }),
@@ -220,6 +224,8 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
           h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name), h('small', null, group.name ?? group.id)), selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null);
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
+    ]),
+    ...(targetEffort ? [
     h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.effort'), h('output', { ref:readout, className:'acid-max-value', htmlFor:`${id}-range`, 'aria-live':'polite' }, label ?? t('models.none'))),
     snapshot.levels.length ? h('div', { className: 'acid-reason-slider berserk-surface', 'data-max': max ? '' : undefined, 'data-impact': impact ? '' : undefined,
       style: { '--reason-fill': `${Math.max(0,shownIndex) / Math.max(1,snapshot.levels.length-1) * 100}%` } },
@@ -238,9 +244,13 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       h('div', { className:'acid-reason-levels', 'aria-hidden':true }, ...snapshot.levels.map((level,i)=>h('span',{key:level.id??'default','data-current':i===visual.nearest?'':undefined},level.name))))
       : h('p', { className:'acid-model-notice' }, t('models.none')),
     snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
+    ] : []),
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
+    ...(targetEffort ? [] : [
+    h('div', { className: 'acid-model-section' }, h('span', null, '03'), t('models.team')),
     optionsRow(),
+    ]),
     h('footer', { className:'acid-model-note', role:'status' }, busy ? t('models.saving') : t('models.next'))) : null;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
