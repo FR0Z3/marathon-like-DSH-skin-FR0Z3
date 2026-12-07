@@ -1,3 +1,8 @@
+html[data-industrial-acid][data-acid-flyout=fade] .acid-ws-flyout{will-change:opacity,transform;animation:acid-fly-fade .18s cubic-bezier(.2,.8,.2,1) both}
+@keyframes acid-fly-fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+html[data-industrial-motion=off] [data-acid-flyout=fade] .acid-ws-flyout,
+html[data-industrial-motion=off] .acid-ws-flyout{animation:none}
+@media(prefers-reduced-motion:reduce){html[data-acid-flyout=fade] .acid-ws-flyout{animation:none}}
 /* NEXT sidebar — staggered strips, hover flyout, bottom drawer. */
 html[data-industrial-acid]{--acid-card:color-mix(in srgb,var(--acid-sidebar-fore) 86%,var(--acid-sidebar-bg));--acid-card-ink:var(--acid-sidebar-bg);--acid-card-dim:color-mix(in srgb,var(--acid-sidebar-bg) 62%,var(--acid-card));--acid-ws-unit:26px}
 /* 1 — single sidebar mode: the wide/rail switch is retired. */

@@ -442,16 +442,53 @@ function dropNativeSession(source,target,side){
 function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,motion,statuses=EMPTY_STATUS}){
   const ref=React.useRef(null);
   const [rows,setRows]=React.useState(()=>sessionRows(state.group));
+  const rowsRef=React.useRef(rows);
   const dragged=React.useRef(null);
   const [marker,setMarker]=React.useState(null);
   React.useEffect(()=>{
-    const refresh=()=>setRows(sessionRows(state.group));refresh();
-    const observer=new MutationObserver(refresh);
+    // Streaming a turn mutates the group's text several times a second; rebuilding the list on
+    // every record re-rendered the whole card while a workspace was working. Reads are coalesced
+    // to one frame, and a comparison keeps the previous array when nothing visible changed.
+    let frame=0;
+    const schedule=callback=>typeof requestAnimationFrame==='function'?requestAnimationFrame(callback):setTimeout(callback,16);
+    const cancel=handle=>typeof cancelAnimationFrame==='function'?cancelAnimationFrame(handle):clearTimeout(handle);
+    const read=()=>{
+      frame=0;
+      const next=sessionRows(state.group),previous=rowsRef.current;
+      if(previous.length===next.length){
+        let same=true;
+        for(let i=0;i<next.length;i++){
+          const before=previous[i],after=next[i];
+          if(before.key!==after.key||before.title!==after.title||before.time!==after.time||before.selected!==after.selected){same=false;break;}
+        }
+        if(same)return;
+      }
+      rowsRef.current=next;
+      setRows(next);
+    };
+    const kick=()=>{
+      // A test sandbox without rAF reads immediately, which keeps the old synchronous contract there.
+      if(typeof requestAnimationFrame!=='function'){read();return;}
+      if(!frame)frame=schedule(read);
+    };
+    kick();
+    const observer=new MutationObserver(kick);
     observer.observe(state.group,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-expanded','draggable']});
-    return()=>observer.disconnect();
+    return()=>{observer.disconnect();if(frame)cancel(frame);};
   },[state.group]);
   // Reuse the skin's own four-colour wipe, sideways like the sidebar itself.
-  React.useLayoutEffect(()=>{if(ref.current)activeAcceptedMotion?.mask(ref.current,{kind:'hover',direction:'left-right'});},[]);
+  React.useLayoutEffect(()=>{
+    const node=ref.current;if(!node)return;
+    // The fade mode never clones the card: CSS reveals it on the compositor.
+    if(typeof document!=='undefined'&&document.documentElement.getAttribute('data-acid-flyout')==='fade')return;
+    // The wipe clones the card synchronously, and a rAF callback still runs before paint, so the
+    // card used to wait for the clone. A timer after that frame lets it paint first.
+    let frame=0,timer=0;
+    const run=()=>{timer=setTimeout(()=>activeAcceptedMotion?.mask(node,{kind:'hover',direction:'left-right'}),0);};
+    if(typeof requestAnimationFrame!=='function'){run();return;}
+    frame=requestAnimationFrame(run);
+    return()=>{cancelAnimationFrame(frame);clearTimeout(timer);};
+  },[]);
   // The blink is a plain attribute toggle, not a CSS animation: the skin repaints its whole
   // stylesheet when new class names appear (token streaming does that several times a second while
   // another session works), and every re-parse would restart a CSS animation at frame 0 — which is
