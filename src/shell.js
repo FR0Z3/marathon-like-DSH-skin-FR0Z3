@@ -417,7 +417,7 @@ function Masthead(props){
           return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id]},title:`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,'aria-label':`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,onClick:()=>{
             if(id===workspace?.workspaceId){props.goHome();return;}
             props.motion()?.captureStage();props.pickWorkspace(id);
-          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state],sessions>1?h('span',{className:'acid-hud-op-sessions'},' ·'+sessions):null),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
+          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state],sessions>1?('·'+sessions):null),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
         }):h('span',{className:'acid-hud-quiet'},'ALL QUIET'),
         ops.length>4?h('span',{className:'acid-hud-more'},`+${ops.length-4}`):null)),
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},

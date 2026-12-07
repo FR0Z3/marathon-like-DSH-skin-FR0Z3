@@ -254,7 +254,6 @@ html[data-industrial-acid] .acid-masthead[data-acid-hud] .acid-workspace-arrow{d
 .acid-hud-op-text{display:flex;flex-direction:column;gap:3px;text-align:left}
 .acid-hud-op-text>b{font:700 11px/1 var(--acid-mono)}
 .acid-hud-op-text>span{font:500 8px/1 var(--acid-mono);letter-spacing:.08em;color:var(--hud-muted);white-space:nowrap}
-.acid-hud-op-sessions{font:500 7px/1 var(--acid-mono);letter-spacing:.06em;color:var(--acid-hud-text);white-space:nowrap;margin-left:3px}
 .acid-hud-op-agents{font:500 7px/1 var(--acid-mono);letter-spacing:.08em;color:var(--hud-muted);white-space:nowrap;margin-top:-2px}
 .acid-hud-op[data-state=attention] .acid-hud-op-text>span{color:var(--acid-ws-id)}
 .acid-hud-op:hover .acid-hud-op-text>b{text-decoration:underline}
