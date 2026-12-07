@@ -125,6 +125,13 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   }, [state.current?.provider, state.current?.model, state.current?.reasoningEffort, levelsSignature]);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; clearTimeout(impactTimer.current); }; }, []);
   React.useEffect(() => { setDraft(null); setOpen(false); setQuery(''); setError(''); }, [directory]);
+  // Remember the provider list so the settings panel can offer a colour per provider.
+  React.useEffect(() => {
+    try {
+      const list = state.groups.map(group => ({ id: group.id, name: group.name ?? group.id }));
+      localStorage.setItem('dsh-industrial-acid-skin:providers', JSON.stringify(list));
+    } catch {}
+  }, [state.groups.map(group => group.id + ':' + (group.name ?? '')).join('|')]);
   React.useEffect(() => { if (disabled) { setOpen(false); dragging.current = false; } }, [locked, available]);
   function close(restore = false) {
     const finish=()=>{if(!mounted.current)return;setOpen(false);setDraft(null);setQuery('');dragging.current=false;if(restore)trigger.current?.focus({preventScroll:true});};
@@ -197,6 +204,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   // the same model under two providers stays adjacent instead of scattered.
   const listMode = globalThis.document?.documentElement?.dataset?.acidModelList === 'flat' ? 'flat' : 'clustered';
   const stripeMode = globalThis.document?.documentElement?.dataset?.acidProviderStripe ?? 'auto';
+  const providerColors = (() => { try { return JSON.parse(globalThis.document?.documentElement?.dataset?.acidProviderColors || '{}') || {}; } catch { return {}; } })();
   const currentProvider = state.current?.provider;
   const providerLabel = group => String(group.name ?? group.id).toLowerCase();
   if(listMode === 'clustered') modelRows.sort((a, b) => {
@@ -211,7 +219,12 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const nameCounts = new Map();
   for (const row of modelRows) nameCounts.set(row.model.name, (nameCounts.get(row.model.name) ?? 0) + 1);
   const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
-  const stripeColor = group => stripeMode === 'off' ? undefined : stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${providerHue(group.id)} 65% 52%)`;
+  const stripeColor = group => {
+    if (stripeMode === 'off') return undefined;
+    const custom = providerColors[group.id];
+    if (custom) return custom;
+    return stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${providerHue(group.id)} 65% 52%)`;
+  };
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }

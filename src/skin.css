@@ -105,6 +105,12 @@ html[data-industrial-acid] .v01cdW_themeCube[aria-pressed=true]{background:var(-
 /* Fork-only settings group: a labelled block that closes off the upstream rows. */
 .acid-setting-group{margin-top:14px;padding-top:10px;border-top:1px solid var(--acid-sidebar-rule)}
 .acid-setting-group-title{margin:0 0 2px;font:700 10px/1 var(--acid-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acid-next-fore)}
+.acid-provider-colors{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px;padding:8px 10px;border:1px solid var(--acid-sidebar-rule)}
+.acid-provider-color-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.acid-provider-color-name{font:600 10px/1.2 var(--acid-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--acid-next-fore)}
+.acid-provider-color-row input[type=color]{width:38px;height:18px;padding:0;border:1px solid var(--acid-sidebar-rule);background:none}
+.acid-provider-colors-empty{margin:0;font:10px/1.4 var(--acid-mono);color:var(--acid-next-fore);opacity:.6}
+.acid-provider-colors-open{font:700 9px/1 var(--acid-mono);letter-spacing:.08em;padding:5px 8px;border:1px solid var(--acid-sidebar-rule);background:none;color:inherit;cursor:pointer}
 .acid-setting-group-note{margin:0 0 8px;font:10px/1.4 var(--acid-mono);color:var(--acid-next-fore);opacity:.6}
 .acid-palette-head{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:2px}
 .acid-palette-head strong{font:14px/1.5 var(--acid-mono)}
