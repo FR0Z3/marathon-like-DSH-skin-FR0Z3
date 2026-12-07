@@ -212,7 +212,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
-    h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'REASONING' : 'MODEL / TEAM'),
+    h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'REASONING' : 'MODEL(s) / AGNT.COOP'),
       h('h2', null, targetEffort ? t('models.effort') : t('models.title')),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
     ...(targetEffort ? [] : [
