@@ -171,7 +171,7 @@ function createAcceptedMotionController(getMotion) {
         parent.append(node);current.nodes.push(node);return node;
       }
     };
-    runs.add(current);current.at(duration,()=>current.finish());return current;
+    runs.add(current);current.at(duration,()=>{if(current.deferFinish?.())return;current.finish();});return current;
   }
   function excluded(node) { return node?.closest?.('[data-acid-motion-owned],.acid-fx'); }
   // Mask v3, the print slab: the shutter stays, but every column is printed from the one workspace
@@ -188,6 +188,7 @@ function createAcceptedMotionController(getMotion) {
     // preset instead of the default 90 ms. Other surfaces keep their compact mask timing.
     const hold=kind==='workspace'?Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*scale):Math.round(pace.hold*scale);
     const coveredAt=enter+(cols-1)*stagger,revealAt=coveredAt+hold,duration=revealAt+exit+(cols-1)*stagger;
+    const startedAt=performance.now();
     const original={clip:node.style.clipPath,positioned:node.classList.contains('acid-mask-positioned')};
     if(getComputedStyle(node).position==='static')node.classList.add('acid-mask-positioned');
     const current=run(node,duration,()=>{
@@ -211,6 +212,17 @@ function createAcceptedMotionController(getMotion) {
     current.at(coveredAt,()=>{node.dataset.acidMaskPhase='covered';});
     current.at(revealAt,()=>{
       node.dataset.acidMaskPhase='reveal';
+      // Issue #17: a long task can delay this callback past its deadline, so the reveal animation
+      // is created only to be cancelled by the run timer in the same batch. Give the exit the
+      // frames it never got by re-arming the finish instead of letting it fire immediately.
+      if(performance.now()-startedAt>revealAt+16){
+        current.deferFinish=()=>{
+          if(current.delayDone)return true;
+          current.delayDone=true;
+          setTimeout(()=>current.finish(),exit+(cols-1)*stagger+32);
+          return false;
+        };
+      }
       // one-frame tear on the ink column as the slab leaves
       const hud=columns.find(column=>column.dataset.face==='hud')?.querySelector?.('.acid-mask-hud');
       if(hud)current.animate(hud,[{transform:'none'},{transform:'translateX(5px)',offset:.34},{transform:'translateX(-3px)',offset:.67},{transform:'none'}],60,0,'steps(1,end)');
