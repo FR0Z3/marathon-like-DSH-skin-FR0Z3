@@ -184,8 +184,11 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     submit(effortSelection(state.current, level), false, true);
   }
   const modelLabel = snapshot.modelLabel || t(state.status === 'loading' ? 'models.loading' : 'models.choose');
+  const currentKey = [state.current?.provider, state.current?.model].join('\u0000');
   const modelRows = state.groups.flatMap(group => group.models.map(model => ({ group, model })))
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
+  // Pin the session's current model first so "which one am I on" is never a scroll away.
+  modelRows.sort((a, b) => (([a.group.id,a.model.id].join('\u0000') === currentKey) === ([b.group.id,b.model.id].join('\u0000') === currentKey) ? 0 : ([a.group.id,a.model.id].join('\u0000') === currentKey ? -1 : 1)));
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -209,7 +212,8 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
-    h('header', { className: 'acid-model-popover-head' }, h('span', null, 'MODEL / REASONING'), h('h2', null, t('models.title')),
+    h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'REASONING' : 'MODEL'),
+      h('h2', null, targetEffort ? t('models.effort') : t('models.title')),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
     ...(targetEffort ? [] : [
     h('label', { className: 'acid-model-section', htmlFor: `${id}-search` }, h('span', null, '01'), t('models.model')),
@@ -221,12 +225,15 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
         return h('button', { key: JSON.stringify([group.id,model.id]), type: 'button', role: 'option', 'aria-selected': selected,
           disabled: busy || locked, className: 'acid-model-option', onClick: () => selected ? close(true) : submit({ provider: group.id, model: model.id,
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
-          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name), h('small', null, group.name ?? group.id)), selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null);
+          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name)),
+          h('span', {className:'acid-model-option-side'},
+            h('span', {className:'acid-model-provider'}, group.name ?? group.id),
+            selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
     ]),
     ...(targetEffort ? [
-    h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.effort'), h('output', { ref:readout, className:'acid-max-value', htmlFor:`${id}-range`, 'aria-live':'polite' }, label ?? t('models.none'))),
+    h('div', { className: 'acid-model-section' }, h('span', null, '01'), t('models.effort'), h('output', { ref:readout, className:'acid-max-value', htmlFor:`${id}-range`, 'aria-live':'polite' }, label ?? t('models.none'))),
     snapshot.levels.length ? h('div', { className: 'acid-reason-slider berserk-surface', 'data-max': max ? '' : undefined, 'data-impact': impact ? '' : undefined,
       style: { '--reason-fill': `${Math.max(0,shownIndex) / Math.max(1,snapshot.levels.length-1) * 100}%` } },
       h(ReasonEnergy, { motion, appearance, levels:snapshot.levels, position:visual.position, readout }), h('div', { className:'acid-reason-slices', 'aria-hidden':true }),
@@ -248,7 +255,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
     ...(targetEffort ? [] : [
-    h('div', { className: 'acid-model-section' }, h('span', null, '03'), t('models.team')),
+    h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.team')),
     optionsRow(),
     ]),
     h('footer', { className:'acid-model-note', role:'status' }, busy ? t('models.saving') : t('models.next'))) : null;
