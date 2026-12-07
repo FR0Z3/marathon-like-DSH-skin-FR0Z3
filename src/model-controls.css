@@ -34,7 +34,7 @@
 .acid-model-option-copy{min-width:0}.acid-model-option strong{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .acid-model-option small{display:block;font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px;overflow-wrap:anywhere}
 .acid-model-option-side{display:flex;align-items:center;gap:10px;flex:none}
-.acid-model-provider{font:600 9px/1.25 var(--acid-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:40%;flex:0 1 auto}
+.acid-model-provider{font:600 9px/1 var(--acid-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);white-space:nowrap}
 .acid-model-option[aria-selected=true]{background:var(--dsw-alias-bg-layer-3)}
 .acid-model-list::-webkit-scrollbar-button{display:none}
 .acid-model-list::-webkit-scrollbar{width:6px}
