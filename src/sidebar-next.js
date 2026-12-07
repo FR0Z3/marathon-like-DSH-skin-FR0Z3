@@ -614,9 +614,10 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   // Two widths: the 113px strips, or (native collapse / Ctrl+B) one thin colour line per workspace.
   // A flyout belongs to the strips, so collapsing closes it.
   React.useEffect(()=>{if(collapsed)timers.current.api?.close?.();},[collapsed]);
-  // Hovering a strip opens its flyout; while it is open the whole skin previews that colour.
-  const previewColor=fly?identity[fly.id]??null:null;
-  React.useEffect(()=>{if(!collapsed)onPreview?.(previewColor,fly?.id);},[previewColor,fly?.id,collapsed]);
+  // An open card no longer tints the whole skin. The card already carries the workspace colour, and
+  // the global accent preview re-rendered every appearance subscriber in the frame that mounted it;
+  // that re-render was the bulk of the perceived open delay. The thin rail keeps its hover preview
+  // (a separate, collapsed-mode affordance).
   React.useEffect(()=>()=>onPreview?.(null),[]);
   const groups=list?[...list.children].filter(node=>node.classList?.contains(moduleClass('GAkraW_groupSection'))&&node.querySelector(':scope [data-row-key^="workspace:"]')):[];
   const active=groups.length>0;
