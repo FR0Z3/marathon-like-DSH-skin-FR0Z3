@@ -195,9 +195,11 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
   // Ordering: current model first, then the current provider, then provider and model names, so
   // the same model under two providers stays adjacent instead of scattered.
+  const listMode = globalThis.document?.documentElement?.dataset?.acidModelList === 'flat' ? 'flat' : 'clustered';
+  const stripeMode = globalThis.document?.documentElement?.dataset?.acidProviderStripe ?? 'auto';
   const currentProvider = state.current?.provider;
   const providerLabel = group => String(group.name ?? group.id).toLowerCase();
-  modelRows.sort((a, b) => {
+  if(listMode === 'clustered') modelRows.sort((a, b) => {
     const aPin = [a.group.id, a.model.id].join('\u0000') === currentKey;
     const bPin = [b.group.id, b.model.id].join('\u0000') === currentKey;
     if (aPin !== bPin) return aPin ? -1 : 1;
@@ -209,6 +211,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const nameCounts = new Map();
   for (const row of modelRows) nameCounts.set(row.model.name, (nameCounts.get(row.model.name) ?? 0) + 1);
   const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
+  const stripeColor = group => stripeMode === 'off' ? undefined : stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${providerHue(group.id)} 65% 52%)`;
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -243,14 +246,14 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       ...modelRows.map(({group,model}) => {
         const selected = group.id === state.current?.provider && model.id === state.current?.model;
         return h('button', { key: JSON.stringify([group.id,model.id]), type: 'button', role: 'option', 'aria-selected': selected,
-          style: { '--acid-model-provider-color': `hsl(${providerHue(group.id)} 65% 52%)` },
+          style: { '--acid-model-provider-color': stripeColor(group) },
           disabled: busy || locked, className: 'acid-model-option', onClick: () => selected ? close(true) : submit({ provider: group.id, model: model.id,
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
           h('span', {className:'acid-model-option-copy'},
             h('strong', null, model.name),
-            duplicateNames.has(model.name) ? h('span', {className:'acid-model-provider-inline'}, group.name ?? group.id) : null),
+            listMode === 'clustered' && duplicateNames.has(model.name) ? h('span', {className:'acid-model-provider-inline'}, group.name ?? group.id) : null),
           h('span', {className:'acid-model-option-side'},
-            duplicateNames.has(model.name) ? null : h('span', {className:'acid-model-provider'}, group.name ?? group.id),
+            listMode === 'clustered' && duplicateNames.has(model.name) ? null : h('span', {className:'acid-model-provider'}, group.name ?? group.id),
             selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
