@@ -12,6 +12,12 @@ const MODEL_DICTIONARIES = {
     'models.saving':'Saving selection…', 'models.next':'Applies to the next message', 'models.inUse':'This session is in use by another connection. Try again later.' }
 };
 
+// Stable hue per provider: the left stripe groups providers without adding a header row.
+function providerHue(value) {
+  let hash = 0;
+  for (const ch of String(value ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
 function modelControlSnapshot(state, defaultLabel = 'Default') {
   const current = state.current;
   const group = state.groups.find(item => item.id === current?.provider);
@@ -187,8 +193,22 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const currentKey = [state.current?.provider, state.current?.model].join('\u0000');
   const modelRows = state.groups.flatMap(group => group.models.map(model => ({ group, model })))
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
-  // Pin the session's current model first so "which one am I on" is never a scroll away.
-  modelRows.sort((a, b) => (([a.group.id,a.model.id].join('\u0000') === currentKey) === ([b.group.id,b.model.id].join('\u0000') === currentKey) ? 0 : ([a.group.id,a.model.id].join('\u0000') === currentKey ? -1 : 1)));
+  // Ordering: current model first, then the current provider, then provider and model names, so
+  // the same model under two providers stays adjacent instead of scattered.
+  const currentProvider = state.current?.provider;
+  const providerLabel = group => String(group.name ?? group.id).toLowerCase();
+  modelRows.sort((a, b) => {
+    const aPin = [a.group.id, a.model.id].join('\u0000') === currentKey;
+    const bPin = [b.group.id, b.model.id].join('\u0000') === currentKey;
+    if (aPin !== bPin) return aPin ? -1 : 1;
+    const aOwn = a.group.id === currentProvider, bOwn = b.group.id === currentProvider;
+    if (aOwn !== bOwn) return aOwn ? -1 : 1;
+    return providerLabel(a.group).localeCompare(providerLabel(b.group)) || a.model.name.localeCompare(b.model.name);
+  });
+  // Only names that actually collide get the provider appended; unique names stay clean.
+  const nameCounts = new Map();
+  for (const row of modelRows) nameCounts.set(row.model.name, (nameCounts.get(row.model.name) ?? 0) + 1);
+  const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -223,11 +243,14 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       ...modelRows.map(({group,model}) => {
         const selected = group.id === state.current?.provider && model.id === state.current?.model;
         return h('button', { key: JSON.stringify([group.id,model.id]), type: 'button', role: 'option', 'aria-selected': selected,
+          style: { '--acid-model-provider-color': `hsl(${providerHue(group.id)} 65% 52%)` },
           disabled: busy || locked, className: 'acid-model-option', onClick: () => selected ? close(true) : submit({ provider: group.id, model: model.id,
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
-          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name)),
+          h('span', {className:'acid-model-option-copy'},
+            h('strong', null, model.name),
+            duplicateNames.has(model.name) ? h('span', {className:'acid-model-provider-inline'}, group.name ?? group.id) : null),
           h('span', {className:'acid-model-option-side'},
-            h('span', {className:'acid-model-provider'}, group.name ?? group.id),
+            duplicateNames.has(model.name) ? null : h('span', {className:'acid-model-provider'}, group.name ?? group.id),
             selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
