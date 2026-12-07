@@ -479,11 +479,18 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   // Reuse the skin's own four-colour wipe, sideways like the sidebar itself.
   React.useLayoutEffect(()=>{
     const node=ref.current;if(!node)return;
-    // The fade mode never clones the card: CSS reveals it on the compositor.
+    // The fade mode never builds a mask: CSS reveals the card on the compositor.
     if(typeof document!=='undefined'&&document.documentElement.getAttribute('data-acid-flyout')==='fade')return;
-    // Synchronous again: deferring to a timer let the unmasked card paint for a frame, which read
-    // as a flicker. The open-time global re-render is gone now, so the clone is the only cost left.
+    // Build the wipe while the card is still invisible, then reveal it inside the frame callback
+    // that runs before the first paint. The first painted frame therefore already carries the mask
+    // columns: no bare card to flash, and the mask work never blocks the card's own paint.
+    node.style.visibility='hidden';
     activeAcceptedMotion?.mask(node,{kind:'hover',direction:'left-right'});
+    let frame=0;
+    const show=()=>{frame=0;node.style.visibility='';};
+    if(typeof requestAnimationFrame==='function')frame=requestAnimationFrame(show);
+    else show();
+    return()=>{if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);node.style.visibility='';};
   },[]);
   // The blink is a plain attribute toggle, not a CSS animation: the skin repaints its whole
   // stylesheet when new class names appear (token streaming does that several times a second while
