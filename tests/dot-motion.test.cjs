@@ -50,8 +50,8 @@ test('the workspace switch uses LEDs only under the Marathon chrome', () => {
   assert.match(motion, /ledWorkspace\(button,index,label,ordinal,name,duration\)/);
   // The flip ends on the real digits: the mask is cleared on finish and on cancel. The runner now
   // outlives the motion by the readable hold, so the finished frame is not torn down at k=1.
-  assert.match(motion, /const current=run\(index,duration\+hold,clear\)/);
-  assert.match(motion, /const LED_WORKSPACE_HOLD = 900/);
+  assert.match(motion, /const current=run\(index,Math\.round\(\(duration\+hold\)\*2\.2\),clear\)/);
+  assert.match(motion, /const LED_WORKSPACE_HOLD = 1600/);
   assert.match(motion, /if\(k>=1&&!handedBack\)/);
   assert.match(motion, /if\(k>=1\+holdRatio\)\{clear\(\);return;\}/);
   assert.match(motion, /if\(current\.ended\)\{clear\(\);return;\}/);
@@ -68,8 +68,8 @@ test('the masthead name, path, tag and mark join the LED flip without touching R
   // Placed from client rects (sub-pixel exact) and collapsed back to one text node once locked.
   assert.match(motion, /const at=detail\.getBoundingClientRect\(\),own=button\.getBoundingClientRect\(\)/);
   assert.match(motion, /if\(!d\.done&&k>=d\.from\+d\.span\)\{d\.el\.textContent=d\.text;d\.done=true;\}/);
-  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-title'\),\.30,\.45\)/);
-  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-path'\),\.45,\.40\)/);
+  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-title'\),\.28,\.52\)/);
+  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-path'\),\.42,\.50\)/);
   // The mark only animates opacity and visibility on its own parts, plus a temporary scan bar.
   assert.match(motion, /button\.querySelector\('\.acid-context-mark \.acid-ws-mark'\)/);
   assert.match(motion, /current\.temp\('acid-led-markscan',button\)/);

@@ -250,6 +250,7 @@ function workspaceActivity(items,statuses){
 }
 // The status service arrives through a deferred inject; until then strips simply show no activity.
 const EMPTY_STATUS=new Map();
+// numbers have been collected; it does nothing while the flag is absent.
 function createStatusRelay(){
   const listeners=new Set();let source=null,release=null;
   const emit=()=>{for(const listener of listeners)listener();};

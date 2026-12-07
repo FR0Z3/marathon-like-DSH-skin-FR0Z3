@@ -4,11 +4,15 @@ let activeAcceptedMotion;
 // would silently disable composer decoration for the whole session.
 const composerSelector=()=>moduleSelector('[data-composer-card=true],.RlGAzG_card');
 const KEY_BUTTONS='.acid-masthead button,.acid-ws-command,.acid-drawer-handle,.acid-thin-expand,.acid-dialog button';
-const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:560,menu:500,dialog:600,composer:360,trace:500,signal:1200});
+const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:800,menu:500,dialog:600,composer:360,trace:500,signal:1200});
 // A workspace flip is assembled by ~85 % of its duration; the finished number, name and path then
 // stay on screen for only a few frames before clear() tears the overlay down. This hold (in ms at
 // full speed) keeps the finished frame readable without lengthening the motion itself.
-const LED_WORKSPACE_HOLD = 900;
+const LED_WORKSPACE_HOLD = 1600;
+// The preset chooses between three holds; standard keeps the constant as-is, slow gives the
+// transition clearly more time so the dot number can finish before the card leaves.
+const LED_HOLD_SCALE = Object.freeze({ fast: 0.56, standard: 1, slow: 1.6875 });
+function workspaceHoldScale() { const value = globalThis.document?.documentElement?.dataset?.acidTransitionHold; return LED_HOLD_SCALE[value] ?? 1; }
 function acceptedDuration(kind, motion) { return motion === 'off' ? 0 : Math.round(ACCEPTED_MOTION[kind] * (motion === 'quiet' ? .3 : 1)); }
 function nativeRightTrack(columns) { return Number(/minmax\(0px,\s*([\d.]+)px\)\s*$/.exec(columns)?.[1]??0); }
 function compactRailColumns(columns) {
@@ -112,7 +116,7 @@ function dressWorkspaceMask(current,columns,pace){
     // Fix each letter's advance at its decoded size, so the line keeps its length while the wider
     // cipher shows; then the letters wait in cipher for their turn.
     for(const s of letters){s.style.inlineSize=s.getBoundingClientRect().height+'px';s.dataset.cipher='';}
-    letters.forEach((s,i)=>at(130+(i/Math.max(1,letters.length-1))*180,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
+    letters.forEach((s,i)=>at(200+(i/Math.max(1,letters.length-1))*320,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
   }
   const column=columns.find(c=>c.dataset.face==='mark'),mark=column?.querySelector('.acid-ws-mark');
   if(!column||!mark)return;
@@ -179,7 +183,10 @@ function createAcceptedMotionController(getMotion) {
     const motion=getMotion();
     if(!node||motion==='off'||disposed){done();return;}
     const quiet=motion==='quiet',cols=quiet?1:(MASK_COLUMNS[kind]??1),pace=MASK_TIMING[cols],scale=quiet?.6:1;
-    const enter=Math.round(pace.enter*scale),hold=Math.round(pace.hold*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
+    const enter=Math.round(pace.enter*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
+    // The workspace card is what readers actually look at; its hold follows the transition-hold
+    // preset instead of the default 90 ms. Other surfaces keep their compact mask timing.
+    const hold=kind==='workspace'?Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*scale):Math.round(pace.hold*scale);
     const coveredAt=enter+(cols-1)*stagger,revealAt=coveredAt+hold,duration=revealAt+exit+(cols-1)*stagger;
     const original={clip:node.style.clipPath,positioned:node.classList.contains('acid-mask-positioned')};
     if(getComputedStyle(node).position==='static')node.classList.add('acid-mask-positioned');
@@ -331,15 +338,28 @@ function createAcceptedMotionController(getMotion) {
     } else routeRun=mask(stage,{mode:'swap',kind:maskKind,direction,info});
     if(routeRun)routeRun.owner.dataset.transition=kind;
   }
-  function decorateButton(button) {
+  // Eager work is the class only: a write with no style read, so a batch never interleaves reads
+  // and writes. The overlay layer, and the one style read it needs, are created when a button is
+  // actually hovered or pressed; hover effects are gated on key buttons anyway.
+  function markButton(button) {
+    if(buttons.has(button))return true;
     if(excluded(button)||button.closest('[role="menuitem"],[data-menu-material]'))return false;
-    if(button.querySelector(':scope > .acid-fx'))return true;
-    if(getComputedStyle(button).position==='static')button.classList.add('acid-layer-positioned');
     button.classList.add('acid-layered');buttons.add(button);
+    return true;
+  }
+  function ensureLayer(button, staticPosition) {
+    if(button.querySelector(':scope > .acid-fx'))return true;
+    // A caller that already read the position passes `staticPosition`, so a batch pays for exactly
+    // one style read per button with no write in between and no second read afterwards.
+    const isStatic=staticPosition===undefined?getComputedStyle(button).position==='static':staticPosition;
+    if(isStatic)button.classList.add('acid-layer-positioned');
     const layer=document.createElement('span');layer.className='acid-fx';layer.setAttribute('aria-hidden','true');
     layer.innerHTML='<i class="acid-hover-corner tl"></i><i class="acid-hover-corner tr"></i><i class="acid-hover-corner bl"></i><i class="acid-hover-corner br"></i><i class="acid-hover-line"></i><i class="acid-press-fill"></i><i class="acid-press-outline"></i>';
     button.prepend(layer);
     return true;
+  }
+  function decorateButton(button) {
+    return markButton(button)&&ensureLayer(button);
   }
   // Hover belongs to the keys that matter (masthead, rail commands, drawer, dialogs, composer); the
   // corners snap in two steps and CSS holds them while hovered. A press is one short flash.
@@ -406,10 +426,15 @@ function createAcceptedMotionController(getMotion) {
   function prepare(root) {
     if(!root||root.nodeType!==1)return;
     if(excluded(root))return;
-    if(root.matches('button'))decorateButton(root);
+    // Class only, for every button: a write with no style read. Any read forces a whole-document
+    // recalc (70–80 ms with the full skin stylesheet) and a streaming turn delivers batches far
+    // faster than that. Layers are created on the first hover or press, at most once per button.
+    if(root.matches('button'))markButton(root);
     if(root.matches(composerSelector()))decorateComposer(root);
-    for(const node of root.querySelectorAll('button,'+composerSelector())){
-      if(node.localName==='button')decorateButton(node);else decorateComposer(node);
+    const matches=root.querySelectorAll('button,'+composerSelector());
+    for(const node of matches){
+      if(node.localName==='button')markButton(node);
+      else decorateComposer(node);
     }
   }
   function scanPanels() {
@@ -445,7 +470,9 @@ function createAcceptedMotionController(getMotion) {
     routeRun=undefined;pendingStage=undefined;
     for(const record of [...shellSurfaces.values(),...dockBodies.values()])record.captured=undefined;
   }
-  function cancelWorkspace() { workspaceTicket++;workspaceRun?.finish();workspaceRun=undefined; }
+  function cancelWorkspace() {
+    workspaceTicket++;workspaceRun?.finish();workspaceRun=undefined;
+  }
   // Marathon chrome replaces the digit roll with an LED flip, scored against the workspace mask:
   // 0–14 % the old number breaks into dots · 11–43 % the scan line wipes them left → right ·
   // 43–84 % the new number lights row by row, the leading rows in the workspace colour ·
@@ -457,14 +484,18 @@ function createAcceptedMotionController(getMotion) {
     if(!duration)return;
     let frame=0,tick=0;
     const detail=button.querySelector('.workspace-detail');
-    const clear=()=>{cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';};
+    const clear=()=>{
+      cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';
+    };
     // The hold scales with the running profile: quiet flips at 0.3 keep the same proportion.
-    const hold=Math.round(LED_WORKSPACE_HOLD*duration/ACCEPTED_MOTION.workspace),holdRatio=duration?hold/duration:0;
+    const hold=Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*duration/ACCEPTED_MOTION.workspace),holdRatio=duration?hold/duration:0;
     // The hand-back happens the moment the motion ends: the clones go away and the original nodes
     // (already painted with the new value) take over, so nothing stale can stay on screen. Only the
     // counter keeps its dot mask for the hold, which is what the pause is actually made of.
     let detailCopy=null,handedBack=false;
-    const current=run(index,duration+hold,clear);workspaceRun=current;
+    // Frame pacing can stretch the flip; the run ceiling must not tear the card down before the
+    // paced hold has played, or it disappears with no exit at all. The loop still ends it normally.
+    const current=run(index,Math.round((duration+hold)*2.2),clear);workspaceRun=current;
     const place=clone=>{
       clone.classList.add('acid-led-clone');clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
       clone.setAttribute('aria-hidden','true');clone.dataset.acidMotionOwned='';
@@ -492,8 +523,8 @@ function createAcceptedMotionController(getMotion) {
         if(!el)return;const text=el.textContent;el.textContent='';
         decoders.push({el,text,from,span,cells:[...text].map(ch=>{const cell=document.createElement('span');cell.textContent=ch;el.append(cell);return {cell,ch};})});
       };
-      decode(copy.querySelector('.acid-context-title'),.30,.45);
-      decode(copy.querySelector('.acid-context-path'),.45,.40);
+      decode(copy.querySelector('.acid-context-title'),.28,.52);
+      decode(copy.querySelector('.acid-context-path'),.42,.50);
       const tag=copy.querySelector('.acid-meta');
       if(tag)current.animate(tag,[{filter:'invert(1)'},{filter:'invert(1)',offset:.5},{filter:'none'}],duration*.14,duration*.05,'steps(1,end)');
     }
@@ -510,6 +541,11 @@ function createAcceptedMotionController(getMotion) {
     }
     const GLYPHS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     const t0=performance.now(),T=LED_TILE;
+    let frames=0,flipDone=false,holdStart=0;
+    // Frame pacing is bounded: a stall may delay the flip by at most 35 % of its duration, so the
+    // cipher and dot phases keep their frames without turning 560 ms into several seconds.
+    const expectedFrames=Math.max(1,Math.round(duration/16.7));
+    const MAX_LAG=0.80;
     // The counter does not move during the flip, so its box is read once instead of once per
     // frame — an offsetWidth after a mask write is a forced synchronous layout.
     const w=counter.offsetWidth,h=counter.offsetHeight;
@@ -519,7 +555,15 @@ function createAcceptedMotionController(getMotion) {
     const stamp=value=>Math.round(value*10)/10;
     const draw=()=>{
       if(current.ended){clear();return;}
-      const k=(performance.now()-t0)/duration,wipe=ledLerp(0,w,(k-.11)/.32);
+      const wallK=(performance.now()-t0)/duration;
+      let k;
+      if(flipDone)k=1+holdRatio*Math.min(1,(performance.now()-holdStart)/hold);
+      else{
+        frames++;
+        k=Math.min(1,Math.min(wallK,Math.max(frames/expectedFrames,wallK-MAX_LAG)));
+        if(k>=1){flipDone=true;holdStart=performance.now();}
+      }
+      const wipe=ledLerp(0,w,(k-.11)/.32);
       if(k>=1&&!handedBack){
         handedBack=true;
         if(detail)detail.style.opacity='';
@@ -546,7 +590,7 @@ function createAcceptedMotionController(getMotion) {
           if(tick>=(entry.next??0)){entry.next=tick+2+(i%4);cell.textContent=GLYPHS[Math.floor(Math.random()*GLYPHS.length)];}
         }else if(!entry.locked||cell.textContent!==ch){entry.locked=true;cell.textContent=ch;}
       });
-      const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.84?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.84)/.16);
+      const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.80?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.80)/.20);
       const counterKey=stamp(r)+'|'+row;
       if(painted.counter!==counterKey){
         painted.counter=counterKey;
