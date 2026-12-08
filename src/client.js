@@ -416,6 +416,15 @@ window.__ModuleLoader__.load({
         const paths = { paper: 'M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.4 1.4m7.2 7.2L13 13M3 13l1.4-1.4M11.6 4.4 13 3', night: 'M12.8 10.5A5.7 5.7 0 0 1 5.5 3.2 5.7 5.7 0 1 0 12.8 10.5Z', adaptive: 'M2 2h12v9H2ZM5 14h6m-3-3v3' };
         return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, 'aria-hidden': true }, value === 'paper' ? h('circle', { cx: 8, cy: 8, r: 3 }) : null, h('path', { d: paths[value] }));
       }
+      // The footer remounts when the host swaps sessions, and a fresh node restarts the marching
+      // stripe from frame 0. Keep the start time at module scope and hand the animation a negative
+      // delay, so a remount resumes where the last node left off.
+      let sysAlertSince = null;
+      const alertAge = alert => {
+        if(!alert){sysAlertSince=null;return 0;}
+        if(sysAlertSince===null)sysAlertSince=performance.now();
+        return ((performance.now()-sysAlertSince)/1000).toFixed(3);
+      };
       function AppearanceFooter({ wide, t }) {
         const state = useAppearance();const [paletteOpen,setPaletteOpen]=React.useState(false);
         const tokens=React.useSyncExternalStore(activityStore.subscribe,activityStore.getSnapshot,activityStore.getSnapshot),sys=sysStatus(tokens);
@@ -433,7 +442,7 @@ window.__ModuleLoader__.load({
         if(!wide||state.sidebarStyle==='classic'||!rail)return h('div', { className: 'acid-footer' }, h(TokenActivity, { wide, t, store: activityStore, useAppearance, updateAppearance }),modes,palette,dialog);
         return h('div', { className: 'acid-footer' }, h(TokenActivity, { wide, t, store: activityStore, useAppearance, updateAppearance }),
           h('div',{ref:drawer,className:'acid-drawer',onKeyDown:event=>{if(event.key==='Escape'){changeDrawer(false);event.currentTarget.querySelector('.acid-drawer-handle')?.focus();}}},
-            h('button',{type:'button',className:'acid-drawer-handle','data-state':pinned?'open':sys.alert?'alert':'idle','aria-label':`SYS — ${t('sys.label')}${sys.alert?` · ${sys.alertText}`:''}`,'aria-expanded':pinned,'aria-controls':bodyId,onClick:()=>changeDrawer(!!drawer.current?.closest(moduleSelector('.wtg9ga_footArea'))?.dataset.acidClosing||!pinned)},
+            h('button',{type:'button',className:'acid-drawer-handle','data-state':pinned?'open':sys.alert?'alert':'idle',style:sys.alert?{animationDelay:`-${alertAge(true)}s`}:undefined,'aria-label':`SYS — ${t('sys.label')}${sys.alert?` · ${sys.alertText}`:''}`,'aria-expanded':pinned,'aria-controls':bodyId,onClick:()=>changeDrawer(!!drawer.current?.closest(moduleSelector('.wtg9ga_footArea'))?.dataset.acidClosing||!pinned)},
               h('span',{className:'acid-drawer-label'},!pinned&&sys.alert?`SYS ! ${sys.alertText}`:'SYS'),
               h('span',{className:'acid-drawer-grip','aria-hidden':true}),
               pinned?null:h('span',{className:'acid-drawer-meter','aria-hidden':true},...[0,1,2].map(k=>h('i',{key:k,'data-on':k<sys.level?'':undefined}))),
