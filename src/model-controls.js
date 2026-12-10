@@ -245,11 +245,10 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
-    h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'RSN.EFRT / AGNT.COOP' : 'REG.MDL.CTLG'),
+    h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'RSN.EFRT / AGNT.COOP' : 'RGD.MDL.CTLG'),
       h('h2', null, targetEffort ? t('models.effortTitle') : t('models.title')),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
     ...(targetEffort ? [] : [
-    h('label', { className: 'acid-model-section', htmlFor: `${id}-search` }, h('span', null, '01'), t('models.model')),
     h('input', { ref: search, id: `${id}-search`, type: 'search', className: 'acid-model-search', value: query,
       placeholder: t('models.search'), autoComplete: 'off', onChange: event => setQuery(event.target.value) }),
     h('div', { role: 'listbox', 'aria-label': t('models.model'), className: 'acid-model-list' },
