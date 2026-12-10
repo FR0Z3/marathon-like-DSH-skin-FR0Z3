@@ -21,7 +21,7 @@ function fixture(selectResult = { ok: true }) {
   };
   const original = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8');
   // Expose a private component only in this test VM, keeping the package API unchanged.
-  const compiled = original.replace("return { inject: ['slots'", "return { IndustrialModelControls, inject: ['slots'");
+  const compiled = original.replace("return { inject: ['slots'", "return { CorePanel, inject: ['slots'");
   vm.runInNewContext(compiled, {
     window:{__ModuleLoader__:{load:module=>api=module.factory(name=>name==='react'?React:{createPortal:node=>node})}},
     document:{activeElement:null, body:{},addEventListener(){},removeEventListener(){}},
@@ -31,7 +31,7 @@ function fixture(selectResult = { ok: true }) {
     useAppearance:()=>({mode:'day',effectiveMotion:'full',palettes:api.DEFAULT_PALETTES}),
     async select(selection) { calls.push(normalize(selection)); if(selectResult.ok) state.current={...selection}; return selectResult; }
   };
-  function render() { cursor=0; const tree=api.IndustrialModelControls(props); for(const fn of effects.splice(0)) fn(); return tree; }
+  function render() { cursor=0; const tree=api.CorePanel(props); for(const fn of effects.splice(0)) fn(); return tree; }
   function find(tree, predicate) { if (!tree || typeof tree!=='object') return; if(predicate(tree))return tree; for(const child of tree.children || []) { const found=find(child,predicate);if(found)return found; } }
   render(); let tree=render();
   find(tree,node=>node.props.className==='acid-effort-trigger').props.onClick({currentTarget:{focus(){}}});

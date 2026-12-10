@@ -48,7 +48,7 @@ test('the model slot declares the options child slot so plugin rows keep an outl
     inject: (_name, factory) => factory(),
     register: (options, Component) => { registered.push({ options, Component }); return () => {}; }
   } };
-  api.installModelControls({ inject: (_deps, factory) => factory(scope) }, () => ({}));
+  api.installCoreControls({ inject: (_deps, factory) => factory(scope) }, () => ({}));
   assert.equal(registered.length, 1);
   assert.equal(registered[0].options.name, 'conversation.input.model');
   assert.deepEqual(normalize(registered[0].options.children), { 'conversation.input.model.options': { kind: 'list', scope: 'session' } });
@@ -73,7 +73,7 @@ test('the model slot provides a stable cold-start snapshot and switches to the l
     inject: (_name, factory) => factory(),
     register: (options, component) => { props = options.inject; Component = component; }
   }, modelDirectories: { directoryFor: () => directory }, sessions: { subagentAddress: () => undefined } };
-  bundle.installModelControls({ inject: (_deps, factory) => factory(scope) }, () => ({}));
+  bundle.installCoreControls({ inject: (_deps, factory) => factory(scope) }, () => ({}));
   const cold = props('session');
   assert.equal(cold.available, false);
   assert.throws(() => Component(cold), error => error === reachedStore);
