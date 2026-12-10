@@ -547,7 +547,12 @@ window.__ModuleLoader__.load({
       register('settings.general.item', 'industrial.canvas', CanvasRow, { order: 12 });
       register('settings.general.item', 'industrial.marathon', props=>h(MarathonSettings,{...props,useMarathon,store:marathonStore,play:playMarathon,applyTheme:()=>updateAppearance({palettes:MARATHON_THEME})}), { order: 13 });
       // Classic split is the default; CORE is the upstream 3.3.0 panel behind a fork switch.
-      if (document.documentElement.getAttribute('data-acid-effort-panel') === 'classic') installModelControls(ctx, useAppearance);
+      // Read the stored preference, not the root attribute: apply() installs before syncAppearance()
+      // writes the attribute, so on a fresh page the attribute is still absent.
+      let modelPanelMode = 'classic';
+      try { const stored = localStorage.getItem(EFFORT_PANEL_PREF); if (stored) modelPanelMode = stored; } catch {}
+      if (!modelPanelMode || modelPanelMode === 'classic') modelPanelMode = document.documentElement.getAttribute('data-acid-effort-panel') || 'classic';
+      if (modelPanelMode === 'classic') installModelControls(ctx, useAppearance);
       else installCoreControls(ctx, useAppearance);
     }
 
