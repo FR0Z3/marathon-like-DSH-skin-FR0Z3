@@ -450,6 +450,10 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
       { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
   // The effort chip opens the core on its own (#28); the model chip keeps the catalogue with the core under it.
   const effortOnly = intent.current === 'effort';
+  // <fork> CORE visuals in the split layout: model chip shows only the catalogue, the effort
+  // chip keeps the core, the range hint and the agent-team rows.
+  const coreSplit = globalThis.document?.documentElement?.dataset?.acidEffortPanel === 'core-split';
+  const showEffort = !coreSplit || effortOnly;
   const rangeProps = { id:`${id}-range`, type:'range', min:0, max:Math.max(0,snapshot.levels.length-1), step:1,
     value:Math.max(0,shownIndex), disabled:disabled || snapshot.levels.length < 2,
     'aria-label':t('models.effort'), 'aria-valuetext':label ?? '',
@@ -478,13 +482,13 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
           h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name), h('small', null, group.name ?? group.id)), selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null);
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     !effortOnly && state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
-    effortOnly ? null : h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.effort'), h('span', { className:'acid-max-value', 'aria-hidden':true }, label ?? t('models.none'))),
-    core,
-    snapshot.levels.length > 1 ? h('p', { className:'acid-core-hint', 'data-gl-row':'' }, t('models.snap')) : null,
-    snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
+    !showEffort ? null : h('div', { className: 'acid-model-section' }, h('span', null, coreSplit ? '01' : '02'), t('models.effort'), h('span', { className:'acid-max-value', 'aria-hidden':true }, label ?? t('models.none'))),
+    showEffort ? core : null,
+    showEffort && snapshot.levels.length > 1 ? h('p', { className:'acid-core-hint', 'data-gl-row':'' }, t('models.snap')) : null,
+    showEffort && snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
-    optionsRow(),
+    coreSplit && !effortOnly ? null : optionsRow(),
     h('footer', { className:'acid-model-note', role:'status', 'data-gl-row':'' }, glText('DSH CORE', { className:'acid-model-note-code', 'aria-hidden':true }), h('span', null, busy ? t('models.saving') : t('models.next')))) : null;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
