@@ -1,17 +1,23 @@
 // The native per-session directory owns the catalog and durable selection.
 const MODEL_DICTIONARIES = {
-  zh: { 'models.title':'模型与思考', 'models.model':'模型选择', 'models.effort':'思考强度', 'models.search':'搜索已配置模型',
+  zh: { 'models.title':'模型选择与智能体协作', 'models.model':'模型选择', 'models.effort':'思考强度', 'models.search':'搜索已配置模型',
     'models.default':'Default', 'models.choose':'选择模型', 'models.loading':'正在加载模型…', 'models.empty':'没有匹配的模型',
     'models.none':'当前模型未提供推理等级。', 'models.unavailable':'当前保存的等级已不可用，请选择一个支持的等级。',
     'models.partial':'部分提供方加载失败，已加载的模型仍可选择。', 'models.close':'关闭模型选择', 'models.retry':'重试',
     'models.saving':'正在保存选择…', 'models.next':'应用于下一条消息', 'models.snap':'拖动会吸附到最近一格 · ←→ 调整', 'models.inUse':'会话正由其他连接使用，请稍后重试。' },
-  en: { 'models.title':'Model & reasoning', 'models.model':'Model', 'models.effort':'Reasoning effort', 'models.search':'Search configured models',
+  en: { 'models.title':'Model Selection & Agent Co-op', 'models.model':'Model', 'models.effort':'Reasoning effort', 'models.search':'Search configured models',
     'models.default':'Default', 'models.choose':'Select model', 'models.loading':'Loading models…', 'models.empty':'No matching models',
     'models.none':'This model provides no reasoning levels.', 'models.unavailable':'The saved level is unavailable. Choose a supported level.',
     'models.partial':'Some providers failed to load. Loaded models remain available.', 'models.close':'Close model selection', 'models.retry':'Retry',
     'models.saving':'Saving selection…', 'models.next':'Applies to the next message', 'models.snap':'Snaps to the nearest level · ←→ to adjust', 'models.inUse':'This session is in use by another connection. Try again later.' }
 };
 
+// Stable hue per provider: the left stripe groups providers without adding a header row.
+function providerHue(value) {
+  let hash = 0;
+  for (const ch of String(value ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
 function modelControlSnapshot(state, defaultLabel = 'Default') {
   const current = state.current;
   const group = state.groups.find(item => item.id === current?.provider);
@@ -431,6 +437,25 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const modelLabel = snapshot.modelLabel || t(state.status === 'loading' ? 'models.loading' : 'models.choose');
   const modelRows = state.groups.flatMap(group => group.models.map(model => ({ group, model })))
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const listMode = globalThis.document?.documentElement?.dataset?.acidModelList === 'flat' ? 'flat' : 'clustered';
+  const stripeMode = globalThis.document?.documentElement?.dataset?.acidProviderStripe ?? 'auto';
+  const providerColors = (() => { try { return JSON.parse(globalThis.document?.documentElement?.dataset?.acidProviderColors || '{}') || {}; } catch { return {}; } })();
+  const currentKey = [state.current?.provider, state.current?.model].join('\u0000'), currentProvider = state.current?.provider;
+  // Ordering: current model first, then the current provider, then provider and model names, so the
+  // same model under two providers stays adjacent instead of scattered.
+  if(listMode === 'clustered') modelRows.sort((a, b) => {
+    const aPin = [a.group.id, a.model.id].join('\u0000') === currentKey, bPin = [b.group.id, b.model.id].join('\u0000') === currentKey;
+    if (aPin !== bPin) return aPin ? -1 : 1;
+    const aOwn = a.group.id === currentProvider, bOwn = b.group.id === currentProvider;
+    if (aOwn !== bOwn) return aOwn ? -1 : 1;
+    return String(a.group.name ?? a.group.id).localeCompare(String(b.group.name ?? b.group.id)) || a.model.name.localeCompare(b.model.name);
+  });
+  const stripeColor = group => {
+    if (stripeMode === 'off') return undefined;
+    const custom = providerColors[group.id];
+    if (custom) return custom;
+    return stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${providerHue(group.id)} 65% 52%)`;
+  };
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -465,7 +490,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': effortOnly ? t('models.effort') : t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', 'data-panel': effortOnly ? 'core' : 'loadout', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
-    h('header', { className: 'acid-model-popover-head', 'data-gl-row': '' }, glText(effortOnly ? 'CORE · 02' : 'MODEL / REASONING', { className:'acid-model-eyebrow' }), h('h2', null, effortOnly ? t('models.effort') : t('models.title')),
+    h('header', { className: 'acid-model-popover-head', 'data-gl-row': '' }, glText(effortOnly ? 'REASONING' : 'MODEL(s) / AGNT.COOP', { className:'acid-model-eyebrow' }), h('h2', null, effortOnly ? t('models.effort') : t('models.title')),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
     effortOnly ? null : h('label', { className: 'acid-model-section', htmlFor: `${id}-search` }, h('span', null, '01'), t('models.model')),
     effortOnly ? null : h('input', { ref: search, id: `${id}-search`, type: 'search', className: 'acid-model-search', value: query,
@@ -474,9 +499,13 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       ...modelRows.map(({group,model}) => {
         const selected = group.id === state.current?.provider && model.id === state.current?.model;
         return h('button', { key: JSON.stringify([group.id,model.id]), type: 'button', role: 'option', 'aria-selected': selected,
+          style: { '--acid-model-provider-color': stripeColor(group) },
           disabled: busy || locked, className: 'acid-model-option', onClick: () => selected ? close(true) : submit({ provider: group.id, model: model.id,
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
-          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name), h('small', null, group.name ?? group.id)), selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null);
+          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name)),
+          h('span', {className:'acid-model-option-side'},
+            h('span', {className:'acid-model-provider', title:String(group.name ?? group.id)}, group.name ?? group.id),
+            selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     !effortOnly && state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
     effortOnly ? null : h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.effort'), h('span', { className:'acid-max-value', 'aria-hidden':true }, label ?? t('models.none'))),
