@@ -69,9 +69,9 @@ for(const [direction,hidden,away] of [['left-right','inset(0 100% 0 0)','inset(0
   assert.equal(node.dataset.acidMaskDirection,direction);
   assert.deepEqual(Array.from(r.animations[0].frames,frame=>frame.clipPath),[hidden,'inset(0)']);
   assert.deepEqual(r.animations.slice(0,3).map(animation=>animation.options.delay),[0,30,60],'columns enter in a 30ms wave');
-  r.advance(209);assert.equal(node.dataset.acidMaskPhase,'cover');
+  r.advance(179);assert.equal(node.dataset.acidMaskPhase,'cover');
   r.advance(1);assert.equal(node.dataset.acidMaskPhase,'covered');assert.equal(completed,0);
-  r.advance(90);assert.equal(node.dataset.acidMaskPhase,'reveal');
+  r.advance(45);assert.equal(node.dataset.acidMaskPhase,'reveal');
   assert.deepEqual(Array.from(r.animations.at(-1).frames,frame=>frame.clipPath),['inset(0)',away]);
   r.controller.mask(node,{kind:'page',mode:'swap',direction,done:()=>completed++});
   assert.ok(r.animations.slice(0,2).every(animation=>animation.cancelled));

@@ -4,15 +4,7 @@ let activeAcceptedMotion;
 // would silently disable composer decoration for the whole session.
 const composerSelector=()=>moduleSelector('[data-composer-card=true],.RlGAzG_card');
 const KEY_BUTTONS='.acid-masthead button,.acid-ws-command,.acid-drawer-handle,.acid-thin-expand,.acid-dialog button';
-const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:800,menu:500,dialog:600,composer:360,trace:500,signal:1200});
-// A workspace flip is assembled by ~85 % of its duration; the finished number, name and path then
-// stay on screen for only a few frames before clear() tears the overlay down. This hold (in ms at
-// full speed) keeps the finished frame readable without lengthening the motion itself.
-const LED_WORKSPACE_HOLD = 1600;
-// The preset chooses between three holds; standard keeps the constant as-is, slow gives the
-// transition clearly more time so the dot number can finish before the card leaves.
-const LED_HOLD_SCALE = Object.freeze({ fast: 0.56, standard: 1, slow: 1.6875 });
-function workspaceHoldScale() { const value = globalThis.document?.documentElement?.dataset?.acidTransitionHold; return LED_HOLD_SCALE[value] ?? 1; }
+const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:560,menu:500,dialog:600,composer:360,trace:500,signal:1200});
 function acceptedDuration(kind, motion) { return motion === 'off' ? 0 : Math.round(ACCEPTED_MOTION[kind] * (motion === 'quiet' ? .3 : 1)); }
 function nativeRightTrack(columns) { return Number(/minmax\(0px,\s*([\d.]+)px\)\s*$/.exec(columns)?.[1]??0); }
 function compactRailColumns(columns) {
@@ -38,10 +30,7 @@ function nativePaneKey(pane,panel) {
 
 // Mask v3 (print slab). Columns per event: workspace 4, page and side panels 3, dialog 2, menus 1.
 const MASK_COLUMNS=Object.freeze({workspace:4,page:3,columns:3,dialog:2,trace:1,menu:1,hover:1});
-// Session switches used to run the 3-column slab at 120/45/135 (a 360 ms pass with almost no
-// pause). It now shares the 4-column numbers 150/90/180, the values the workspace slab already
-// uses, so a session switch finally reads like a switch instead of a flash.
-const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:150,hold:90,exit:180},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
+const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:120,hold:45,exit:135},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
 const MASK_STAGGER=30,MASK_EASE='cubic-bezier(.7,0,.2,1)';
 // [enters from, leaves towards]: the slab falls in and keeps going, so the new surface shows from the leading edge.
 const MASK_SHUTTER=Object.freeze({'down-up':['inset(0 0 100% 0)','inset(100% 0 0 0)'],'left-right':['inset(0 100% 0 0)','inset(0 0 0 100%)'],'right-left':['inset(0 0 0 100%)','inset(0 100% 0 0)']});
@@ -116,7 +105,7 @@ function dressWorkspaceMask(current,columns,pace){
     // Fix each letter's advance at its decoded size, so the line keeps its length while the wider
     // cipher shows; then the letters wait in cipher for their turn.
     for(const s of letters){s.style.inlineSize=s.getBoundingClientRect().height+'px';s.dataset.cipher='';}
-    letters.forEach((s,i)=>at(200+(i/Math.max(1,letters.length-1))*320,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
+    letters.forEach((s,i)=>at(130+(i/Math.max(1,letters.length-1))*180,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
   }
   const column=columns.find(c=>c.dataset.face==='mark'),mark=column?.querySelector('.acid-ws-mark');
   if(!column||!mark)return;
@@ -128,8 +117,8 @@ function dressWorkspaceMask(current,columns,pace){
   let seed=[...(text||'0')].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0;
   const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   const parts=[...mark.querySelectorAll('.acid-ws-mark-svg > *')].map(node=>({node,key:rnd()})).sort((a,b)=>a.key-b.key);
-  parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],(140+(i/Math.max(1,parts.length-1))*150)*pace,0,'linear','backwards'));
-  mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],400*pace,0,'linear','backwards'));
+  parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],(140+(i/Math.max(1,parts.length-1))*150)*pace,0,'linear'));
+  mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],400*pace,0,'linear'));
   const reticle=current.temp('acid-mask-reticle',column),G=22,L=28;
   for(const [name,x0,y0,x1,y1] of [['tl',10,10,mx-G,my-G],['tr',cw-L-10,10,mx+mw+G-L,my-G],['bl',10,ch-L-10,mx-G,my+mh+G-L],['br',cw-L-10,ch-L-10,mx+mw+G-L,my+mh+G-L]]){
     const corner=current.temp('acid-mask-corner '+name,reticle);
@@ -147,7 +136,7 @@ function createAcceptedMotionController(getMotion) {
   const shellSurfaces=new Map(),dockBodies=new Map(),railFrames=new Map();
   const controller = new AbortController(), ease = 'cubic-bezier(.2,.78,.25,1)';
   const panelSelector = moduleSelector('.acid-model-popover,.acid-dialog[open],.AnXs9G_panel,[data-trigger-menu],.haSm5q_details,[role="dialog"]:not(.acid-dialog)');
-  let disposed = false, pendingStage, routeRun, workspaceRun, navigationFrame, observedFrame, workspaceTicket = 0;
+  let disposed = false, pendingStage, routeRun, workspaceRun, navigationFrame, observedFrame;
   const geometryObserver=new MutationObserver(()=>scanShellSurfaces());
   const localRouteSelector=moduleSelector('.Dc7zOa_tab,[data-row-key^="session:"][role="treeitem"]');
 
@@ -160,9 +149,9 @@ function createAcceptedMotionController(getMotion) {
         for(const node of current.nodes)node.remove();
         runs.delete(current);if(commit)done();
       },
-      animate(node, frames, time, delay=0, easing=ease, fill='both') {
+      animate(node, frames, time, delay=0, easing=ease) {
         if(!node?.animate)return;
-        const animation=node.animate(frames,{duration:Math.max(1,time),delay,easing,fill});
+        const animation=node.animate(frames,{duration:Math.max(1,time),delay,easing,fill:'both'});
         animation.finished.catch(()=>{});current.animations.push(animation);return animation;
       },
       at(delay, callback) { current.timers.push(setTimeout(()=>{if(!current.ended)callback();},delay)); },
@@ -171,7 +160,7 @@ function createAcceptedMotionController(getMotion) {
         parent.append(node);current.nodes.push(node);return node;
       }
     };
-    runs.add(current);current.at(duration,()=>{if(current.deferFinish?.())return;current.finish();});return current;
+    runs.add(current);current.at(duration,()=>{if(current.finishDeferred)return;current.finish();});return current;
   }
   function excluded(node) { return node?.closest?.('[data-acid-motion-owned],.acid-fx'); }
   // Mask v3, the print slab: the shutter stays, but every column is printed from the one workspace
@@ -183,10 +172,7 @@ function createAcceptedMotionController(getMotion) {
     const motion=getMotion();
     if(!node||motion==='off'||disposed){done();return;}
     const quiet=motion==='quiet',cols=quiet?1:(MASK_COLUMNS[kind]??1),pace=MASK_TIMING[cols],scale=quiet?.6:1;
-    const enter=Math.round(pace.enter*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
-    // The workspace card is what readers actually look at; its hold follows the transition-hold
-    // preset instead of the default 90 ms. Other surfaces keep their compact mask timing.
-    const hold=kind==='workspace'?Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*scale):Math.round(pace.hold*scale);
+    const enter=Math.round(pace.enter*scale),hold=Math.round(pace.hold*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
     const coveredAt=enter+(cols-1)*stagger,revealAt=coveredAt+hold,duration=revealAt+exit+(cols-1)*stagger;
     const startedAt=performance.now();
     const original={clip:node.style.clipPath,positioned:node.classList.contains('acid-mask-positioned')};
@@ -216,12 +202,8 @@ function createAcceptedMotionController(getMotion) {
       // is created only to be cancelled by the run timer in the same batch. Give the exit the
       // frames it never got by re-arming the finish instead of letting it fire immediately.
       if(performance.now()-startedAt>revealAt+16){
-        current.deferFinish=()=>{
-          if(current.delayDone)return true;
-          current.delayDone=true;
-          setTimeout(()=>current.finish(),exit+(cols-1)*stagger+32);
-          return false;
-        };
+        current.finishDeferred=true;
+        current.at(exit+(cols-1)*stagger+32,()=>current.finish());
       }
       // one-frame tear on the ink column as the slab leaves
       const hud=columns.find(column=>column.dataset.face==='hud')?.querySelector?.('.acid-mask-hud');
@@ -350,28 +332,15 @@ function createAcceptedMotionController(getMotion) {
     } else routeRun=mask(stage,{mode:'swap',kind:maskKind,direction,info});
     if(routeRun)routeRun.owner.dataset.transition=kind;
   }
-  // Eager work is the class only: a write with no style read, so a batch never interleaves reads
-  // and writes. The overlay layer, and the one style read it needs, are created when a button is
-  // actually hovered or pressed; hover effects are gated on key buttons anyway.
-  function markButton(button) {
-    if(buttons.has(button))return true;
+  function decorateButton(button) {
     if(excluded(button)||button.closest('[role="menuitem"],[data-menu-material]'))return false;
-    button.classList.add('acid-layered');buttons.add(button);
-    return true;
-  }
-  function ensureLayer(button, staticPosition) {
     if(button.querySelector(':scope > .acid-fx'))return true;
-    // A caller that already read the position passes `staticPosition`, so a batch pays for exactly
-    // one style read per button with no write in between and no second read afterwards.
-    const isStatic=staticPosition===undefined?getComputedStyle(button).position==='static':staticPosition;
-    if(isStatic)button.classList.add('acid-layer-positioned');
+    if(getComputedStyle(button).position==='static')button.classList.add('acid-layer-positioned');
+    button.classList.add('acid-layered');buttons.add(button);
     const layer=document.createElement('span');layer.className='acid-fx';layer.setAttribute('aria-hidden','true');
     layer.innerHTML='<i class="acid-hover-corner tl"></i><i class="acid-hover-corner tr"></i><i class="acid-hover-corner bl"></i><i class="acid-hover-corner br"></i><i class="acid-hover-line"></i><i class="acid-press-fill"></i><i class="acid-press-outline"></i>';
     button.prepend(layer);
     return true;
-  }
-  function decorateButton(button) {
-    return markButton(button)&&ensureLayer(button);
   }
   // Hover belongs to the keys that matter (masthead, rail commands, drawer, dialogs, composer); the
   // corners snap in two steps and CSS holds them while hovered. A press is one short flash.
@@ -403,24 +372,6 @@ function createAcceptedMotionController(getMotion) {
     node.querySelectorAll(':scope > .acid-composer-fx .acid-composer-line').forEach(line=>current.animate(line,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],duration));
     current.animate(node.querySelector('.acid-composer-lamp'),[{opacity:.15,transform:'scale(.65)'},{opacity:1,transform:'scale(1)'}],duration*.65,duration*.2);
   }
-  // The mirror of focusComposer: the same four corners, two lines and the lamp retract, and the
-  // focused class leaves only when they are done. Full and quiet motion play it; `off` still has to
-  // drop the class immediately, or the composer would look focused after leaving it.
-  function blurComposer(node) {
-    if(!node.classList.contains('acid-composer-focused'))return;
-    surfaces.get(node)?.finish(false);surfaces.delete(node);
-    // The layer stays: decorateComposer marks the node in `composers` and skips re-decoration, so
-    // removing it here would leave the next focus with nothing to animate. Its children are hidden
-    // by default and by the class, so keeping it costs nothing visually.
-    const done=()=>{node.classList.remove('acid-composer-focused');};
-    const duration=acceptedDuration('composer',getMotion());
-    if(!duration){done();return;}
-    const current=run(node,duration,done);surfaces.set(node,current);
-    node.querySelectorAll(':scope > .acid-composer-fx .acid-hover-corner').forEach((corner,i)=>current.animate(corner,[
-      {opacity:1,transform:'none'},{opacity:0,transform:`translate(${i%2?6:-6}px,${i>1?6:-6}px)`}],duration));
-    node.querySelectorAll(':scope > .acid-composer-fx .acid-composer-line').forEach(line=>current.animate(line,[{transform:'scaleX(1)'},{transform:'scaleX(0)'}],duration));
-    current.animate(node.querySelector('.acid-composer-lamp'),[{opacity:1,transform:'scale(1)'},{opacity:.15,transform:'scale(.65)'}],duration*.65,0);
-  }
   function signal(node) {
     if(excluded(node)||!node.textContent.trim())return;
     const text=[...node.childNodes].filter(child=>!child.classList?.contains('acid-signal-queue')).map(child=>child.textContent).join('');
@@ -438,15 +389,10 @@ function createAcceptedMotionController(getMotion) {
   function prepare(root) {
     if(!root||root.nodeType!==1)return;
     if(excluded(root))return;
-    // Class only, for every button: a write with no style read. Any read forces a whole-document
-    // recalc (70–80 ms with the full skin stylesheet) and a streaming turn delivers batches far
-    // faster than that. Layers are created on the first hover or press, at most once per button.
-    if(root.matches('button'))markButton(root);
+    if(root.matches('button'))decorateButton(root);
     if(root.matches(composerSelector()))decorateComposer(root);
-    const matches=root.querySelectorAll('button,'+composerSelector());
-    for(const node of matches){
-      if(node.localName==='button')markButton(node);
-      else decorateComposer(node);
+    for(const node of root.querySelectorAll('button,'+composerSelector())){
+      if(node.localName==='button')decorateButton(node);else decorateComposer(node);
     }
   }
   function scanPanels() {
@@ -487,7 +433,7 @@ function createAcceptedMotionController(getMotion) {
   let pendingCancelFinish = null;
   function cancelWorkspace() {
     const run = workspaceRun;
-    workspaceTicket++;workspaceRun = undefined;
+    workspaceRun = undefined;
     if (!run) return;
     // A rapid second switch used to tear the clones down instantly, which read as the card
     // vanishing without an exit. Fade the temporary nodes for 120 ms, then drop the run.
@@ -512,18 +458,8 @@ function createAcceptedMotionController(getMotion) {
     if(!duration)return;
     let frame=0,tick=0;
     const detail=button.querySelector('.workspace-detail');
-    const clear=()=>{
-      cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';
-    };
-    // The hold scales with the running profile: quiet flips at 0.3 keep the same proportion.
-    const hold=Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*duration/ACCEPTED_MOTION.workspace),holdRatio=duration?hold/duration:0;
-    // The hand-back happens the moment the motion ends: the clones go away and the original nodes
-    // (already painted with the new value) take over, so nothing stale can stay on screen. Only the
-    // counter keeps its dot mask for the hold, which is what the pause is actually made of.
-    let detailCopy=null,handedBack=false;
-    // Frame pacing can stretch the flip; the run ceiling must not tear the card down before the
-    // paced hold has played, or it disappears with no exit at all. The loop still ends it normally.
-    const current=run(index,Math.round((duration+hold)*2.2),clear);workspaceRun=current;
+    const clear=()=>{cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';};
+    const current=run(index,duration,clear);workspaceRun=current;
     const place=clone=>{
       clone.classList.add('acid-led-clone');clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
       clone.setAttribute('aria-hidden','true');clone.dataset.acidMotionOwned='';
@@ -539,7 +475,7 @@ function createAcceptedMotionController(getMotion) {
     // random letters shown before each one locks take exactly its width — nothing reflows.
     const decoders=[];
     if(detail){
-      const copy=detailCopy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
+      const copy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
       // The copy keeps #workspace-name: the name's type is keyed on that id. It comes after the
       // original in the DOM, so every lookup still finds the original.
       // Placed from client rects, not offset*: those round to whole pixels, and a fraction of a pixel
@@ -551,8 +487,8 @@ function createAcceptedMotionController(getMotion) {
         if(!el)return;const text=el.textContent;el.textContent='';
         decoders.push({el,text,from,span,cells:[...text].map(ch=>{const cell=document.createElement('span');cell.textContent=ch;el.append(cell);return {cell,ch};})});
       };
-      decode(copy.querySelector('.acid-context-title'),.28,.52);
-      decode(copy.querySelector('.acid-context-path'),.42,.50);
+      decode(copy.querySelector('.acid-context-title'),.30,.45);
+      decode(copy.querySelector('.acid-context-path'),.45,.40);
       const tag=copy.querySelector('.acid-meta');
       if(tag)current.animate(tag,[{filter:'invert(1)'},{filter:'invert(1)',offset:.5},{filter:'none'}],duration*.14,duration*.05,'steps(1,end)');
     }
@@ -561,19 +497,14 @@ function createAcceptedMotionController(getMotion) {
     if(mark){
       let seed=(ordinal*2654435761)>>>0;const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
       const parts=[...mark.querySelectorAll('.acid-ws-mark-svg > *')].map(node=>({node,key:rnd()})).sort((a,b)=>a.key-b.key);
-      parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],duration*(.40+(i/Math.max(1,parts.length-1))*.35),0,'linear','backwards'));
-      mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],duration*.9,0,'linear','backwards'));
+      parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],duration*(.40+(i/Math.max(1,parts.length-1))*.35),0,'linear'));
+      mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],duration*.9,0,'linear'));
       const box=mark.getBoundingClientRect(),own=button.getBoundingClientRect(),sweep=current.temp('acid-led-markscan',button);
       Object.assign(sweep.style,{left:(box.left-own.left-3)+'px',top:(box.top-own.top)+'px',width:(box.width+6)+'px'});
       current.animate(sweep,[{opacity:0,transform:'translateY(0)'},{opacity:1,transform:'translateY(0)',offset:.05},{opacity:1,transform:`translateY(${box.height}px)`,offset:.95},{opacity:0,transform:`translateY(${box.height}px)`}],duration*.18,duration*.75,'linear');
     }
     const GLYPHS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     const t0=performance.now(),T=LED_TILE;
-    let frames=0,flipDone=false,holdStart=0;
-    // Frame pacing is bounded: a stall may delay the flip by at most 35 % of its duration, so the
-    // cipher and dot phases keep their frames without turning 560 ms into several seconds.
-    const expectedFrames=Math.max(1,Math.round(duration/16.7));
-    const MAX_LAG=0.80;
     // The counter does not move during the flip, so its box is read once instead of once per
     // frame — an offsetWidth after a mask write is a forced synchronous layout.
     const w=counter.offsetWidth,h=counter.offsetHeight;
@@ -583,20 +514,7 @@ function createAcceptedMotionController(getMotion) {
     const stamp=value=>Math.round(value*10)/10;
     const draw=()=>{
       if(current.ended){clear();return;}
-      const wallK=(performance.now()-t0)/duration;
-      let k;
-      if(flipDone)k=1+holdRatio*Math.min(1,(performance.now()-holdStart)/hold);
-      else{
-        frames++;
-        k=Math.min(1,Math.min(wallK,Math.max(frames/expectedFrames,wallK-MAX_LAG)));
-        if(k>=1){flipDone=true;holdStart=performance.now();}
-      }
-      const wipe=ledLerp(0,w,(k-.11)/.32);
-      if(k>=1&&!handedBack){
-        handedBack=true;
-        if(detail)detail.style.opacity='';
-        for(const node of [old,edge,detailCopy,scan])node?.remove();
-      }
+      const k=(performance.now()-t0)/duration,wipe=ledLerp(0,w,(k-.11)/.32);
       if(k<.43){
         const radius=ledLerp(LED_FULL,LED_DOT,k/.14),key=stamp(radius)+'|'+stamp(wipe);
         if(painted.old!==key){
@@ -605,7 +523,7 @@ function createAcceptedMotionController(getMotion) {
         }
       }else old.style.visibility='hidden';
       scan.style.transform=`translateX(${wipe}px)`;scan.style.opacity=k>.09&&k<.45?'1':'0';
-      if(k>=1+holdRatio){clear();return;}
+      if(k>=1){clear();return;}
       tick++;
       for(const d of decoders)if(!d.done&&k>=d.from+d.span){d.el.textContent=d.text;d.done=true;}
       // Letters wait in cipher, then lock one by one. A frame now writes a handful of glyphs
@@ -618,7 +536,7 @@ function createAcceptedMotionController(getMotion) {
           if(tick>=(entry.next??0)){entry.next=tick+2+(i%4);cell.textContent=GLYPHS[Math.floor(Math.random()*GLYPHS.length)];}
         }else if(!entry.locked||cell.textContent!==ch){entry.locked=true;cell.textContent=ch;}
       });
-      const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.80?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.80)/.20);
+      const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.84?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.84)/.16);
       const counterKey=stamp(r)+'|'+row;
       if(painted.counter!==counterKey){
         painted.counter=counterKey;
@@ -637,28 +555,8 @@ function createAcceptedMotionController(getMotion) {
     draw();return current;
   }
   function calibrateWorkspace(button,ordinal,name) {
-    const index=button.querySelector('#workspace-index'),label=button.querySelector('#workspace-name');
-    // The Masthead effect reruns for activity, colours and session lists. An unchanged ordinal must
-    // not restart the flip: cancelWorkspace() would kill the one already playing, which is exactly
-    // what "the animation stopped halfway and the workspace just switched" looked like.
-    if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)return;
-    cancelWorkspace();
-    if(chromeMarathon()){
-      const duration=acceptedDuration('workspace',getMotion());
-      if(!duration)return;
-      // The switch also rewrites theme tokens and re-renders the masthead on this same tick. The
-      // flip's phases are wall-clock based, so a stall here eats its first frames — which reads as
-      // "the transition was missed". Two frames put the start behind that render; a newer switch
-      // invalidates the pending one through the ticket.
-      const ticket=++workspaceTicket;
-      const begin=depth=>{
-        if(ticket!==workspaceTicket)return;
-        if(depth>0){requestAnimationFrame(()=>begin(depth-1));return;}
-        ledWorkspace(button,index,label,ordinal,name,duration);
-      };
-      requestAnimationFrame(()=>begin(1));
-      return;
-    }
+    cancelWorkspace();const index=button.querySelector('#workspace-index'),label=button.querySelector('#workspace-name');
+    if(chromeMarathon())return ledWorkspace(button,index,label,ordinal,name,acceptedDuration('workspace',getMotion()));
     const previous=index.textContent,value=formatWorkspaceIndex(ordinal);paintDigits(index,value);index.dataset.ordinal=String(ordinal);label.textContent=name;
     button.setAttribute('aria-label',`切换工作区：${value} ${name}`);index.dataset.calibration='scan-digits-only';
     const duration=acceptedDuration('workspace',getMotion());if(!duration)return;
@@ -684,10 +582,9 @@ function createAcceptedMotionController(getMotion) {
   // per record, which is what made `prepare` the most expensive function in a recorded session
   // (37.7 s of JavaScript time).
   const observer=new MutationObserver(records=>{
-// Collapse the batch without comparing every pair: a node is covered when one of its ancestors
+    // Collapse the batch without comparing every pair: a node is covered when one of its ancestors
     // also arrived in the same batch. `contains()` over every earlier node was O(n^2) and could
-    // block the main thread for a long batch, which froze the skin's own (non-composited) SVG
-    // motion while compositor-driven animations kept going.
+    // block the main thread for a long batch.
     const batch=new Set();
     for(const record of records)for(const node of record.addedNodes||[]){
       if(node.nodeType===1&&node.isConnected)batch.add(node);
@@ -726,7 +623,7 @@ function createAcceptedMotionController(getMotion) {
     }
   },{signal:controller.signal});
   document.addEventListener('focusin',event=>{const card=event.target.closest(composerSelector());if(card&&event.target.matches('[data-composer-input=true],textarea,[contenteditable=true],[contenteditable=""]'))focusComposer(card);},{signal:controller.signal});
-  document.addEventListener('focusout',event=>{const card=event.target.closest(composerSelector());if(card&&!card.contains(event.relatedTarget))blurComposer(card);},{signal:controller.signal});
+  document.addEventListener('focusout',event=>{const card=event.target.closest(composerSelector());if(card&&!card.contains(event.relatedTarget))card.classList.remove('acid-composer-focused');},{signal:controller.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();},{signal:controller.signal});
   const api={revealStage,captureStage,cancel,cancelWorkspace,calibrateWorkspace,mask,
     closeSurface(node,done,kind='menu'){if(node?.dataset.acidClosing)return;return mask(node,{mode:'close',kind,done});},

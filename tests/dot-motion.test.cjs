@@ -44,16 +44,9 @@ test('dot motion listens to real events only and cleans up after itself', () => 
 
 test('the workspace switch uses LEDs only under the Marathon chrome', () => {
   assert.match(motion, /if\(kind==='workspace'&&chromeMarathon\(\)\)dressWorkspaceMask\(current,columns,quiet\?\.5:1\)/);
-  // The start is deferred two frames so a synchronous re-render cannot eat the first frames, and a
-  // newer switch invalidates the pending one through the ticket.
-  assert.match(motion, /const ticket=\+\+workspaceTicket/);
-  assert.match(motion, /ledWorkspace\(button,index,label,ordinal,name,duration\)/);
-  // The flip ends on the real digits: the mask is cleared on finish and on cancel. The runner now
-  // outlives the motion by the readable hold, so the finished frame is not torn down at k=1.
-  assert.match(motion, /const current=run\(index,Math\.round\(\(duration\+hold\)\*2\.2\),clear\)/);
-  assert.match(motion, /const LED_WORKSPACE_HOLD = 1600/);
-  assert.match(motion, /if\(k>=1&&!handedBack\)/);
-  assert.match(motion, /if\(k>=1\+holdRatio\)\{clear\(\);return;\}/);
+  assert.match(motion, /if\(chromeMarathon\(\)\)return ledWorkspace\(button,index,label,ordinal,name,acceptedDuration\('workspace',getMotion\(\)\)\)/);
+  // The flip ends on the real digits: the mask is cleared on finish and on cancel.
+  assert.match(motion, /const current=run\(index,duration,clear\)/);
   assert.match(motion, /if\(current\.ended\)\{clear\(\);return;\}/);
   // The mask's mark is scaled by whole steps and locked a gap outside its drawn frame.
   assert.match(motion, /scale=Math\.max\(2,Math\.floor\(/);
@@ -62,14 +55,14 @@ test('the workspace switch uses LEDs only under the Marathon chrome', () => {
 
 test('the masthead name, path, tag and mark join the LED flip without touching React-owned nodes', () => {
   // Text decodes on a laid-over copy; the original is hidden and handed back, restored on finish and cancel.
-  assert.match(motion, /const copy=detailCopy=detail\.cloneNode\(true\)/);
+  assert.match(motion, /const copy=detail\.cloneNode\(true\)/);
   assert.match(motion, /detail\.style\.opacity='0'/);
   assert.match(motion, /if\(detail\)detail\.style\.opacity='';/);
   // Placed from client rects (sub-pixel exact) and collapsed back to one text node once locked.
   assert.match(motion, /const at=detail\.getBoundingClientRect\(\),own=button\.getBoundingClientRect\(\)/);
   assert.match(motion, /if\(!d\.done&&k>=d\.from\+d\.span\)\{d\.el\.textContent=d\.text;d\.done=true;\}/);
-  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-title'\),\.28,\.52\)/);
-  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-path'\),\.42,\.50\)/);
+  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-title'\),\.30,\.45\)/);
+  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-path'\),\.45,\.40\)/);
   // The mark only animates opacity and visibility on its own parts, plus a temporary scan bar.
   assert.match(motion, /button\.querySelector\('\.acid-context-mark \.acid-ws-mark'\)/);
   assert.match(motion, /current\.temp\('acid-led-markscan',button\)/);
@@ -78,11 +71,4 @@ test('the masthead name, path, tag and mark join the LED flip without touching R
 test('the chrome stylesheet carries the dot field, the rate meter and the LED faces', () => {
   for (const rule of ['[data-acid-dots]{isolation:isolate}', '.acid-dots-field{position:absolute;inset:0;z-index:-1', '.acid-hud-rate{display:block;width:72px;height:15px', '@property --led-r', '.acid-led-digit[data-phase=lock]', ".acid-mask-char[data-cipher]{font-family:'Acid Cipher'", '.acid-mask-col[data-face=mark] .acid-ws-mark{transform:translate(-50%,-50%) scale(var(--mark-scale,2))!important}'])
     assert.ok(chrome.includes(rule), rule);
-});
-
-test('an unchanged workspace ordinal never restarts the flip that is already playing', () => {
-  // The masthead effect reruns for activity, colours and session lists. cancelWorkspace() at the
-  // top of calibrateWorkspace used to kill a flip mid-flight, which read as "the animation froze
-  // halfway and the workspace just switched".
-  assert.match(motion, /if\(index\.dataset\.ordinal===String\(ordinal\)&&label\.textContent===name\)return;/);
 });
