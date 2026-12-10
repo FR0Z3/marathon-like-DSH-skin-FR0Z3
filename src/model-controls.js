@@ -285,13 +285,11 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       h('div', { className:'acid-reason-levels', 'aria-hidden':true }, ...snapshot.levels.map((level,i)=>h('span',{key:level.id??'default','data-current':i===visual.nearest?'':undefined},level.name))))
       : h('p', { className:'acid-model-notice' }, t('models.none')),
     snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
+    h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.team')),
+    optionsRow(),
     ] : []),
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
-    ...(targetEffort ? [] : [
-    h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.team')),
-    optionsRow(),
-    ]),
     h('footer', { className:'acid-model-note', role:'status' }, busy ? t('models.saving') : t('models.next'))) : null;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
