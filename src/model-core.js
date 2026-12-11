@@ -349,7 +349,7 @@ function CoreBlock({ levels, shownIndex, nearest, landed, motion, coreRef, trigg
 
 // Directory-less fallback: keeps the custom control mounted (disabled) instead of throwing and
 // letting the host swap in its native selector.
-const CORE_EMPTY_MODEL_SNAPSHOT = Object.freeze({ current: undefined, groups: Object.freeze([]), pending: null, retainedEffort: undefined });
+const CORE_EMPTY_MODEL_SNAPSHOT = Object.freeze({ current: undefined, groups: Object.freeze([]), pending: null, retainedEffort: undefined, failures: Object.freeze([]), status: 'loading', error: undefined });
 const CORE_EMPTY_MODEL_STORE = Object.freeze({
   subscribe: () => () => {},
   getSnapshot: () => CORE_EMPTY_MODEL_SNAPSHOT
@@ -503,7 +503,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
           h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name), h('small', null, group.name ?? group.id)), selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null);
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
-    !effortOnly && state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
+    !effortOnly && state.failures?.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
     !showEffort ? null : h('div', { className: 'acid-model-section' }, h('span', null, coreSplit ? '01' : '02'), t('models.effort'), h('span', { className:'acid-max-value', 'aria-hidden':true }, label ?? t('models.none'))),
     showEffort ? core : null,
     showEffort && snapshot.levels.length > 1 ? h('p', { className:'acid-core-hint', 'data-gl-row':'' }, t('models.snap')) : null,

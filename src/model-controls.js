@@ -92,7 +92,9 @@ function ReasonEnergy({ motion, appearance, levels, position, readout, compact =
 // letting the host swap in its native selector.
 const EMPTY_MODEL_STORE = Object.freeze({
   subscribe: () => () => {},
-  getSnapshot: () => ({ current: undefined, groups: [], pending: null, retainedEffort: undefined })
+  // failures must be present: the popover reads state.failures.length, and an undefined value here
+  // threw during the reload race and let the host swap in its native selector.
+  getSnapshot: () => ({ current: undefined, groups: [], pending: null, retainedEffort: undefined, failures: [], status: 'loading', error: undefined })
 });
 function IndustrialModelControls({ locked, available, directory, load, select, t, renderSlot, useAppearance }) {
   const store = directory ?? EMPTY_MODEL_STORE;
@@ -263,7 +265,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
             h('span', {className:'acid-model-provider', title:String(group.name ?? group.id)}, group.name ?? group.id),
             selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
-    state.failures.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
+    state.failures?.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
     ]),
     ...(targetEffort ? [
     h('div', { className: 'acid-model-section' }, h('span', null, '01'), t('models.effort'), h('output', { ref:readout, className:'acid-max-value', htmlFor:`${id}-range`, 'aria-live':'polite' }, label ?? t('models.none'))),

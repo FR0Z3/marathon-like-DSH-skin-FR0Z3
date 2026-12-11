@@ -95,3 +95,45 @@ test('the CORE controller removes its scroll listener on dispose', () => {
   assert.match(src, /removeEventListener\('scroll', onScroll, true\)/);
   assert.doesNotMatch(src, /removeEventListener\('scroll', redraw, true\)/);
 });
+
+test('opening the panel with no directory keeps the custom control instead of throwing', () => {
+  const code = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8')
+    .replace("return { inject: ['slots'", "return { IndustrialModelControls, inject: ['slots'");
+  let api, cursor = 0, hooks = [], effects = [];
+  const React = {
+    createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
+    useState: initial => { const i = cursor++; if (!hooks[i]) hooks[i] = { value: initial }; return [hooks[i].value, v => (hooks[i].value = v)]; },
+    useRef: initial => { const i = cursor++; return (hooks[i] ||= { current: initial }); },
+    useMemo: fn => fn(), useId: () => 'qa',
+    useSyncExternalStore: (_s, get) => get(),
+    useEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((d, j) => d !== old.dependencies[j])) { hooks[i] = { dependencies: deps }; effects.push(fn); } },
+    useLayoutEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((d, j) => d !== old.dependencies[j])) { hooks[i] = { dependencies: deps }; effects.push(fn); } },
+  };
+  const el = () => ({ style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { contains: () => false, add() {}, remove() {} },
+    children: [], append() {}, prepend() {}, remove() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
+    addEventListener() {}, removeEventListener() {}, focus() {}, contains: () => false, querySelector: () => null, querySelectorAll: () => [],
+    closest: () => null, matches: () => false, getBoundingClientRect: () => ({ width: 400, height: 300, left: 0, top: 0, right: 400, bottom: 300 }),
+    animate: () => ({ finished: Promise.resolve(), cancel() {} }) });
+  vm.runInNewContext(code, {
+    window: { innerWidth: 1200, innerHeight: 800, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), __ModuleLoader__: { load: m => { api = m.factory(n => (n === 'react' ? React : { createPortal: x => x })); } } },
+    document: { documentElement: Object.assign(el(), { dataset: {} }), body: el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, createElement: el, activeElement: null },
+    localStorage: { getItem: () => null, setItem() {} },
+    performance: { now: () => 0 },
+    getComputedStyle: () => ({ position: 'relative', getPropertyValue: () => '', display: 'block' }),
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {},
+    ResizeObserver: class { observe() {} disconnect() {} }, devicePixelRatio: 1,
+  });
+  const props = { locked: false, available: true, directory: undefined, load() {}, t: key => key,
+    useAppearance: () => ({ mode: 'day', effectiveMotion: 'full', palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
+  const find = (node, predicate) => { if (!node || typeof node !== 'object') return undefined; if (predicate(node)) return node; for (const child of node.children || []) { const hit = find(child, predicate); if (hit) return hit; } };
+  cursor = 0; const tree = api.IndustrialModelControls(props);
+  for (const fn of effects.splice(0)) fn();
+  cursor = 0; const again = api.IndustrialModelControls(props);
+  const trigger = find(again, node => String(node.props?.className || '').includes('acid-model-trigger'));
+  assert.ok(trigger, 'the custom trigger must render without a directory');
+  trigger.props.onClick({ currentTarget: { focus() {} } });
+  cursor = 0; const open = api.IndustrialModelControls(props);
+  for (const fn of effects.splice(0)) fn();
+  assert.ok(find(open, node => String(node.props?.className || '').includes('acid-model-popover')), 'the popover must open without a directory');
+});
