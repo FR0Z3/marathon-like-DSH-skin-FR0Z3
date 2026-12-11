@@ -49,10 +49,10 @@ html[data-industrial-acid][data-acid-question=on] [data-question-key] header h2{
 }
 
 /* ── options: framed rows, framed number, inverted selection ─────────────────────────────── */
-/* accepted-motion prepends a full-size overlay span (.acid-fx) into every button, so that
-   overlay — not the number — is the button's first span. Matching it with span:first-child
-   painted background:var(--acid-ws-context-fore) across the whole checked row and left only
-   the row's 1px accent border behind. Key off the host's own classes instead. */
+/* accepted-motion prepends a full-size overlay span (.acid-fx) into every button once it is
+   hovered or pressed, so that overlay — not the number — can be the button's first span. Matching
+   it with span:first-child painted background:var(--acid-ws-context-fore) across the whole checked
+   row and left only the row's 1px accent border behind. Key off the host's own classes instead. */
 html[data-industrial-acid][data-acid-question=on] [data-question-key] [data-option-row]{
   border:1px solid var(--acid-rule);
   border-radius:0;
