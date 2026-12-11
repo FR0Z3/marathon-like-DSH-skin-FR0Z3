@@ -94,7 +94,7 @@ function ReasonEnergy({ motion, appearance, levels, position, readout, compact =
 // snapshots with Object.is: a fresh object literal per call re-renders on every read and trips
 // React's "getSnapshot should be cached" warning. failures must be present too: the popover reads
 // state.failures.length, and an undefined value threw during the reload race.
-const EMPTY_MODEL_SNAPSHOT = Object.freeze({ current: undefined, groups: [], pending: null, retainedEffort: undefined, failures: [], status: 'loading', error: undefined });
+const EMPTY_MODEL_SNAPSHOT = Object.freeze({ current: undefined, groups: Object.freeze([]), pending: null, retainedEffort: undefined, failures: Object.freeze([]), status: 'loading', error: undefined });
 const EMPTY_MODEL_STORE = Object.freeze({
   subscribe: () => () => {},
   getSnapshot: () => EMPTY_MODEL_SNAPSHOT

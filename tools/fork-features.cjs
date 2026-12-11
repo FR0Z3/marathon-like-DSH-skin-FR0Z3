@@ -160,7 +160,7 @@ const FORK_FEATURES = [
   {
     id: 'model-empty-store',
     file: 'src/model-controls.js',
-    marker: 'failures: []',
+    marker: 'failures: Object.freeze([])',
     upstream: 'no',
     restore: '8eb196a',
     summary: '目录未就绪的兜底 store 必须含 failures，否则打开弹层抛错回退原生',
