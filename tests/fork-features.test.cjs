@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { FORK_FEATURES } = require('../tools/fork-features.cjs');
+const { FORK_FEATURES, FORK_MARKER_FILES } = require('../tools/fork-features.cjs');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -18,7 +18,7 @@ test('every fork-only feature still exists in the source', () => {
 
 test('every @fork block is closed', () => {
   const problems = [];
-  for (const file of ['src/accepted-motion.js', 'src/model-controls.js', 'src/model-core.js', 'src/client.js', 'src/shell.js', 'src/sidebar-next.js', 'src/subagents-host.js', 'tools/build.cjs']) {
+  for (const file of FORK_MARKER_FILES) {
     let text;
     try { text = read(file); } catch { continue; }
     const opens = (text.match(/@fork\b/g) ?? []).length;

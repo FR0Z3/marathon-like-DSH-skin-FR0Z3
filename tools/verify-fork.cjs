@@ -4,7 +4,7 @@
 // It exits non-zero when a marker is missing, which is what makes a silent merge loss loud.
 const fs = require('node:fs');
 const path = require('node:path');
-const { FORK_FEATURES } = require('./fork-features.cjs');
+const { FORK_FEATURES, FORK_MARKER_FILES } = require('./fork-features.cjs');
 
 const root = path.join(__dirname, '..');
 const json = process.argv.includes('--json');
@@ -21,7 +21,7 @@ const results = FORK_FEATURES.map(feature => {
 
 // Unbalanced @fork markers are a merge smell too: they mean a block was cut in half.
 const markerProblems = [];
-for (const file of ['src/accepted-motion.js', 'src/model-controls.js', 'src/model-core.js', 'src/client.js', 'src/shell.js', 'src/sidebar-next.js', 'src/subagents-host.js', 'tools/build.cjs']) {
+for (const file of FORK_MARKER_FILES) {
   let text;
   try { text = read(file); } catch { continue; }
   const opens = (text.match(/@fork\b/g) ?? []).length;

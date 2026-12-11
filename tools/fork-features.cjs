@@ -309,4 +309,17 @@ const FORK_FEATURES = [
   },
 ];
 
-module.exports = { FORK_FEATURES };
+// Files scanned for @fork/@endfork markers. Kept here so the tool and the test agree on the list.
+const FORK_MARKER_FILES = [
+  'src/accepted-motion.js',
+  'src/model-controls.js',
+  'src/model-core.js',
+  'src/client.js',
+  'src/shell.js',
+  'src/sidebar-next.js',
+  'src/subagents-host.js',
+  'src/question-acid.css',
+  'tools/build.cjs',
+];
+
+module.exports = { FORK_FEATURES, FORK_MARKER_FILES };
