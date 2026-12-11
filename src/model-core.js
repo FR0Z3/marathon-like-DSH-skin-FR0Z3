@@ -12,6 +12,12 @@ const CORE_MODEL_DICTIONARIES = {
     'models.saving':'Saving selection…', 'models.next':'Applies to the next message', 'models.snap':'Snaps to the nearest level · ←→ to adjust', 'models.inUse':'This session is in use by another connection. Try again later.' }
 };
 
+// Stable hue per provider: the left stripe groups providers without adding a header row.
+function coreProviderHue(value) {
+  let hash = 0;
+  for (const ch of String(value ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
 function coreModelSnapshot(state, defaultLabel = 'Default') {
   const current = state.current;
   const group = state.groups.find(item => item.id === current?.provider);
@@ -453,6 +459,26 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   const modelLabel = snapshot.modelLabel || t(state.status === 'loading' ? 'models.loading' : 'models.choose');
   const modelRows = state.groups.flatMap(group => group.models.map(model => ({ group, model })))
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
+  // <fork> Same catalogue rules as the classic panel: current model pinned first, providers
+  // clustered so identical names stay adjacent, one right-aligned provider badge, and the
+  // provider stripe from the fork settings.
+  const listMode = globalThis.document?.documentElement?.dataset?.acidModelList === 'flat' ? 'flat' : 'clustered';
+  const stripeMode = globalThis.document?.documentElement?.dataset?.acidProviderStripe ?? 'auto';
+  const providerColors = (() => { try { return JSON.parse(globalThis.document?.documentElement?.dataset?.acidProviderColors || '{}') || {}; } catch { return {}; } })();
+  const currentKey = [state.current?.provider, state.current?.model].join('\u0000'), currentProvider = state.current?.provider;
+  if(listMode === 'clustered') modelRows.sort((a, b) => {
+    const aPin = [a.group.id, a.model.id].join('\u0000') === currentKey, bPin = [b.group.id, b.model.id].join('\u0000') === currentKey;
+    if (aPin !== bPin) return aPin ? -1 : 1;
+    const aOwn = a.group.id === currentProvider, bOwn = b.group.id === currentProvider;
+    if (aOwn !== bOwn) return aOwn ? -1 : 1;
+    return String(a.group.name ?? a.group.id).localeCompare(String(b.group.name ?? b.group.id)) || a.model.name.localeCompare(b.model.name);
+  });
+  const stripeColor = group => {
+    if (stripeMode === 'off') return undefined;
+    const custom = providerColors[group.id];
+    if (custom) return custom;
+    return stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${coreProviderHue(group.id)} 65% 52%)`;
+  };
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -499,9 +525,13 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
       ...modelRows.map(({group,model}) => {
         const selected = group.id === state.current?.provider && model.id === state.current?.model;
         return h('button', { key: JSON.stringify([group.id,model.id]), type: 'button', role: 'option', 'aria-selected': selected,
+          style: { '--acid-model-provider-color': stripeColor(group) },
           disabled: busy || locked, className: 'acid-model-option', onClick: () => selected ? close(true) : submit({ provider: group.id, model: model.id,
             ...(model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) },
-          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name), h('small', null, group.name ?? group.id)), selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null);
+          h('span', {className:'acid-model-option-copy'}, h('strong', null, model.name)),
+          h('span', {className:'acid-model-option-side'},
+            h('span', {className:'acid-model-provider', title:String(group.name ?? group.id)}, group.name ?? group.id),
+            selected ? h('span', {className:'acid-model-check','aria-hidden':true}, '✓') : null));
       }), modelRows.length === 0 ? h('p', null, t(state.status === 'loading' ? 'models.loading' : 'models.empty')) : null),
     !effortOnly && state.failures?.length ? h('p', { className:'acid-model-notice', role:'status' }, t('models.partial')) : null,
     !showEffort ? null : h('div', { className: 'acid-model-section' }, h('span', null, coreSplit ? '01' : '02'), t('models.effort'), h('span', { className:'acid-max-value', 'aria-hidden':true }, label ?? t('models.none'))),
