@@ -520,8 +520,11 @@ function createAcceptedMotionController(getMotion) {
     // and both lay out identically, so the hand-back is invisible. Both texts are monospaced, so the
     // random letters shown before each one locks take exactly its width — nothing reflows.
     const decoders=[];
+    // @fork hold-presets — kept out here so the hand-back can drop it; the hold must show the
+    // real name and path only, or the clone doubles them up for the whole pause.
+    let detailCopy=null;
     if(detail){
-      const copy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
+      const copy=detailCopy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
       // The copy keeps #workspace-name: the name's type is keyed on that id. It comes after the
       // original in the DOM, so every lookup still finds the original.
       // Placed from client rects, not offset*: those round to whole pixels, and a fraction of a pixel
@@ -582,7 +585,8 @@ function createAcceptedMotionController(getMotion) {
       if(k>=1&&!handedBack){
         handedBack=true;
         if(detail)detail.style.opacity='';
-        for(const node of [old,edge,scan])node?.remove();
+        for(const node of [old,edge,detailCopy,scan])node?.remove();
+        // @endfork
       }
       if(k<.43){
         const radius=ledLerp(LED_FULL,LED_DOT,k/.14),key=stamp(radius)+'|'+stamp(wipe);

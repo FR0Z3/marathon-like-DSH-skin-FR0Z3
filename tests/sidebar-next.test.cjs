@@ -349,3 +349,20 @@ test('the color system lists every workspace with its mark, offers the three set
   all.find(node=>node[1]?.['aria-pressed']===false&&node[2]==='wsAccent.off')[1].onClick();
   assert.deepEqual({...updates.at(-1)},{workspaceAccent:'off'});
 });
+
+
+test('the waiting dot blinks by attribute toggle and honours the motion setting', () => {
+  // @fork attention-blink — a CSS animation restarts whenever the skin re-parses its stylesheet
+  // (new class names appear while a turn streams), so the blink is a data attribute the timer flips.
+  const js = fs.readFileSync(path.join(__dirname, '../src/sidebar-next.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../src/sidebar-next.css'), 'utf8');
+  assert.match(js, /setInterval\(\(\)=>\{/);
+  assert.match(js, /node\.dataset\.acidAttn=on\?'1':'0'/);
+  assert.match(js, /data-industrial-motion/);
+  // Comments explain the old bug, so only the code is checked.
+  const code = js.split(/\r?\n/).filter(line => !line.trim().startsWith('//')).join('\n');
+  assert.doesNotMatch(code, /motion\(\)==='off'/, 'motion is the controller getter, not the setting');
+  assert.match(css, /\.acid-ws-flyout\[data-acid-attn="1"\] \.acid-ws-fly-dot\[data-status=attention\]\{opacity:\.3!important\}/);
+  // The colour is the workspace's unless a global attention colour was picked.
+  assert.match(css, /\.acid-ws-fly-dot\[data-status=attention\]\{\n  background:var\(--acid-attention,var\(--acid-ws-id,#BA5A00\)\)/);
+});

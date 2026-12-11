@@ -57,7 +57,10 @@ test('the workspace switch uses LEDs only under the Marathon chrome', () => {
 
 test('the masthead name, path, tag and mark join the LED flip without touching React-owned nodes', () => {
   // Text decodes on a laid-over copy; the original is hidden and handed back, restored on finish and cancel.
-  assert.match(motion, /const copy=detail\.cloneNode\(true\)/);
+  // @fork hold-presets — the clone is remembered so the hand-back can drop it; the hold then shows
+  // the real name and path instead of two copies laid on top of each other.
+  assert.match(motion, /const copy=detailCopy=detail\.cloneNode\(true\)/);
+  assert.match(motion, /for\(const node of \[old,edge,detailCopy,scan\]\)node\?\.remove\(\)/);
   assert.match(motion, /detail\.style\.opacity='0'/);
   assert.match(motion, /if\(detail\)detail\.style\.opacity='';/);
   // Placed from client rects (sub-pixel exact) and collapsed back to one text node once locked.

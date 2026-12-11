@@ -512,15 +512,25 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   // stylesheet when new class names appear (token streaming does that several times a second while
   // another session works), and every re-parse would restart a CSS animation at frame 0 — which is
   // exactly why an animation-driven blink looked static. A timer survives that.
+  // @fork attention-blink — the waiting dot blinks by toggling data-acid-attn, never by a CSS
+  // animation: the skin re-parses its stylesheet whenever new class names appear, and a re-parse
+  // restarts CSS animations at frame 0, which made the animated version look static.
+  // The motion setting is read from the root attribute: `motion` is the accepted-motion controller
+  // getter, so `motion()==='off'` never matched and the blink ignored the off setting entirely.
   React.useEffect(()=>{
     const node=ref.current;
     if(!node)return;
-    if(typeof motion==='function'&&motion()==='off')return;
+    if(globalThis.document?.documentElement?.getAttribute?.('data-industrial-motion')==='off')return;
     if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
     let on=false;
-    const timer=setInterval(()=>{on=!on;node.dataset.acidAttn=on?'1':'0';},850);
+    const timer=setInterval(()=>{
+      // Nothing waits for the user, so there is nothing to blink; keep the attribute off.
+      if(!node.querySelector?.('.acid-ws-fly-dot[data-status=attention]')){on=false;node.dataset.acidAttn='0';return;}
+      on=!on;node.dataset.acidAttn=on?'1':'0';
+    },850);
     return()=>{clearInterval(timer);delete node.dataset.acidAttn;};
   },[]);
+  // @endfork
   const place=state.anchor;
   const top=Math.max(8,place.top),bottom=Math.max(8,window.innerHeight-place.bottom);
   const up=top+380>window.innerHeight&&bottom<top;
