@@ -127,8 +127,10 @@ function dressWorkspaceMask(current,columns,pace){
   let seed=[...(text||'0')].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0;
   const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   const parts=[...mark.querySelectorAll('.acid-ws-mark-svg > *')].map(node=>({node,key:rnd()})).sort((a,b)=>a.key-b.key);
-  parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],(140+(i/Math.max(1,parts.length-1))*150)*pace,0,'linear'));
-  mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],400*pace,0,'linear'));
+  // @fork mark-fill-handback — backwards, so the mark's own CSS blink resumes when the reveal ends.
+  parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],(140+(i/Math.max(1,parts.length-1))*150)*pace,0,'linear','backwards'));
+  mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],400*pace,0,'linear','backwards'));
+  // @endfork
   const reticle=current.temp('acid-mask-reticle',column),G=22,L=28;
   for(const [name,x0,y0,x1,y1] of [['tl',10,10,mx-G,my-G],['tr',cw-L-10,10,mx+mw+G-L,my-G],['bl',10,ch-L-10,mx-G,my+mh+G-L],['br',cw-L-10,ch-L-10,mx+mw+G-L,my+mh+G-L]]){
     const corner=current.temp('acid-mask-corner '+name,reticle);
@@ -159,11 +161,15 @@ function createAcceptedMotionController(getMotion) {
         for(const node of current.nodes)node.remove();
         runs.delete(current);if(commit)done();
       },
-      animate(node, frames, time, delay=0, easing=ease) {
+      // @fork mark-fill-handback — a filled WAAPI animation outranks a CSS animation on the same
+      // property, so a reveal that ends with fill:'both' pins the mark's opacity at 1 and its CSS
+      // working blink never runs again. Callers that reveal CSS-owned properties pass 'backwards'.
+      animate(node, frames, time, delay=0, easing=ease, fill='both') {
         if(!node?.animate)return;
-        const animation=node.animate(frames,{duration:Math.max(1,time),delay,easing,fill:'both'});
+        const animation=node.animate(frames,{duration:Math.max(1,time),delay,easing,fill});
         animation.finished.catch(()=>{});current.animations.push(animation);return animation;
       },
+      // @endfork
       at(delay, callback) { current.timers.push(setTimeout(()=>{if(!current.ended)callback();},delay)); },
       temp(className, parent=owner) {
         const node=document.createElement('span');node.className=className;node.dataset.acidMotionOwned='';node.setAttribute('aria-hidden','true');
@@ -520,10 +526,11 @@ function createAcceptedMotionController(getMotion) {
     // and both lay out identically, so the hand-back is invisible. Both texts are monospaced, so the
     // random letters shown before each one locks take exactly its width — nothing reflows.
     const decoders=[];
-    // @fork hold-presets — kept out here so the hand-back can drop it; the hold must show the
-    // real name and path only, or the clone doubles them up for the whole pause.
+    // Kept out here so the hand-back can drop it; the hold must show the real name and path only,
+    // or the clone doubles them up for the whole pause.
     let detailCopy=null;
     if(detail){
+      // The clone is remembered so the hand-back below can drop it.
       const copy=detailCopy=detail.cloneNode(true);copy.classList.add('acid-led-detail');copy.setAttribute('aria-hidden','true');copy.dataset.acidMotionOwned='';
       // The copy keeps #workspace-name: the name's type is keyed on that id. It comes after the
       // original in the DOM, so every lookup still finds the original.
@@ -546,8 +553,10 @@ function createAcceptedMotionController(getMotion) {
     if(mark){
       let seed=(ordinal*2654435761)>>>0;const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
       const parts=[...mark.querySelectorAll('.acid-ws-mark-svg > *')].map(node=>({node,key:rnd()})).sort((a,b)=>a.key-b.key);
-      parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],duration*(.40+(i/Math.max(1,parts.length-1))*.35),0,'linear'));
-      mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],duration*.9,0,'linear'));
+      // @fork mark-fill-handback — the LED flip's mark reveal carries the same hand-back.
+      parts.forEach(({node},i)=>current.animate(node,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],duration*(.40+(i/Math.max(1,parts.length-1))*.35),0,'linear','backwards'));
+      mark.querySelectorAll(':scope > :not(.acid-ws-mark-body)').forEach(extra=>current.animate(extra,[{visibility:'hidden'},{visibility:'hidden',offset:.999},{visibility:'visible'}],duration*.9,0,'linear','backwards'));
+      // @endfork
       const box=mark.getBoundingClientRect(),own=button.getBoundingClientRect(),sweep=current.temp('acid-led-markscan',button);
       Object.assign(sweep.style,{left:(box.left-own.left-3)+'px',top:(box.top-own.top)+'px',width:(box.width+6)+'px'});
       current.animate(sweep,[{opacity:0,transform:'translateY(0)'},{opacity:1,transform:'translateY(0)',offset:.05},{opacity:1,transform:`translateY(${box.height}px)`,offset:.95},{opacity:0,transform:`translateY(${box.height}px)`}],duration*.18,duration*.75,'linear');
@@ -585,6 +594,7 @@ function createAcceptedMotionController(getMotion) {
       if(k>=1&&!handedBack){
         handedBack=true;
         if(detail)detail.style.opacity='';
+        // @fork hold-presets — the clone goes with the other layers, so the hold shows one label.
         for(const node of [old,edge,detailCopy,scan])node?.remove();
         // @endfork
       }

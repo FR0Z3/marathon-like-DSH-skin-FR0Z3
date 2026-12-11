@@ -391,6 +391,16 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     }
   }, [state.current?.provider, state.current?.model, state.current?.reasoningEffort, levelsSignature]);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // @fork provider-list-write — the settings panel reads this key to offer a colour per provider.
+  // The classic panel writes it too; without it here, switching 思考面板 to core/core-split leaves
+  // the provider colour list permanently empty.
+  React.useEffect(() => {
+    try {
+      const list = state.groups.map(group => ({ id: group.id, name: group.name ?? group.id }));
+      localStorage.setItem('dsh-industrial-acid-skin:providers', JSON.stringify(list));
+    } catch {}
+  }, [state.groups.map(group => group.id + ':' + (group.name ?? '')).join('|')]);
+  // @endfork
   React.useEffect(() => { setDraft(null); setOpen(false); setQuery(''); setError(''); }, [directory]);
   React.useEffect(() => { if (disabled) { setOpen(false); dragging.current = false; } }, [locked, available]);
   function close(restore = false) {

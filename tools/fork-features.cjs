@@ -68,6 +68,24 @@ const FORK_FEATURES = [
 
   // ── model panels ─────────────────────────────────────────────────────────────────────────────
   {
+    id: 'mark-fill-handback',
+    file: 'src/accepted-motion.js',
+    marker: "easing=ease, fill='both')",
+    upstream: 'no',
+    restore: '36bc699',
+    summary: '图标露出动画用 backwards 收尾，动画结束后把属性交还给 CSS 的 working 闪动（否则图标冻结）',
+  },
+  {
+    id: 'hold-handback-clone',
+    file: 'src/accepted-motion.js',
+    marker: 'for(const node of [old,edge,detailCopy,scan])node?.remove();',
+    upstream: 'no',
+    restore: 'c1ac440',
+    summary: '停留开始时的交接把解码副本一起移除，避免名字/路径双份显示',
+  },
+
+  // ── model panels ─────────────────────────────────────────────────────────────────────────────
+  {
     id: 'classic-panel',
     file: 'src/model-controls.js',
     marker: 'function IndustrialModelControls(',
@@ -98,6 +116,14 @@ const FORK_FEATURES = [
     upstream: 'no',
     restore: 'e51b9ef',
     summary: '安装期按 localStorage 偏好选择 classic / CORE 实现',
+  },
+  {
+    id: 'provider-list-write',
+    file: 'src/model-core.js',
+    marker: "localStorage.setItem('dsh-industrial-acid-skin:providers'",
+    upstream: 'no',
+    restore: 'e51b9ef',
+    summary: 'CORE 面板同样回写 provider 列表，否则设置页的提供方配色列表恒为空',
   },
   {
     id: 'model-empty-store',

@@ -90,12 +90,16 @@ function ReasonEnergy({ motion, appearance, levels, position, readout, compact =
 
 // Directory-less fallback: keeps the custom control mounted (disabled) instead of throwing and
 // letting the host swap in its native selector.
+// @fork model-empty-store — one frozen snapshot, returned by identity. useSyncExternalStore compares
+// snapshots with Object.is: a fresh object literal per call re-renders on every read and trips
+// React's "getSnapshot should be cached" warning. failures must be present too: the popover reads
+// state.failures.length, and an undefined value threw during the reload race.
+const EMPTY_MODEL_SNAPSHOT = Object.freeze({ current: undefined, groups: [], pending: null, retainedEffort: undefined, failures: [], status: 'loading', error: undefined });
 const EMPTY_MODEL_STORE = Object.freeze({
   subscribe: () => () => {},
-  // failures must be present: the popover reads state.failures.length, and an undefined value here
-  // threw during the reload race and let the host swap in its native selector.
-  getSnapshot: () => ({ current: undefined, groups: [], pending: null, retainedEffort: undefined, failures: [], status: 'loading', error: undefined })
+  getSnapshot: () => EMPTY_MODEL_SNAPSHOT
 });
+// @endfork
 function IndustrialModelControls({ locked, available, directory, load, select, t, renderSlot, useAppearance }) {
   const store = directory ?? EMPTY_MODEL_STORE;
   const state = React.useSyncExternalStore(fn => store.subscribe(fn), () => store.getSnapshot());
