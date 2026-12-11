@@ -39,6 +39,12 @@ const authoredPrefixes = [...new Set([...css.matchAll(/\.((?:_?[A-Za-z0-9][A-Za-
 const STRUCTURAL = new Set(['mP3x-q', 'wtg9ga', 'GAkraW', 'wnFoaW', 'RlGAzG', 'GRgSLq', 'Dc7zOa', 'WOwLGG', 'OUqwTW']);
 const structuralPrefixes = authoredPrefixes.filter(prefix => STRUCTURAL.has(prefix));
 fs.mkdirSync(path.join(root, 'lib'), { recursive: true });
-fs.writeFileSync(path.join(root, 'lib/client.js'), source.replace('__AUTHORED_MODULES__', JSON.stringify(authoredPrefixes)).replace('__STRUCTURAL_MODULES__', JSON.stringify(structuralPrefixes)));
+// Write through a temp file and rename: writeFileSync truncates first, and a host that reads the
+// bundle while it is being rebuilt sees a partial file, fails the import and falls back to the
+// native controls until the next reload.
+const bundle = source.replace('__AUTHORED_MODULES__', JSON.stringify(authoredPrefixes)).replace('__STRUCTURAL_MODULES__', JSON.stringify(structuralPrefixes));
+const bundlePath = path.join(root, 'lib/client.js'), tempPath = bundlePath + '.tmp';
+fs.writeFileSync(tempPath, bundle);
+fs.renameSync(tempPath, bundlePath);
 for (const name of ['token-activity-core.js', 'token-activity-host.js', 'subagents-host.js', 'desktop-icon-host.js', 'desktop-icon.ps1']) fs.copyFileSync(path.join(root, 'src', name), path.join(root, 'lib', name));
 console.log(JSON.stringify({ clientBytes: Buffer.byteLength(source), fontsEmbedded: 3, harnessLetters: [...svg.matchAll(/data-harness-letter="([A-Z])"/g)].map(x => x[1]).join('') }));
