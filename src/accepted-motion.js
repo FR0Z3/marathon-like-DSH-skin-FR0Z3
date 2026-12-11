@@ -690,7 +690,9 @@ function createAcceptedMotionController(getMotion) {
     cancelWorkspace();
     if(chromeMarathon()){
       const duration=acceptedDuration('workspace',getMotion());
-      if(!duration)return;
+      // A still frame is still a frame: with motion off the number and name must be painted, and
+      // ledWorkspace() does exactly that before its own early return.
+      if(!duration){ledWorkspace(button,index,label,ordinal,name,0);return;}
       // @fork workspace-ticket — the switch also rewrites theme tokens and re-renders the masthead
       // on this same tick. The flip's phases are wall-clock based, so a stall here eats its first
       // frames, which reads as "the transition was missed". Two frames put the start behind that
@@ -770,7 +772,14 @@ function createAcceptedMotionController(getMotion) {
       navigationFrame=requestAnimationFrame(()=>{navigationFrame=undefined;if(pendingStage)revealStage('page');});
     }
   },{signal:controller.signal});
-  document.addEventListener('focusin',event=>{const card=event.target.closest(composerSelector());if(card&&event.target.matches('[data-composer-input=true],textarea,[contenteditable=true],[contenteditable=""]'))focusComposer(card);},{signal:controller.signal});
+  document.addEventListener('focusin',event=>{
+    const card=event.target.closest(composerSelector());if(card&&event.target.matches('[data-composer-input=true],textarea,[contenteditable=true],[contenteditable=""]'))focusComposer(card);
+    // @fork lazy-button-layers — the CSS focus-visible hover corners need the layer to exist, and a
+    // keyboard-only focus never fires pointerover. Build it here without starting an animation.
+    const button=event.target.closest('button');
+    if(button&&!excluded(button)&&getMotion()!=='off'&&!disposed)decorateButton(button);
+    // @endfork
+  },{signal:controller.signal});
   document.addEventListener('focusout',event=>{const card=event.target.closest(composerSelector());if(card&&!card.contains(event.relatedTarget))blurComposer(card);},{signal:controller.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();},{signal:controller.signal});
   const api={revealStage,captureStage,cancel,cancelWorkspace,calibrateWorkspace,mask,
