@@ -175,3 +175,52 @@ test('with motion off the composer still drops the focused class immediately', (
   r.events.focusout({ target: input, relatedTarget: null });
   assert.equal(card.classes.has('acid-composer-focused'), false);
 });
+
+
+test('an unchanged workspace ordinal is not repainted, and motion off still paints it', () => {
+  // @fork workspace-ordinal-guard — the masthead effect reruns for activity, colours and session
+  // lists; repainting on an unchanged ordinal would restart the flip. This exercises the guard and
+  // the motion-off paint path with a document that can actually hold the header.
+  const paints = [];
+  class Node {
+    constructor(tag = 'div') { this.tag = tag; this.dataset = {}; this.children = []; this.textContent = ''; this.style = {}; this.classes = new Set();
+      this.classList = { contains: key => this.classes.has(key), add: key => this.classes.add(key), remove: key => this.classes.delete(key) };
+      this.offsetWidth = 40; this.offsetHeight = 20;
+    }
+    setAttribute() {} getAttribute() { return null; }
+    append(node) { this.children.push(node); return node; }
+    remove() {} querySelectorAll() { return []; } closest() { return null; }
+    querySelector(selector) { return selector && selector.startsWith('#') ? this[selector] ?? null : null; }
+    cloneNode() { const copy = new Node(this.tag); copy.textContent = this.textContent; return copy; }
+    replaceChildren(fragment) { paints.push(this); this.children = fragment ? [...fragment.children] : []; }
+    animate(frames, options) { return { frames, options, finished: Promise.resolve(), cancel() {} }; }
+    addEventListener() {}
+  }
+  let api;
+  const index = new Node('span'), label = new Node('span');
+  const button = new Node('button'); button['#workspace-index'] = index; button['#workspace-name'] = label;
+  const documentElement = new Node('html');
+  const document = { body: new Node('body'), documentElement, createElement: tag => new Node(tag),
+    createDocumentFragment: () => new Node('fragment'), querySelector() { return null; },
+    querySelectorAll() { return []; }, addEventListener() {} };
+  const code = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8')
+    .replace("return { inject: ['slots'", "return { createAcceptedMotionController, inject: ['slots'");
+  const raf = [];
+  vm.runInNewContext(code, { Element: Node, AbortController, document,
+    MutationObserver: class { observe() {} disconnect() {} },
+    getComputedStyle: node => node.style, performance: { now: () => 0 },
+    requestAnimationFrame: fn => { raf.push(fn); return raf.length; }, cancelAnimationFrame() {},
+    setTimeout: fn => { fn(); return 1; }, clearTimeout() {},
+    window: { __ModuleLoader__: { load: module => { api = module.factory(() => ({ createElement() {} })); } } } });
+  const controller = api.createAcceptedMotionController(() => 'off');
+  controller.calibrateWorkspace(button, 3, 'Alpha');
+  assert.equal(index.dataset.ordinal, '3');
+  assert.equal(label.textContent, 'Alpha');
+  assert.equal(paints.length, 1, 'motion off still paints the new ordinal');
+  controller.calibrateWorkspace(button, 3, 'Alpha');
+  assert.equal(paints.length, 1, 'an unchanged ordinal is not repainted');
+  controller.calibrateWorkspace(button, 4, 'Beta');
+  assert.equal(paints.length, 2);
+  assert.equal(label.textContent, 'Beta');
+  controller.dispose();
+});
