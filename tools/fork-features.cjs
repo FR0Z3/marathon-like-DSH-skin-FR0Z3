@@ -58,6 +58,22 @@ const FORK_FEATURES = [
     summary: '翻转延后两帧启动，避开同一 tick 的主题/表头重渲；新切换用 ticket 作废未启动的那次',
   },
   {
+    id: 'motion-timing-profile',
+    file: 'src/accepted-motion.js',
+    marker: 'workspace:800,menu:500,dialog:600,composer:360',
+    upstream: 'no',
+    restore: '8cdb5ab',
+    summary: 'fork 的动效时序：工作区翻转 800ms、3 列遮罩 150/90/180、解码窗口 .28-.80、LED 半径 .80',
+  },
+  {
+    id: 'lazy-button-layers',
+    file: 'src/accepted-motion.js',
+    marker: 'function markButton(button) {',
+    upstream: 'partial',
+    restore: '8cdb5ab',
+    summary: '装饰批次只写 class，不读样式；.acid-fx 图层与那次 getComputedStyle 推迟到首次 hover/press',
+  },
+  {
     id: 'composer-blur',
     file: 'src/accepted-motion.js',
     marker: 'function blurComposer(node) {',

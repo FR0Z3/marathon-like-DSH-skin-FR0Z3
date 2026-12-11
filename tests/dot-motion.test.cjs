@@ -72,8 +72,10 @@ test('the masthead name, path, tag and mark join the LED flip without touching R
   // Placed from client rects (sub-pixel exact) and collapsed back to one text node once locked.
   assert.match(motion, /const at=detail\.getBoundingClientRect\(\),own=button\.getBoundingClientRect\(\)/);
   assert.match(motion, /if\(!d\.done&&k>=d\.from\+d\.span\)\{d\.el\.textContent=d\.text;d\.done=true;\}/);
-  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-title'\),\.30,\.45\)/);
-  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-path'\),\.45,\.40\)/);
+  // @fork motion-timing — the decode windows belong to the 800 ms flip.
+  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-title'\),\.28,\.52\)/);
+  assert.match(motion, /decode\(copy\.querySelector\('\.acid-context-path'\),\.42,\.50\)/);
+  assert.match(motion, /const ACCEPTED_MOTION = Object\.freeze\(\{hover:300,press:380,page:600,workspace:800,/);
   // The mark only animates opacity and visibility on its own parts, plus a temporary scan bar.
   assert.match(motion, /button\.querySelector\('\.acid-context-mark \.acid-ws-mark'\)/);
   assert.match(motion, /current\.temp\('acid-led-markscan',button\)/);

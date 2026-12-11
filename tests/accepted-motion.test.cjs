@@ -36,6 +36,8 @@ test('native menu buttons skip decoration; regular buttons are decorated, and on
     assert.equal(target.dataset.acidFeedback,undefined);
     assert.equal(target.classList.contains('acid-layered'),false);
   }
+  // @fork lazy-button-layers — the eager pass built no layer; the first hover does, and a hover
+  // the skin never animates still runs no frames.
   assert.equal(regular.layer.className,'acid-fx');
   assert.equal(regular.dataset.acidFeedback,undefined,'plain buttons no longer flash on hover');
   assert.equal(key.layer.className,'acid-fx');
@@ -69,9 +71,10 @@ for(const [direction,hidden,away] of [['left-right','inset(0 100% 0 0)','inset(0
   assert.equal(node.dataset.acidMaskDirection,direction);
   assert.deepEqual(Array.from(r.animations[0].frames,frame=>frame.clipPath),[hidden,'inset(0)']);
   assert.deepEqual(r.animations.slice(0,3).map(animation=>animation.options.delay),[0,30,60],'columns enter in a 30ms wave');
-  r.advance(179);assert.equal(node.dataset.acidMaskPhase,'cover');
+  // @fork motion-timing — a 3-column slab now runs 150/90/180 like the workspace slab.
+  r.advance(209);assert.equal(node.dataset.acidMaskPhase,'cover');
   r.advance(1);assert.equal(node.dataset.acidMaskPhase,'covered');assert.equal(completed,0);
-  r.advance(45);assert.equal(node.dataset.acidMaskPhase,'reveal');
+  r.advance(90);assert.equal(node.dataset.acidMaskPhase,'reveal');
   assert.deepEqual(Array.from(r.animations.at(-1).frames,frame=>frame.clipPath),['inset(0)',away]);
   r.controller.mask(node,{kind:'page',mode:'swap',direction,done:()=>completed++});
   assert.ok(r.animations.slice(0,2).every(animation=>animation.cancelled));

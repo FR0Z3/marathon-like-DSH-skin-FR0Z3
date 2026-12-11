@@ -182,9 +182,12 @@ function motionHarness({ beforeMount } = {}) {
     disconnect() { this.observing = false; }
   }
   let api;
+  let styleReads = 0;
   vm.runInNewContext(client, {
     Element, AbortController, MutationObserver, document,
-    getComputedStyle: node => node.style,
+    // Counted: the eager decoration pass must not read style, or a streaming batch interleaves
+    // reads and writes and every read is a synchronous layout.
+    getComputedStyle: node => { styleReads += 1; return node.style; },
     performance: { now: () => now },
     requestAnimationFrame(fn) { const id = ++rafId; queue.push({ id, fn, cancelled: false }); return id; },
     cancelAnimationFrame(id) { const entry = queue.find(item => item.id === id); if (entry) entry.cancelled = true; },
@@ -211,6 +214,8 @@ function motionHarness({ beforeMount } = {}) {
     },
     pendingTimers: () => timers.size,
     panelQueries: () => panelQueries,
+    styleReads: () => styleReads,
+    resetStyleReads: () => { styleReads = 0; },
     resetPanelQueries: () => { panelQueries = 0; },
     exposeFrame: value => { exposeFrame = value; },
     Element,
@@ -298,13 +303,18 @@ test('large pages still keep the old-picture proxy in on and quiet, and motion o
 test('inserted buttons are decorated before paint, and the first hover, press and keyboard activation keep their motion', () => {
   const stage = motionHarness();
   const { controller, main, fire, animations } = stage;
+  // @fork lazy-button-layers — an insert batch writes classes and nothing else: no style read,
+  // no .acid-fx node. A streaming turn used to pay a forced layout per button, per batch.
+  stage.resetStyleReads();
   stage.setMotion('off');
   const disabled = stage.button({ disabled: true });
   stage.body.append(disabled);
   main.fn([{ addedNodes: [disabled], removedNodes: [] }]);
+  // @fork lazy-button-layers — the eager pass marks the class only; no layer, no style read.
   assert.equal(disabled.classList.contains('acid-layered'), true);
-  assert.equal(disabled.classList.contains('acid-layer-positioned'), true);
-  assert.equal(disabled.querySelector(':scope > .acid-fx').className, 'acid-fx');
+  assert.equal(disabled.classList.contains('acid-layer-positioned'), false);
+  assert.equal(stage.styleReads(), 0, 'the eager pass must not read style');
+  assert.equal(disabled.querySelector(':scope > .acid-fx'), null);
   fire('pointerover', { target: disabled, relatedTarget: null });
   assert.equal(disabled.dataset.acidFeedback, undefined);
 
@@ -314,7 +324,7 @@ test('inserted buttons are decorated before paint, and the first hover, press an
   stage.body.append(button);
   main.fn([{ addedNodes: [button], removedNodes: [] }]);
   assert.equal(stage.pendingFrames(), 0);
-  assert.equal(button.querySelector(':scope > .acid-fx').querySelectorAll('.acid-hover-corner').length, 4);
+  assert.equal(button.querySelector(':scope > .acid-fx'), null, 'still lazy after insert');
   assert.equal(button.dataset.acidFeedback, undefined);
 
   fire('pointerover', { target: button, relatedTarget: null });

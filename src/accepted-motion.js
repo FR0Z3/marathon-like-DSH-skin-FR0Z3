@@ -4,7 +4,10 @@ let activeAcceptedMotion;
 // would silently disable composer decoration for the whole session.
 const composerSelector=()=>moduleSelector('[data-composer-card=true],.RlGAzG_card');
 const KEY_BUTTONS='.acid-masthead button,.acid-ws-command,.acid-drawer-handle,.acid-thin-expand,.acid-dialog button';
-const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:560,menu:500,dialog:600,composer:360,trace:500,signal:1200});
+// @fork motion-timing — the fork's flip is 800 ms, not upstream's 560: the LED decode needs the
+// longer pass to read as a decode rather than a flash. Everything below is tuned against it.
+const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:800,menu:500,dialog:600,composer:360,trace:500,signal:1200});
+// @endfork
 // @fork hold-presets — how long the workspace card stays up after its flip, scaled by the
 // 转场停留 setting (data-acid-transition-hold). Upstream has no hold and no preset scaling.
 const LED_WORKSPACE_HOLD = 1600;
@@ -12,7 +15,7 @@ const LED_HOLD_SCALE = Object.freeze({ fast: 0.56, standard: 1, slow: 1.6875 });
 function workspaceHoldScale() { const value = globalThis.document?.documentElement?.dataset?.acidTransitionHold; return LED_HOLD_SCALE[value] ?? 1; }
 // @endfork
 // @fork frame-pacing-bound — a long task may delay the flip by at most this fraction of its
-// duration; without the bound a stall stretches 560 ms into several seconds.
+// duration; without the bound a stall stretches 800 ms into several seconds.
 const WORKSPACE_MAX_LAG = 0.80;
 // @endfork
 function acceptedDuration(kind, motion) { return motion === 'off' ? 0 : Math.round(ACCEPTED_MOTION[kind] * (motion === 'quiet' ? .3 : 1)); }
@@ -40,7 +43,10 @@ function nativePaneKey(pane,panel) {
 
 // Mask v3 (print slab). Columns per event: workspace 4, page and side panels 3, dialog 2, menus 1.
 const MASK_COLUMNS=Object.freeze({workspace:4,page:3,columns:3,dialog:2,trace:1,menu:1,hover:1});
-const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:120,hold:45,exit:135},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
+// @fork motion-timing — a session switch (3 columns) shares the workspace slab's 150/90/180, so
+// it reads as a switch instead of a 360 ms pass with almost no pause.
+const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:150,hold:90,exit:180},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
+// @endfork
 const MASK_STAGGER=30,MASK_EASE='cubic-bezier(.7,0,.2,1)';
 // [enters from, leaves towards]: the slab falls in and keeps going, so the new surface shows from the leading edge.
 const MASK_SHUTTER=Object.freeze({'down-up':['inset(0 0 100% 0)','inset(100% 0 0 0)'],'left-right':['inset(0 100% 0 0)','inset(0 0 0 100%)'],'right-left':['inset(0 0 0 100%)','inset(0 100% 0 0)']});
@@ -115,7 +121,10 @@ function dressWorkspaceMask(current,columns,pace){
     // Fix each letter's advance at its decoded size, so the line keeps its length while the wider
     // cipher shows; then the letters wait in cipher for their turn.
     for(const s of letters){s.style.inlineSize=s.getBoundingClientRect().height+'px';s.dataset.cipher='';}
-    letters.forEach((s,i)=>at(130+(i/Math.max(1,letters.length-1))*180,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
+    // @fork motion-timing — the letters lock later and slower (200 ms + 320 ms wave) so the
+    // decode stays readable against the 800 ms flip.
+    letters.forEach((s,i)=>at(200+(i/Math.max(1,letters.length-1))*320,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
+    // @endfork
   }
   const column=columns.find(c=>c.dataset.face==='mark'),mark=column?.querySelector('.acid-ws-mark');
   if(!column||!mark)return;
@@ -362,22 +371,40 @@ function createAcceptedMotionController(getMotion) {
     } else routeRun=mask(stage,{mode:'swap',kind:maskKind,direction,info});
     if(routeRun)routeRun.owner.dataset.transition=kind;
   }
-  function decorateButton(button) {
+  // @fork lazy-button-layers — the eager pass writes the class only: no style read, no nodes,
+  // so a streaming batch never interleaves reads and writes. The overlay layer and the one
+  // getComputedStyle it needs are created when the button is actually hovered or pressed.
+  // This is the fork's split, re-applied to upstream's decorateButton body.
+  function markButton(button) {
+    if(buttons.has(button))return true;
     if(excluded(button)||button.closest('[role="menuitem"],[data-menu-material]'))return false;
-    if(button.querySelector(':scope > .acid-fx'))return true;
-    if(getComputedStyle(button).position==='static')button.classList.add('acid-layer-positioned');
     button.classList.add('acid-layered');buttons.add(button);
+    return true;
+  }
+  function ensureLayer(button, staticPosition) {
+    if(button.querySelector(':scope > .acid-fx'))return true;
+    // A caller that already read the position passes `staticPosition`, so a batch pays for exactly
+    // one style read per button with no write in between and no second read afterwards.
+    const isStatic=staticPosition===undefined?getComputedStyle(button).position==='static':staticPosition;
+    if(isStatic)button.classList.add('acid-layer-positioned');
     const layer=document.createElement('span');layer.className='acid-fx';layer.setAttribute('aria-hidden','true');
     layer.innerHTML='<i class="acid-hover-corner tl"></i><i class="acid-hover-corner tr"></i><i class="acid-hover-corner bl"></i><i class="acid-hover-corner br"></i><i class="acid-hover-line"></i><i class="acid-press-fill"></i><i class="acid-press-outline"></i>';
     button.prepend(layer);
     return true;
   }
+  function decorateButton(button) {
+    return markButton(button)&&ensureLayer(button);
+  }
+  // @endfork
   // Hover belongs to the keys that matter (masthead, rail commands, drawer, dialogs, composer); the
   // corners snap in two steps and CSS holds them while hovered. A press is one short flash.
   function keyButton(button){return !!button.closest?.(`${KEY_BUTTONS},${composerSelector()}`);}
   function feedback(button, kind='press') {
+    // @fork lazy-button-layers — decoration first, like upstream: the layer is built here for any
+    // hovered button, and a hover the skin never animates bails before running a frame.
     if(button.disabled||getMotion()==='off'||disposed||!decorateButton(button))return;
     if(kind==='hover'&&!keyButton(button))return;
+    // @endfork
     buttonRuns.get(button)?.finish(false);
     const duration=Math.round((kind==='hover'?120:160)*(getMotion()==='quiet'?.6:1));
     const current=run(button,duration);buttonRuns.set(button,current);
@@ -437,11 +464,14 @@ function createAcceptedMotionController(getMotion) {
   function prepare(root) {
     if(!root||root.nodeType!==1)return;
     if(excluded(root))return;
-    if(root.matches('button'))decorateButton(root);
+    // @fork lazy-button-layers — eager work is the class only (a write with no style read); the
+    // overlay layer is built on first hover or press by decorateButton() in feedback().
+    if(root.matches('button'))markButton(root);
     if(root.matches(composerSelector()))decorateComposer(root);
     for(const node of root.querySelectorAll('button,'+composerSelector())){
-      if(node.localName==='button')decorateButton(node);else decorateComposer(node);
+      if(node.localName==='button')markButton(node);else decorateComposer(node);
     }
+    // @endfork
   }
   function scanPanels() {
     scanShellSurfaces();
@@ -550,8 +580,11 @@ function createAcceptedMotionController(getMotion) {
         if(!el)return;const text=el.textContent;el.textContent='';
         decoders.push({el,text,from,span,cells:[...text].map(ch=>{const cell=document.createElement('span');cell.textContent=ch;el.append(cell);return {cell,ch};})});
       };
-      decode(copy.querySelector('.acid-context-title'),.30,.45);
-      decode(copy.querySelector('.acid-context-path'),.45,.40);
+      // @fork motion-timing — the name and path decode across the longer flip (.28-.80 and
+      // .42-.92), matching upstream's speed only when a switch is short.
+      decode(copy.querySelector('.acid-context-title'),.28,.52);
+      decode(copy.querySelector('.acid-context-path'),.42,.50);
+      // @endfork
       const tag=copy.querySelector('.acid-meta');
       if(tag)current.animate(tag,[{filter:'invert(1)'},{filter:'invert(1)',offset:.5},{filter:'none'}],duration*.14,duration*.05,'steps(1,end)');
     }
@@ -626,7 +659,9 @@ function createAcceptedMotionController(getMotion) {
           if(tick>=(entry.next??0)){entry.next=tick+2+(i%4);cell.textContent=GLYPHS[Math.floor(Math.random()*GLYPHS.length)];}
         }else if(!entry.locked||cell.textContent!==ch){entry.locked=true;cell.textContent=ch;}
       });
-      const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.84?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.84)/.16);
+      // @fork motion-timing — the dots grow back over the last 20 % (.80-1.00), not upstream's .84-1.00.
+      const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.80?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.80)/.20);
+      // @endfork
       const counterKey=stamp(r)+'|'+row;
       if(painted.counter!==counterKey){
         painted.counter=counterKey;
