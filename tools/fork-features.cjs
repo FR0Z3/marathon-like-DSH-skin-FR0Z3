@@ -1,0 +1,190 @@
+// @fork manifest — every fork-only behaviour, with the marker text that must exist in the source.
+//
+// Why this file exists: merging upstream is done by taking upstream's version of a file wholesale
+// (accepted-motion.js and model-controls.js were both replaced during the 3.3.0 merge), which
+// silently drops fork-only code. Source comments alone do not survive that. This manifest is
+// checked by tools/verify-fork.cjs, so a lost feature fails a test instead of being noticed by the
+// user weeks later.
+//
+// Rules for adding an entry:
+// - `marker` must be a string that appears verbatim in the source, inside an `@fork ... @endfork`
+//   block. Keep it short and unique.
+// - `file` is relative to the repo root.
+// - `upstream` says whether upstream implements the same behaviour already: 'no' means the feature
+//   exists only in this fork and must never be dropped; 'partial' means upstream has a different
+//   implementation and the fork version adds something on top.
+// - `restore` is the commit that introduced it, so `git show <sha>` recovers the original code.
+
+const FORK_FEATURES = [
+  // ── motion ────────────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'hold-presets',
+    file: 'src/accepted-motion.js',
+    marker: 'const LED_WORKSPACE_HOLD = 1600;',
+    upstream: 'no',
+    restore: '8cdb5ab',
+    summary: '工作区卡片翻转后停留，按 转场停留 设置缩放（fast .56 / standard 1 / slow 1.6875）',
+  },
+  {
+    id: 'hold-presets-mask',
+    file: 'src/accepted-motion.js',
+    marker: "hold=kind==='workspace'?Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*scale)",
+    upstream: 'no',
+    restore: '8cdb5ab',
+    summary: '工作区遮罩的 hold 与卡片 hold 同步缩放',
+  },
+  {
+    id: 'frame-pacing-bound',
+    file: 'src/accepted-motion.js',
+    marker: 'const WORKSPACE_MAX_LAG = 0.80;',
+    upstream: 'no',
+    restore: '8cdb5ab',
+    summary: '帧步进上限：长任务最多把翻转延后 80%，避免 560ms 变成数秒',
+  },
+  {
+    id: 'composer-blur',
+    file: 'src/accepted-motion.js',
+    marker: 'function blurComposer(node) {',
+    upstream: 'no',
+    restore: '61b93c5',
+    summary: '输入框失焦时四角/横线/指示灯反向收回，动画结束才移除 focused 类',
+  },
+  {
+    id: 'close-persist',
+    file: 'src/accepted-motion.js',
+    marker: "if(mode==='close'&&!persist)",
+    upstream: 'partial',
+    restore: '98da71a',
+    summary: '关闭后保持裁剪+隐藏（防闪帧），持久节点（SYS 抽屉）传 persist 恢复',
+  },
+  {
+    id: 'cancel-fade',
+    file: 'src/accepted-motion.js',
+    marker: 'let pendingCancelFinish = null;',
+    upstream: 'partial',
+    restore: '175632c',
+    summary: '取消转场 120ms 淡出，下一次翻转立刻接管，避免图层重叠',
+  },
+
+  // ── model panels ─────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'classic-panel',
+    file: 'src/model-controls.js',
+    marker: 'function IndustrialModelControls(',
+    upstream: 'no',
+    restore: 'e51b9ef',
+    summary: 'classic 拆分面板（模型目录 / 思考强度 + 团队行），CORE 为可选项',
+  },
+  {
+    id: 'classic-cluster',
+    file: 'src/model-controls.js',
+    marker: 'const currentKey = [state.current?.provider, state.current?.model]',
+    upstream: 'no',
+    restore: '9436902',
+    summary: '当前模型置顶 + 按 provider 聚簇 + 右侧徽标 + 左侧色条',
+  },
+  {
+    id: 'core-cluster',
+    file: 'src/model-core.js',
+    marker: 'function coreProviderHue(value)',
+    upstream: 'no',
+    restore: '612372c',
+    summary: 'CORE 面板同样应用聚簇/置顶/徽标/色条（合并时曾漏掉）',
+  },
+  {
+    id: 'panel-dispatch',
+    file: 'src/client.js',
+    marker: "installCoreControls(ctx, useAppearance)",
+    upstream: 'no',
+    restore: 'e51b9ef',
+    summary: '安装期按 localStorage 偏好选择 classic / CORE 实现',
+  },
+  {
+    id: 'model-empty-store',
+    file: 'src/model-controls.js',
+    marker: 'failures: []',
+    upstream: 'no',
+    restore: '8eb196a',
+    summary: '目录未就绪的兜底 store 必须含 failures，否则打开弹层抛错回退原生',
+  },
+
+  // ── settings ─────────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'fork-settings-group',
+    file: 'src/client.js',
+    marker: "'forkGroup'",
+    upstream: 'no',
+    restore: '93a057c',
+    summary: 'Fork 专属设置组（模型列表/色条/配色/斜纹/思考面板/CORE 故障）',
+  },
+  {
+    id: 'prefs-reader',
+    file: 'src/client.js',
+    marker: 'function loadPreferences(config = {}, base = null)',
+    upstream: 'no',
+    restore: 'c177b19',
+    summary: '统一偏好读取；storage 事件不再用局部字面量重建导致字段丢失',
+  },
+  {
+    id: 'prefs-keep',
+    file: 'src/client.js',
+    marker: 'effortPanel: [\'classic\',\'core\',\'core-split\'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel,',
+    upstream: 'no',
+    restore: 'd8ca0a8',
+    summary: '局部更新保留未传字段，避免切换一个设置重置另一个',
+  },
+
+  // ── shell / sidebar ──────────────────────────────────────────────────────────────────────────
+  {
+    id: 'hud-stacked-label',
+    file: 'src/shell.js',
+    marker: 'acid-hud-label',
+    upstream: 'no',
+    restore: 'a31ca8b',
+    summary: 'BGD / OPS 堆叠标签与 RUNNING·N 会话计数',
+  },
+  {
+    id: 'hud-subagent-counts',
+    file: 'src/shell.js',
+    marker: 'industrial-acid/subagents',
+    upstream: 'no',
+    restore: '61b93c5',
+    summary: '运行中子智能体计数，工作区仍在跑时不判 done',
+  },
+  {
+    id: 'subagent-per-workspace',
+    file: 'src/subagents-host.js',
+    marker: 'readable',
+    upstream: 'no',
+    restore: 'd5f0532',
+    summary: '按工作区独立判断完整性，一个失败不截断其它工作区的计数',
+  },
+  {
+    id: 'flyout-scroll',
+    file: 'src/sidebar-next.js',
+    marker: 'acid-ws-fly-more',
+    upstream: 'no',
+    restore: '95a8dfe',
+    summary: '悬停卡 ↓ N MORE、PageUp/PageDown、hover 高亮滚动条',
+  },
+  {
+    id: 'flyout-coalesce',
+    file: 'src/sidebar-next.js',
+    marker: 'coalesce',
+    upstream: 'no',
+    restore: '746247e',
+    summary: '悬停卡行读取合帧，避免每次 token 重建列表',
+  },
+
+  // ── build ────────────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'atomic-bundle',
+    file: 'tools/build.cjs',
+    marker: 'fs.renameSync(tempPath, bundlePath);',
+    upstream: 'no',
+    restore: '00f5583',
+    summary: '构建产物原子写（.tmp + rename），避免宿主读到半个文件回退原生',
+  },
+];
+
+module.exports = { FORK_FEATURES };

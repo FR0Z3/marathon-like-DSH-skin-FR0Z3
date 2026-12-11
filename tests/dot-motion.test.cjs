@@ -46,7 +46,9 @@ test('the workspace switch uses LEDs only under the Marathon chrome', () => {
   assert.match(motion, /if\(kind==='workspace'&&chromeMarathon\(\)\)dressWorkspaceMask\(current,columns,quiet\?\.5:1\)/);
   assert.match(motion, /if\(chromeMarathon\(\)\)return ledWorkspace\(button,index,label,ordinal,name,acceptedDuration\('workspace',getMotion\(\)\)\)/);
   // The flip ends on the real digits: the mask is cleared on finish and on cancel.
-  assert.match(motion, /const current=run\(index,duration,clear\)/);
+  // @fork hold-presets — the run ceiling covers the flip plus its hold, so the card is not torn
+  // down mid-hold; see LED_WORKSPACE_HOLD.
+  assert.match(motion, /const current=run\(index,Math\.round\(\(duration\+hold\)\*2\.2\),clear\)/);
   assert.match(motion, /if\(current\.ended\)\{clear\(\);return;\}/);
   // The mask's mark is scaled by whole steps and locked a gap outside its drawn frame.
   assert.match(motion, /scale=Math\.max\(2,Math\.floor\(/);
