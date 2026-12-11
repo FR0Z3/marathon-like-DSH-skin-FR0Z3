@@ -42,6 +42,22 @@ const FORK_FEATURES = [
     summary: '帧步进上限：长任务最多把翻转延后 80%，避免 560ms 变成数秒',
   },
   {
+    id: 'workspace-ordinal-guard',
+    file: 'src/accepted-motion.js',
+    marker: "if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)return;",
+    upstream: 'no',
+    restore: 'cc7610a',
+    summary: '序数/名字未变时不重启翻转（masthead 因活动、配色、会话列表重渲会打断正在播的动画）',
+  },
+  {
+    id: 'workspace-ticket',
+    file: 'src/accepted-motion.js',
+    marker: 'const ticket=++workspaceTicket;',
+    upstream: 'no',
+    restore: 'c1ac440',
+    summary: '翻转延后两帧启动，避开同一 tick 的主题/表头重渲；新切换用 ticket 作废未启动的那次',
+  },
+  {
     id: 'composer-blur',
     file: 'src/accepted-motion.js',
     marker: 'function blurComposer(node) {',

@@ -44,7 +44,13 @@ test('dot motion listens to real events only and cleans up after itself', () => 
 
 test('the workspace switch uses LEDs only under the Marathon chrome', () => {
   assert.match(motion, /if\(kind==='workspace'&&chromeMarathon\(\)\)dressWorkspaceMask\(current,columns,quiet\?\.5:1\)/);
-  assert.match(motion, /if\(chromeMarathon\(\)\)return ledWorkspace\(button,index,label,ordinal,name,acceptedDuration\('workspace',getMotion\(\)\)\)/);
+  // @fork workspace-ticket — the LED flip starts two frames after the switch, behind the theme and
+  // masthead render on the same tick; a ticket drops a pending start when a newer switch arrives.
+  assert.match(motion, /if\(index\.dataset\.ordinal===String\(ordinal\)&&label\.textContent===name\)return;/);
+  assert.match(motion, /const ticket=\+\+workspaceTicket;/);
+  assert.match(motion, /if\(ticket!==workspaceTicket\)return;/);
+  assert.match(motion, /requestAnimationFrame\(\(\)=>begin\(1\)\)/);
+  assert.match(motion, /ledWorkspace\(button,index,label,ordinal,name,duration\)/);
   // The flip ends on the real digits: the mask is cleared on finish and on cancel.
   // @fork hold-presets — the run ceiling covers the flip plus its hold, so the card is not torn
   // down mid-hold; see LED_WORKSPACE_HOLD.
