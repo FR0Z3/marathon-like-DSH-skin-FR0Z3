@@ -88,3 +88,10 @@ test('the model slot provides a stable cold-start snapshot and switches to the l
   assert.throws(() => Component(props('session')), error => error === reachedStore);
   assert.equal(observed, live);
 });
+
+test('the CORE controller removes its scroll listener on dispose', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8');
+  assert.match(src, /addEventListener\('scroll', onScroll, true\)/);
+  assert.match(src, /removeEventListener\('scroll', onScroll, true\)/);
+  assert.doesNotMatch(src, /removeEventListener\('scroll', redraw, true\)/);
+});
