@@ -87,3 +87,35 @@ test('a scan that failed is not cached, so the next poll can recover', async () 
   result = await call({ workspaces: ['ws-a'] });
   assert.equal(result.body.result.value['ws-a'], 1);
 });
+
+test('a workspace that cannot be read does not stop the scan of the others', async () => {
+  // Regression: one global `complete` flag used to break out of every remaining session loop, so
+  // a single unreadable catalog undercounted all the other workspaces in the same request.
+  const registry = { list: () => [
+    { id: 'ws-a', sessionIds: ['bad', 'a2'] },
+    { id: 'ws-b', sessionIds: ['b1', 'b2'] },
+    { id: 'ws-c', sessionIds: ['c1'] },
+  ] };
+  const subagents = { listDescendants: async id => {
+    if (id === 'bad') throw new Error('catalog unavailable');
+    if (id === 'b1') return [child('x1', 'running'), child('x2', 'running')];
+    if (id === 'b2') return [child('x3', 'running')];
+    if (id === 'c1') return [child('x4', 'running')];
+    return [child('x5', 'running')];
+  } };
+  const call = await mount(registry, subagents);
+  const result = await call({ workspaces: ['ws-a', 'ws-b', 'ws-c'] });
+  assert.equal(result.status, 200);
+  // ws-a lost one session to the failure; ws-b and ws-c must still be counted in full.
+  assert.deepEqual(result.body.result.value, { 'ws-a': 1, 'ws-b': 3, 'ws-c': 1 });
+});
+
+test('a workspace over the session cap does not truncate the scan of the others', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => 'm' + i);
+  const registry = { list: () => [{ id: 'ws-big', sessionIds: many }, { id: 'ws-small', sessionIds: ['s1', 's2'] }] };
+  const subagents = { listDescendants: async () => [child('c', 'running')] };
+  const call = await mount(registry, subagents);
+  const result = await call({ workspaces: ['ws-big', 'ws-small'] });
+  assert.equal(result.body.result.value['ws-big'], 12);
+  assert.equal(result.body.result.value['ws-small'], 2);
+});

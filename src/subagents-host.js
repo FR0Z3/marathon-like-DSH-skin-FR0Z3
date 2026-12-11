@@ -33,21 +33,28 @@ export function installSubagentCountsHost(ctx) {
       const sessions = Array.isArray(workspace?.sessionIds) ? [...workspace.sessionIds] : [];
       const truncated = sessions.length > SESSION_CAP;
       if (truncated) complete = false;
+      // Completeness is per workspace: a truncated or unreadable workspace must not stop the scan
+      // of the others. The old loop shared one global flag, so a single failure (or a workspace
+      // with more sessions than the cap) cut the remaining sessions short and undercounted every
+      // workspace after it — the OPS row showed fewer live subagents than were running.
+      const readable = !!subagents && typeof subagents.listDescendants === 'function';
       let running = 0;
       const errors = [];
       for (const sessionId of sessions.slice(0, SESSION_CAP)) {
-        if (!complete) break;
+        if (!readable) break;
         try {
           const rows = await subagents.listDescendants(sessionId, signal);
           for (const row of rows) if (row.kind === 'child' && row.activity === 'running') running++;
         } catch (error) {
-          // A catalog that cannot be read is a missing count, not a failed request; keep the reason
-          // for `debug` so a persistent zero can be explained, and skip the cache below.
+          // A catalog that cannot be read is a missing count, not a failed request: keep counting
+          // the remaining sessions of this workspace, remember the reason for `debug`, and skip the
+          // cache below so the next poll retries.
           complete = false;
           errors.push({ sessionId: String(sessionId), error: String(error?.message ?? error) });
         }
         signal?.throwIfAborted?.();
       }
+      if (!readable) complete = false;
       out[String(id)] = running;
       if (detail) detail.workspaces.push({ id: String(id), sessions: sessions.length, read: Math.min(sessions.length, SESSION_CAP), truncated, errors });
     }));
