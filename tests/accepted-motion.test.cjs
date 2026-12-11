@@ -133,3 +133,42 @@ test('reopening a surface that just completed a close clears its hidden state', 
   assert.equal(node.style.visibility, '');
   assert.equal(node.style.clipPath, '');
 });
+
+test('leaving the composer plays the retract instead of dropping the focused class at once', () => {
+  const r = runtime();
+  const card = new r.Element();
+  card.closest = () => card;
+  card.contains = () => false;
+  card.classList.contains = key => card.classes.has(key);
+  card.querySelectorAll = selector => selector.includes('acid-hover-corner') ? [new r.Element(), new r.Element(), new r.Element(), new r.Element()]
+    : selector.includes('acid-composer-line') ? [new r.Element(), new r.Element()] : [];
+  card.querySelector = selector => (selector.includes('lamp') ? new r.Element() : null);
+  const input = new r.Element();
+  input.closest = () => card;
+  input.matches = () => true;
+  r.events.focusin({ target: input });
+  assert.equal(card.classes.has('acid-composer-focused'), true);
+  r.events.focusout({ target: input, relatedTarget: null });
+  // The class stays while the corners retract; it leaves when the run finishes.
+  assert.equal(card.classes.has('acid-composer-focused'), true);
+  r.advance(2000);
+  assert.equal(card.classes.has('acid-composer-focused'), false);
+});
+
+test('with motion off the composer still drops the focused class immediately', () => {
+  const r = runtime();
+  r.setMotion('off');
+  const card = new r.Element();
+  card.closest = () => card;
+  card.contains = () => false;
+  card.classList.contains = key => card.classes.has(key);
+  card.querySelectorAll = () => [];
+  card.querySelector = () => null;
+  const input = new r.Element();
+  input.closest = () => card;
+  input.matches = () => true;
+  r.events.focusin({ target: input });
+  card.classes.add('acid-composer-focused');
+  r.events.focusout({ target: input, relatedTarget: null });
+  assert.equal(card.classes.has('acid-composer-focused'), false);
+});
