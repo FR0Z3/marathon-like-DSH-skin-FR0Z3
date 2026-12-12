@@ -100,7 +100,7 @@ html[data-acid-chrome=marathon] .acid-ws-fly-row[aria-current=true]{background:v
 html[data-acid-chrome=marathon] .acid-ws-fly-row:hover{background:var(--mf-paper)!important;color:var(--mf-ink)!important;box-shadow:none}
 html[data-acid-chrome=marathon] .acid-ws-fly-row:hover .acid-ws-fly-time{color:#55585A!important}
 html[data-acid-chrome=marathon] .acid-ws-fly-time{font:500 9px/1 var(--acid-mono)!important;letter-spacing:.06em;color:var(--mf-muted)!important}
-/* @fork working-dot — do not pin opacity above the running animation. */
+/* @fork working-dot + running-light-motion — do not pin opacity above the running animation. */
 /* Status as squares, the game's rarity marks. */
 html[data-acid-chrome=marathon] .acid-ws-fly-dot{width:8px!important;height:8px!important;border-radius:0!important;border:1px solid var(--mf-line-2)!important;opacity:1;background:transparent}
 html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=attention]{background:var(--acid-attention,var(--acid-ws-id))!important;border-color:var(--acid-attention,var(--acid-ws-id))!important}

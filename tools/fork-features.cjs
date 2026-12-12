@@ -346,6 +346,22 @@ const FORK_FEATURES = [
     summary: '快速切回时丢弃过期的两帧翻转请求',
   },
   {
+    id: 'running-light-controls',
+    file: 'src/client.js',
+    marker: "value:state.workingPace,disabled:state.workingPulse==='steady'",
+    upstream: 'no',
+    restore: 'a2f3549',
+    summary: '会话运行灯样式和节奏独立设置；常亮时保留节奏但禁用选择器',
+  },
+  {
+    id: 'running-light-motion',
+    file: 'src/chrome.css',
+    marker: '[data-acid-working-pulse=breathe] .acid-ws-fly-dot[data-status=working]',
+    upstream: 'no',
+    restore: 'a2f3549',
+    summary: '平滑呼吸只作用于运行会话，不改变待确认慢闪',
+  },
+  {
     id: 'working-dot',
     file: 'src/chrome.css',
     marker: 'html[data-acid-chrome=marathon][data-industrial-motion=off] .acid-ws-fly-dot',
