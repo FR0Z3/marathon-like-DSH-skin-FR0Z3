@@ -340,7 +340,7 @@ function Masthead(props){
     else{cancelWorkspaceHeader();context.current.querySelector('#workspace-index').textContent='—';delete context.current.querySelector('#workspace-index').dataset.ordinal;context.current.querySelector('#workspace-name').textContent=props.t('none');context.current.setAttribute('aria-label',props.t('workspace'));}
     if(last&&workspace&&last.workspaceId!==workspace.workspaceId){
       const number=formatWorkspaceIndex(workspace.index);
-      props.motion()?.revealStage('workspace',workspace.index>(last.index??0)?1:-1,{number,label:`WS ${number} · ${workspace.title}`,mark:context.current?.querySelector('.acid-context-mark .acid-ws-mark-host')?.innerHTML});
+      props.motion()?.revealStage('workspace',workspace.index>(last.index??0)?'left-right':'right-left',{number,label:`WS ${number} · ${workspace.title}`,mark:context.current?.querySelector('.acid-context-mark .acid-ws-mark-host')?.innerHTML});
     }
     else if(last&&last.panel!==panel)props.motion()?.revealStage('page','down-up',{label:`→ ${panelLabel(panel)}`});
     previous.current={...workspace,panel};syncWorkspaceOrdinals(items,workspaceNumbers(items),appearance.workspaceColors);

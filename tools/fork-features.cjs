@@ -28,7 +28,7 @@ const FORK_FEATURES = [
   {
     id: 'hold-presets-mask',
     file: 'src/accepted-motion.js',
-    marker: "hold=kind==='workspace'?Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*scale)",
+    marker: "hold=kind==='workspace'?workspaceHold(acceptedDuration('workspace',motion))",
     upstream: 'no',
     restore: '8cdb5ab',
     summary: '工作区遮罩的 hold 与卡片 hold 同步缩放',

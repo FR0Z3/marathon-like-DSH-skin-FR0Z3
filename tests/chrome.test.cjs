@@ -75,3 +75,9 @@ test('flyout band ink is computed on the band, not inherited from the root colou
   assert.match(rule(`${ATTR} .acid-ws-fly-head`), /color:oklch\(from var\(--acid-ws-id/);
   assert.doesNotMatch(chrome, /--mf-band-ink/);
 });
+
+test('working dots yield opacity to the animation and stop when motion is off',()=>{
+  assert.doesNotMatch(rule(`${ATTR} .acid-ws-fly-dot`),/opacity:1!important/);
+  assert.match(rule(`${ATTR} .acid-ws-fly-dot[data-status=working]`),/animation:mf-blink/);
+  assert.match(rule(`${ATTR}[data-industrial-motion=off] .acid-ws-fly-dot`),/animation:none!important/);
+});

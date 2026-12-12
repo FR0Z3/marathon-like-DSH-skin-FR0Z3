@@ -11,6 +11,7 @@ const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:80
 // @fork hold-presets — how long the workspace card stays up after its flip, scaled by the
 // 转场停留 setting (data-acid-transition-hold). Upstream has no hold and no preset scaling.
 const LED_WORKSPACE_HOLD = 1600;
+function workspaceHold(duration){return Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*duration/ACCEPTED_MOTION.workspace);}
 const LED_HOLD_SCALE = Object.freeze({ fast: 0.56, standard: 1, slow: 1.6875 });
 function workspaceHoldScale() { const value = globalThis.document?.documentElement?.dataset?.acidTransitionHold; return LED_HOLD_SCALE[value] ?? 1; }
 // @endfork
@@ -203,7 +204,7 @@ function createAcceptedMotionController(getMotion) {
     if(!node||motion==='off'||disposed){done();return;}
     const quiet=motion==='quiet',cols=quiet?1:(MASK_COLUMNS[kind]??1),pace=MASK_TIMING[cols],scale=quiet?.6:1;
     // @fork mask-hold-preset — a workspace mask holds as long as the card, so the two stay in step.
-    const enter=Math.round(pace.enter*scale),hold=kind==='workspace'?Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*scale):Math.round(pace.hold*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
+    const enter=Math.round(pace.enter*scale),hold=kind==='workspace'?workspaceHold(acceptedDuration('workspace',motion)):Math.round(pace.hold*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
     // @endfork
     const coveredAt=enter+(cols-1)*stagger,revealAt=coveredAt+hold,duration=revealAt+exit+(cols-1)*stagger;
     const startedAt=performance.now();
@@ -547,8 +548,8 @@ function createAcceptedMotionController(getMotion) {
     let frame=0,tick=0;
     const detail=button.querySelector('.workspace-detail');
     // @fork hold-presets — the hold scales with the running profile, so quiet (0.3x) keeps the
-    // same proportion instead of holding for 1.6 s after a 168 ms flip.
-    const hold=Math.round(LED_WORKSPACE_HOLD*workspaceHoldScale()*duration/ACCEPTED_MOTION.workspace),holdRatio=duration?hold/duration:0;
+    // same proportion instead of holding for 1.6 s after a 240 ms flip.
+    const hold=workspaceHold(duration),holdRatio=duration?hold/duration:0;
     // @endfork
     const clear=()=>{cancelAnimationFrame(frame);setLedMask(counter,null);if(detail)detail.style.opacity='';};
     // @fork hold-presets — frame pacing can stretch the flip, so the run ceiling has to cover the
@@ -786,7 +787,7 @@ function createAcceptedMotionController(getMotion) {
     // @fork lazy-button-layers — the CSS focus-visible hover corners need the layer to exist, and a
     // keyboard-only focus never fires pointerover. Build it here without starting an animation.
     const button=event.target.closest('button');
-    if(button&&!excluded(button)&&getMotion()!=='off'&&!disposed)decorateButton(button);
+    if(button&&!excluded(button)&&getMotion()!=='off'&&!disposed&&decorateButton(button)&&keyButton(button))button.dataset.acidKey='';
     // @endfork
   },{signal:controller.signal});
   document.addEventListener('focusout',event=>{const card=event.target.closest(composerSelector());if(card&&!card.contains(event.relatedTarget))blurComposer(card);},{signal:controller.signal});
@@ -795,7 +796,7 @@ function createAcceptedMotionController(getMotion) {
     closeSurface(node,done,kind='menu',persist=false){if(node?.dataset.acidClosing)return;return mask(node,{mode:'close',kind,done,persist});},
     reopenSurface(node){surfaces.get(node)?.finish(false);return mask(node,{kind:panelKind(node)});},
     dispose(){disposed=true;controller.abort();observer.disconnect();geometryObserver.disconnect();cancel();
-      for(const button of buttons){button.querySelector(':scope > .acid-fx')?.remove();button.classList.remove('acid-layered','acid-layer-positioned');delete button.dataset.acidFeedback;}
+      for(const button of buttons){button.querySelector(':scope > .acid-fx')?.remove();button.classList.remove('acid-layered','acid-layer-positioned');delete button.dataset.acidFeedback;delete button.dataset.acidKey;}
       for(const composer of composers){composer.querySelector(':scope > .acid-composer-fx')?.remove();composer.classList.remove('acid-accepted-composer','acid-composer-focused');}
       for(const[frame,properties]of railFrames)for(const previous of properties){if(previous.value)frame.style.setProperty(previous.name,previous.value,previous.priority);else frame.style.removeProperty(previous.name);}
       railFrames.clear();shellSurfaces.clear();dockBodies.clear();

@@ -30,6 +30,9 @@ test('native menu buttons skip decoration; regular buttons are decorated, and on
     return node;
   };
   const menuItem=button('[role="menuitem"]'),menuButton=button('[data-menu-material]'),regular=button(),key=button('.acid-ws-command');
+  r.events.focusin({target:key});r.events.focusin({target:regular});
+  assert.equal(key.dataset.acidKey,'','the first Tab enables focus-visible corners');
+  assert.equal(regular.dataset.acidKey,undefined);assert.equal(r.animations.length,0);
   for(const target of [menuItem,menuButton,regular,key])r.events.pointerover({target,relatedTarget:null});
   for(const target of [menuItem,menuButton]){
     assert.equal(target.layer,undefined);
@@ -102,6 +105,9 @@ test('event size sets the slab: workspace four columns printed with the number, 
   r.setMotion('quiet');r.controller.mask(node,{kind:'workspace',mode:'swap'});
   const quiet=[...r.nodes].filter(entry=>entry.className==='acid-approved-mask').at(-1);
   assert.equal(quiet.dataset.cols,'1');
+  r.advance(36+479);assert.equal(node.dataset.acidMaskPhase,'covered');
+  r.advance(1);assert.equal(node.dataset.acidMaskPhase,'reveal');
+  r.advance(54);assert.equal(node.dataset.acidMaskPhase,'complete');
   r.controller.dispose();
 });
 

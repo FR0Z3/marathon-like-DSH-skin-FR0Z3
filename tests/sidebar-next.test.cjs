@@ -54,9 +54,9 @@ test('crossing another strip on the way to the flyout cancels the pending switch
   const document={querySelector:()=>null,activeElement:null};
   const window={addEventListener(){},__ModuleLoader__:{load:module=>api=module.factory(name=>name==='react'?React:{createPortal:element=>element})}};
   vm.runInNewContext(code,{document,window,setTimeout,clearTimeout});
-  const flyout=()=>{
+  const flyout=(workspace={workspaceId:'a'},numbers)=>{
     stateIndex=refIndex=0;
-    return api.SidebarNext({items:[{workspaceId:'a'},{workspaceId:'b'}]}).children[1];
+    return api.SidebarNext({numbers,items:[workspace,{workspaceId:'b'}]}).children[1];
   };
   const [first,second]=groups;
   const tick=ms=>t.mock.timers.tick(ms);
@@ -64,6 +64,8 @@ test('crossing another strip on the way to the flyout cancels the pending switch
   events.pointerover({target:first});tick(90);
   assert.equal(flyout().props.state.id,'a');
   assert.equal(flyout().props.state.anchor.left,60);
+  const renamed=flyout({workspaceId:'a',title:'Renamed',path:'new-path'},{a:2,b:1}).props.state;
+  assert.deepEqual([renamed.name,renamed.path,renamed.number],['Renamed','new-path','002']);
   events.pointerout({target:first,relatedTarget:second});
   events.pointerover({target:second});tick(180);
   assert.equal(flyout().props.state.id,'a');
@@ -77,7 +79,8 @@ test('crossing another strip on the way to the flyout cancels the pending switch
 });
 
 test('the flyout mirrors the native overflow button and shows the highest-priority session status',()=>{
-  let api,refresh,expanded=false,stateIndex=0;
+  let api,refresh,expanded=false,stateIndex=0,blink,cleanup,motion='off';
+  const card={dataset:{},querySelector:()=>true};
   const states=[];
   const rows=Array.from({length:7},(_,i)=>({
     dataset:{rowKey:`session:${i}`},
@@ -96,20 +99,24 @@ test('the flyout mirrors the native overflow button and shows the highest-priori
       if(!(index in states))states[index]=typeof initial==='function'?initial():initial;
       return [states[index],value=>{states[index]=value;}];
     },
-    useEffect:callback=>{if(!refresh)callback();},useLayoutEffect(){}
+    useEffect:callback=>{if(!refresh)callback();else if(!cleanup)cleanup=callback;},useLayoutEffect(){}
   };
   const code=fs.readFileSync(path.join(__dirname,'../lib/client.js'),'utf8').replace("return { inject: ['slots'","return { WorkspaceFlyout, inject: ['slots'");
-  const document={body:{},querySelectorAll:()=>[]};
+  const document={body:{},documentElement:{getAttribute:()=>motion},querySelectorAll:()=>[]};
   const window={innerHeight:720,__ModuleLoader__:{load:module=>api=module.factory(name=>name==='react'?react:{createPortal:element=>element})}};
-  vm.runInNewContext(code,{window,document,MutationObserver:class{constructor(fn){refresh=fn;}observe(){}}});
+  vm.runInNewContext(code,{window,document,setInterval:fn=>{blink=fn;return 1;},clearInterval:()=>{blink=null;},MutationObserver:class{constructor(fn){refresh=fn;}observe(){}}});
   const render=()=>{
     stateIndex=0;
-    return api.WorkspaceFlyout({state:{group,id:'w',anchor:{left:60,top:20,bottom:80}},t:key=>key,statuses:new Map([
+    return api.WorkspaceFlyout({motion:()=>null,onClose(){},state:{group,id:'w',anchor:{left:60,top:20,bottom:80}},t:key=>key,statuses:new Map([
       ['0',{pendingInteraction:{kind:'approval'},running:true,completionUnread:true}],
       ['1',{running:true,completionUnread:true}],['2',{completionUnread:true}]
     ])});
   };
   const panel=render(),meta=panel.children.find(child=>child?.props.className==='acid-ws-fly-meta');
+  panel.props.ref.current=card;
+  const stop=cleanup();blink();assert.equal(card.dataset.acidAttn,'0');
+  motion='full';blink();assert.equal(card.dataset.acidAttn,'1');
+  motion='off';blink();assert.equal(card.dataset.acidAttn,'0');stop();assert.equal(blink,null);
   assert.equal(meta.children[0].children[0],'CONVERSATIONS 05 +2');
   const body=panel.children.find(child=>child?.props.className==='acid-ws-fly-body'),list=body.children[0];
   assert.deepEqual(Array.from(list.children.slice(0,3),row=>row.children[0].props['data-status']),['attention','working','done']);
@@ -120,6 +127,16 @@ test('the flyout mirrors the native overflow button and shows the highest-priori
   assert.equal(after.children.find(child=>child?.props.className==='acid-ws-fly-body').children[0].children.length,7);
   assert.equal(after.children.find(child=>child?.props.className==='acid-ws-fly-meta').children[0].children[0],'CONVERSATIONS 07');
   assert.equal(after.children.find(child=>child?.props.className==='acid-ws-fly-overflow').props['aria-expanded'],true);
+  let clicks=0;
+  rows[0].isConnected=false;
+  rows[0]={...rows[0],isConnected:true,draggable:true,click(){clicks++;}};
+  list.children[0].props.onClick();assert.equal(clicks,1,'click before the next frame reaches the new node');
+  refresh();
+  const first=()=>render().children.find(child=>child?.props.className==='acid-ws-fly-body').children[0].children[0];
+  assert.equal(first().props.draggable,true);
+  first().props.onClick();assert.equal(clicks,2);
+  rows[0].draggable=false;refresh();assert.equal(first().props.draggable,false);
+  rows[0]={...rows[0],click(){clicks+=10;}};refresh();first().props.onClick();assert.equal(clicks,12);
 });
 
 function loadNumbering(){

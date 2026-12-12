@@ -276,7 +276,7 @@ function nativeCommands(){
 }
 function sessionRows(group){
   return [...group.querySelectorAll('[data-row-key^="session:"][role="treeitem"]')].map(row=>({
-    key:row.dataset.rowKey,row,title:row.querySelector(moduleSelector('.wnFoaW_title'))?.textContent||'—',time:row.querySelector(moduleSelector('.wnFoaW_time'))?.textContent||'',selected:row.getAttribute('aria-selected')==='true'
+    key:row.dataset.rowKey,row,draggable:row.draggable,title:row.querySelector(moduleSelector('.wnFoaW_title'))?.textContent||'—',time:row.querySelector(moduleSelector('.wnFoaW_time'))?.textContent||'',selected:row.getAttribute('aria-selected')==='true'
   }));
 }
 
@@ -475,7 +475,7 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
         let same=true;
         for(let i=0;i<next.length;i++){
           const before=previous[i],after=next[i];
-          if(before.key!==after.key||before.title!==after.title||before.time!==after.time||before.selected!==after.selected){same=false;break;}
+          if(before.row!==after.row||before.draggable!==after.draggable||before.key!==after.key||before.title!==after.title||before.time!==after.time||before.selected!==after.selected){same=false;break;}
         }
         if(same)return;
       }
@@ -489,10 +489,10 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
     };
     kick();
     const observer=new MutationObserver(kick);
-    observer.observe(state.group,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-expanded','draggable']});
+    observer.observe(state.group,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-expanded','draggable','data-row-key']});
     return()=>{observer.disconnect();if(frame)cancel(frame);};
   },[state.group]);
-  // Reuse the skin's own four-colour wipe, sideways like the sidebar itself.
+  // One horizontal hover shutter. No snapshot or four-column workspace mask.
   React.useLayoutEffect(()=>{
     const node=ref.current;if(!node)return;
     // The fade mode never builds a mask: CSS reveals the card on the compositor.
@@ -520,12 +520,11 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   React.useEffect(()=>{
     const node=ref.current;
     if(!node)return;
-    if(globalThis.document?.documentElement?.getAttribute?.('data-industrial-motion')==='off')return;
-    if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+    const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     let on=false;
     const timer=setInterval(()=>{
       // The setting can change while the card is open, so it is read on every tick.
-      if(globalThis.document?.documentElement?.getAttribute?.('data-industrial-motion')==='off'){on=false;node.dataset.acidAttn='0';return;}
+      if(reduced?.matches||globalThis.document?.documentElement?.getAttribute?.('data-industrial-motion')==='off'){on=false;node.dataset.acidAttn='0';return;}
       // Nothing waits for the user, so there is nothing to blink; keep the attribute off.
       if(!node.querySelector?.('.acid-ws-fly-dot[data-status=attention]')){on=false;node.dataset.acidAttn='0';return;}
       on=!on;node.dataset.acidAttn=on?'1':'0';
@@ -545,7 +544,14 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   const overflowLabel=overflow?.textContent.trim();
   const expanded=overflow?.getAttribute('aria-expanded')==='true';
   const hidden=!expanded&&overflowLabel?.match(/\d+/)?.[0];
-  const open=(entry)=>{motion()?.captureStage();entry.row.click();onClose();};
+  // The host can replace the row just before the coalesced read runs.
+  const nativeRow=entry=>entry.row.isConnected===false||entry.row.dataset.rowKey!==entry.key||state.group.contains?.(entry.row)===false
+      ?sessionRows(state.group).find(next=>next.key===entry.key)?.row:entry.row;
+  const open=entry=>{
+    const row=nativeRow(entry);
+    if(!row||row.isConnected===false)return;
+    motion()?.captureStage();row.click();onClose();
+  };
   const stopDrag=()=>{dragged.current=null;setMarker(null);};
   const dropSide=(event,entry)=>{
     const source=dragged.current,target=entry.row;
@@ -572,11 +578,12 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
       const status=WORKSPACE_ACTIVITY[sessionActivityRank(statuses.get(entry.key.slice('session:'.length)))];
       const label=status?t(`ws.${status}`):undefined;
       return h('button',{key:entry.key,type:'button',role:'listitem',className:'acid-ws-fly-row','aria-current':entry.selected?'true':undefined,'aria-description':label,
-        draggable:entry.row.draggable,'data-drop-side':marker?.row===entry.row?marker.side:undefined,
-        onClick:()=>open(entry),onContextMenu:event=>{event.preventDefault();entry.row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:event.clientX,clientY:event.clientY,button:2}));},
+        draggable:entry.draggable,'data-drop-side':marker?.row===entry.row?marker.side:undefined,
+        onClick:()=>open(entry),onContextMenu:event=>{event.preventDefault();nativeRow(entry)?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:event.clientX,clientY:event.clientY,button:2}));},
         onDragStart:event=>{
-          if(!entry.row.draggable){event.preventDefault();return;}
-          dragged.current=entry.row;
+          const row=nativeRow(entry);
+          if(!row?.draggable){event.preventDefault();return;}
+          dragged.current=row;
           event.dataTransfer.effectAllowed='move';
           event.dataTransfer.setData('application/x-acid-session',entry.key);
         },
@@ -621,7 +628,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   const byId=React.useMemo(()=>new Map(items.map((item,i)=>[String(item.workspaceId),{item,index:i}])),[items]);
   const statuses=React.useSyncExternalStore(statusSource.subscribe,statusSource.getSnapshot,statusSource.getSnapshot);
   const activity=React.useMemo(()=>workspaceActivity(items,statuses),[items,statuses]);
-  const live=React.useRef({});live.current={identity,byId,onPick,workspaceId,numbers};
+  const live=React.useRef({});live.current={onPick};
   // Locate the native workspace tree in the main frame.
   React.useLayoutEffect(()=>{
     let frame=0,signature='';
@@ -629,6 +636,8 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       frame=0;const next=nextSidebarList();setList(previous=>previous===next?previous:next);
       const main=[...document.querySelectorAll(moduleSelector('.mP3x-q_frame'))].find(node=>!node.closest('[data-acid-motion-owned]'));
       setCollapsed(!!main?.hasAttribute('data-sidebar-collapsed'));
+      const current=flyRef.current;
+      if(current&&(!next?.contains(current.group)||current.group.querySelector('[data-row-key^="workspace:"]')?.dataset.rowKey!=='workspace:'+current.id))timers.current.api?.close();
       const groups=next?next.querySelectorAll(moduleSelector(':scope > .GAkraW_groupSection')).length:0;
       const value=groups+'|'+(next?.childElementCount??0)+'|'+nativeCommands().map(button=>button.className+(button.textContent||'')).join('/');
       if(value!==signature){signature=value;setTick(x=>x+1);}
@@ -695,6 +704,18 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       delete group.dataset.acidWsStrip;delete group.dataset.acidWsCount;delete group.dataset.acidWsActive;delete group.dataset.acidWsStatus;const row=group.querySelector('[data-row-key^="workspace:"]');if(row){if(row.dataset.acidTab!==undefined){row.removeAttribute('tabindex');delete row.dataset.acidTab;}row.removeAttribute('aria-label');delete row.dataset.acidCount;const title=row.querySelector(moduleSelector('.wnFoaW_title'));if(title)delete title.dataset.acidFallback;}
     }
   },[list]);
+  // Derive the header from current workspace data, not the pointer-enter snapshot.
+  // Remeasure after strip placement, not during unrelated streaming renders.
+  const entry=fly&&byId.get(fly.id);
+  const ordinal=entry&&(numbers?.[fly.id]??entry.index+1);
+  React.useLayoutEffect(()=>{
+    if(!fly)return;
+    const row=fly.group.querySelector('[data-row-key^="workspace:"]');
+    if(!entry||!list?.contains(fly.group)||row?.dataset.rowKey!=='workspace:'+fly.id){timers.current.api?.close();return;}
+    const {top,bottom,right}=fly.group.getBoundingClientRect();
+    if(top!==fly.anchor.top||bottom!==fly.anchor.bottom||right!==fly.anchor.left)
+      setFly({...fly,anchor:{top,bottom,left:right}});
+  },[fly?.group,ordinal,entry?.item.title,entry?.item.name,entry?.item.path,list,tick]);
   // Interaction: strips open their workspace; hover/focus opens the flyout.
   React.useEffect(()=>{
     if(!list||!active)return;
@@ -705,15 +726,13 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
     const open=group=>{
       cancelOpen();clear('close');
       const row=group.querySelector('[data-row-key^="workspace:"]');if(!row||row.classList.contains(moduleClass('wnFoaW_menuOpen')))return;
-      const id=row.dataset.rowKey.slice(10),{identity,byId}=live.current;
+      const id=row.dataset.rowKey.slice(10);
       if(flyRef.current?.group===group)return;
       if(flyRef.current){restore(flyRef.current.group);flyRef.current.group.removeAttribute('data-acid-ws-open');}
       if(row.getAttribute('aria-expanded')==='false'){expanded.current.add(group);row.click();}
       const rect=group.getBoundingClientRect();
-      const entry=byId.get(id);const index=live.current.numbers?.[id]??(entry?entry.index+1:groups.indexOf(group)+1);
       group.setAttribute('data-acid-ws-open','');
-      setFly({group,id,color:identity[id]||IDENTITY_COLORS[0],number:row.getAttribute('data-acid-ordinal')||formatWorkspaceIndex(index),
-        name:row.querySelector(moduleSelector('.wnFoaW_title'))?.textContent||entry?.item.title||entry?.item.name||'—',path:entry?.item.path||'',anchor:{top:rect.top,bottom:rect.bottom,left:rect.right}});
+      setFly({group,id,anchor:{top:rect.top,bottom:rect.bottom,left:rect.right}});
     };
     // Give the pointer time to cross neighbouring strips on its way to the flyout.
     const schedule=(group,delay=flyRef.current?350:90)=>{
@@ -748,9 +767,11 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   if(collapsed)return h(ThinRail,{items,numbers,identity,marks,workspaceId,activity,onPick,onPreview,toggleSidebar,t});
   if(!list||!active)return null;
   const api=timers.current.api||{enter(){},leave(){},close(){}};
+  const header=entry&&{...fly,number:formatWorkspaceIndex(ordinal),path:entry.item.path||'',
+    name:entry.item.title||entry.item.name||fly.group.querySelector('[data-row-key^="workspace:"]')?.querySelector(moduleSelector('.wnFoaW_title'))?.textContent||fallbackName(entry.item)};
   // One mark per strip, portalled after the native row (CSS keeps every other child hidden).
   const stripMarks=groups.map(group=>{const id=group.querySelector('[data-row-key^="workspace:"]')?.dataset.rowKey.slice(10);return id&&marks[id]?createPortal(h(WorkspaceMark,{mark:marks[id],state:activity[id]}),group,'mark:'+id):null;});
   return h(React.Fragment,null,createPortal(h(CommandStack,{tick,t,toggleSidebar}),list),
-    fly&&byId.has(fly.id)?h(WorkspaceFlyout,{key:fly.id,state:fly,color:identity[fly.id],custom:!!colors[fly.id],onColor:color=>onColor(fly.id,color),t,motion,statuses,onEnter:()=>api.enter(),onLeave:()=>api.leave(),onClose:refocus=>{api.close();if(refocus)fly.group.querySelector('[data-row-key^="workspace:"]')?.focus();}}):null,
+    header?h(WorkspaceFlyout,{key:fly.id,state:header,color:identity[fly.id],custom:!!colors[fly.id],onColor:color=>onColor(fly.id,color),t,motion,statuses,onEnter:()=>api.enter(),onLeave:()=>api.leave(),onClose:refocus=>{api.close();if(refocus)fly.group.querySelector('[data-row-key^="workspace:"]')?.focus();}}):null,
     ...stripMarks);
 }
