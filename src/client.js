@@ -154,12 +154,18 @@ window.__ModuleLoader__.load({
     Object.assign(dictionaries.en, { 'cs.marks': 'Workspace icon', 'cs.markAuto': 'Generated from the workspace id' });
 
     Object.assign(dictionaries.zh, {
-      workingPulse:'会话运行灯', 'workingPulse.description':'只调整工作区卡片里的运行灯，不影响等待确认的慢闪。',
+      workingPulse:'会话运行灯', 'workingPulse.description':'只调整新版色条悬停卡片里会话名前的小方块，不影响工作区图标和等待确认灯。',
+      'workingPace.description':'慢、标准、快分别为 2、1.1、0.8 秒一轮。',
+      'workingPace.steady':'常亮时停用节奏，切回闪烁或呼吸后恢复上次选择。',
+      'workingPace.off':'动效已停止或系统已启用减少动态效果，运行灯保持常亮。',
       'workingPulse.steps':'分段闪烁', 'workingPulse.breathe':'平滑呼吸', 'workingPulse.steady':'常亮',
       workingPace:'运行灯节奏', 'workingPace.slow':'慢', 'workingPace.standard':'标准', 'workingPace.fast':'快'
     });
     Object.assign(dictionaries.en, {
-      workingPulse:'Running light', 'workingPulse.description':'Only affects running sessions in workspace cards. The needs-input blink stays independent.',
+      workingPulse:'Running light', 'workingPulse.description':'Only the square before a session name in a color strip’s hover card. Workspace marks and needs-input lights are unchanged.',
+      'workingPace.description':'Slow, standard and fast take 2, 1.1 and 0.8 seconds per cycle.',
+      'workingPace.steady':'Steady keeps your speed for the next time you choose Stepped or Breathe.',
+      'workingPace.off':'Motion is off or reduced by the system. The running light stays steady.',
       'workingPulse.steps':'Stepped', 'workingPulse.breathe':'Breathe', 'workingPulse.steady':'Steady',
       workingPace:'Running light speed', 'workingPace.slow':'Slow', 'workingPace.standard':'Standard', 'workingPace.fast':'Fast'
     });
@@ -554,11 +560,14 @@ window.__ModuleLoader__.load({
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-question`},t('question')),h('p',null,t('question.description'))),h('select',{id:`${prefix}-question`,value:state.question||'on',onChange:event=>updateAppearance({question:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`question.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-mark-motion`},t('markMotion')),h('p',null,t('markMotion.description'))),h('select',{id:`${prefix}-mark-motion`,value:state.markMotion||'shell',onChange:event=>updateAppearance({markMotion:event.target.value})},...['shell','stall','svg'].map(value=>h('option',{key:value,value},t(`markMotion.${value}`))))),
           h('div', { className: 'acid-setting-row' },
-            h('div',null,h('label',{htmlFor:`${prefix}-working-pulse`},t('workingPulse')),h('p',null,t('workingPulse.description'))),
+            h('div',null,h('label',{htmlFor:`${prefix}-working-pulse`},t('workingPulse'),
+              h('span',{key:`${state.workingPulse}-${state.workingPace}`,className:'acid-ws-fly-dot acid-working-preview','data-status':'working','aria-hidden':true})),
+              h('p',null,t('workingPulse.description'))),
             h('select',{id:`${prefix}-working-pulse`,value:state.workingPulse,onChange:event=>updateAppearance({workingPulse:event.target.value})},
               ...WORKING_PULSES.map(value=>h('option',{key:value,value},t(`workingPulse.${value}`))))),
           h('div', { className: 'acid-setting-row' },
-            h('label',{htmlFor:`${prefix}-working-pace`},t('workingPace')),
+            h('div',null,h('label',{htmlFor:`${prefix}-working-pace`},t('workingPace')),
+              h('p',null,t(state.effectiveMotion==='off'?'workingPace.off':state.workingPulse==='steady'?'workingPace.steady':'workingPace.description'))),
             h('select',{id:`${prefix}-working-pace`,value:state.workingPace,disabled:state.workingPulse==='steady',onChange:event=>updateAppearance({workingPace:event.target.value})},
               ...WORKING_PACES.map(value=>h('option',{key:value,value},t(`workingPace.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-tokens-alert-global`},t('tokensAlertGlobal')),h('p',null,t('tokensAlertGlobal.description'))),h('select',{id:`${prefix}-tokens-alert-global`,value:state.tokensAlert||'on',onChange:event=>updateAppearance({tokensAlert:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`tokensAlertGlobal.${value}`))))),

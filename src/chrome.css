@@ -113,6 +113,9 @@ html[data-acid-chrome=marathon][data-acid-working-pace=slow] .acid-ws-fly-dot[da
 html[data-acid-chrome=marathon][data-acid-working-pace=fast] .acid-ws-fly-dot[data-status=working]{animation-duration:.8s}
 html[data-acid-chrome=marathon][data-acid-working-pulse=steady] .acid-ws-fly-dot[data-status=working]{animation:none}
 html[data-acid-chrome=marathon] .acid-ws-fly-row:hover .acid-ws-fly-dot[data-status=working]{background:var(--mf-ink)!important;border-color:var(--mf-ink)!important}
+html[data-acid-chrome=marathon] .acid-ws-fly-row:hover .acid-ws-fly-dot[data-status=attention]{border-color:var(--mf-ink)!important}
+/* The settings sample replays on selection, but does not run indefinitely. */
+html[data-acid-chrome=marathon] .acid-setting-row .acid-working-preview[data-status=working]{display:inline-block;margin-inline-start:8px;vertical-align:middle;background:currentColor!important;border-color:currentColor!important;animation-iteration-count:3}
 html[data-acid-chrome=marathon][data-industrial-motion=off] .acid-ws-fly-dot{animation:none!important}
 @media (prefers-reduced-motion:reduce){html[data-acid-chrome=marathon] .acid-ws-fly-dot{animation:none!important}}
 /* @endfork */

@@ -84,6 +84,9 @@ test('working dots yield opacity to the animation and stop when motion is off',(
   assert.match(rule(`${ATTR}[data-acid-working-pulse=steady] .acid-ws-fly-dot[data-status=working]`),/animation:none/);
   assert.match(rule(`${ATTR} .acid-ws-fly-dot[data-status=working]`),/1\.1s steps\(2\)/);
   assert.doesNotMatch(rule(`${ATTR} .acid-ws-fly-dot[data-status=attention]`),/animation/);
+  const hover=rule(`${ATTR} .acid-ws-fly-row:hover .acid-ws-fly-dot[data-status=attention]`);
+  assert.match(hover,/border-color:var\(--mf-ink\)/);assert.doesNotMatch(hover,/animation|opacity|background/);
+  assert.match(rule(`${ATTR} .acid-setting-row .acid-working-preview[data-status=working]`),/animation-iteration-count:3/);
   assert.doesNotMatch(rule(`${ATTR} .acid-ws-fly-dot`),/opacity:1!important/);
   assert.match(rule(`${ATTR} .acid-ws-fly-dot[data-status=working]`),/animation:mf-blink/);
   assert.match(rule(`${ATTR}[data-industrial-motion=off] .acid-ws-fly-dot`),/animation:none!important/);

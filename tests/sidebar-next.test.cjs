@@ -80,7 +80,7 @@ test('crossing another strip on the way to the flyout cancels the pending switch
 
 test('the flyout mirrors the native overflow button and shows the highest-priority session status',()=>{
   let api,refresh,expanded=false,stateIndex=0,blink,cleanup,motion='off',faction=null;
-  const card={dataset:{},querySelector:()=>true};
+  const reduced={matches:false},card={dataset:{},querySelector:selector=>selector==='.acid-ws-fly-dot[data-status=attention]'};
   const states=[];
   const rows=Array.from({length:7},(_,i)=>({
     dataset:{rowKey:`session:${i}`},
@@ -102,9 +102,10 @@ test('the flyout mirrors the native overflow button and shows the highest-priori
     useEffect:callback=>{if(!refresh)callback();else if(!cleanup)cleanup=callback;},useLayoutEffect(){}
   };
   const code=fs.readFileSync(path.join(__dirname,'../lib/client.js'),'utf8').replace("return { inject: ['slots'","return { WorkspaceFlyout, inject: ['slots'");
-  const document={body:{},documentElement:{getAttribute:()=>motion},querySelectorAll:()=>[]};
+  const prefs={'data-acid-working-pulse':'steps','data-acid-working-pace':'standard'};
+  const document={body:{},documentElement:{getAttribute:key=>key==='data-industrial-motion'?motion:prefs[key]},querySelectorAll:()=>[]};
   const window={innerHeight:720,__ModuleLoader__:{load:module=>api=module.factory(name=>name==='react'?react:{createPortal:element=>element})}};
-  vm.runInNewContext(code,{window,document,setInterval:fn=>{blink=fn;return 1;},clearInterval:()=>{blink=null;},MutationObserver:class{constructor(fn){refresh=fn;}observe(){}}});
+  vm.runInNewContext(code,{window,document,matchMedia:()=>reduced,setInterval:(fn,ms)=>{assert.equal(ms,850);blink=fn;return 1;},clearInterval:()=>{blink=null;},MutationObserver:class{constructor(fn){refresh=fn;}observe(){}}});
   const render=()=>{
     stateIndex=0;
     return api.WorkspaceFlyout({faction,motion:()=>null,onClose(){},state:{group,id:'w',anchor:{left:60,top:20,bottom:80}},t:key=>key,statuses:new Map([
@@ -115,7 +116,13 @@ test('the flyout mirrors the native overflow button and shows the highest-priori
   const panel=render(),meta=panel.children.find(child=>child?.props.className==='acid-ws-fly-meta');
   panel.props.ref.current=card;
   const stop=cleanup();blink();assert.equal(card.dataset.acidAttn,'0');
-  motion='full';blink();assert.equal(card.dataset.acidAttn,'1');
+  motion='full';
+  for(const pulse of ['steps','breathe','steady'])for(const pace of ['slow','standard','fast']){
+    prefs['data-acid-working-pulse']=pulse;prefs['data-acid-working-pace']=pace;
+    blink();assert.equal(card.dataset.acidAttn,'1');blink();assert.equal(card.dataset.acidAttn,'0');
+  }
+  reduced.matches=true;blink();assert.equal(card.dataset.acidAttn,'0');
+  reduced.matches=false;blink();assert.equal(card.dataset.acidAttn,'1');
   motion='off';blink();assert.equal(card.dataset.acidAttn,'0');stop();assert.equal(blink,null);
   assert.equal(meta.children[0].children[0],'CONVERSATIONS 05 +2');
   const body=panel.children.find(child=>child?.props.className==='acid-ws-fly-body'),list=body.children[0];
