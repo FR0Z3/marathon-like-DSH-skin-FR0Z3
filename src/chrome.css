@@ -59,7 +59,7 @@ html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .workspace-detail 
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .workspace-detail .acid-meta:before{content:'✓';display:grid;place-items:center;width:13px;height:13px;border-radius:2px;background:var(--mf-ink);color:var(--mf-ws);font:700 9px/1 var(--dsw-font-family,sans-serif)}
 /* Op status as tags; "needs you" takes the op's colour. */
 html[data-acid-chrome=marathon] .acid-hud-op-text>span{display:inline-block;padding:2px 5px;border-radius:2px;background:var(--mf-raised);color:var(--mf-muted)!important}
-html[data-acid-chrome=marathon] .acid-hud-op[data-state=attention] .acid-hud-op-text>span{background:var(--acid-ws-id);color:#0B0C0D!important}
+html[data-acid-chrome=marathon] .acid-hud-op[data-state=attention] .acid-hud-op-text>span{background:var(--acid-ws-id);color:var(--acid-ws-id-fore,#0B0C0D)!important}
 /* Strip ordinals are price tags: white label, black figures. The current strip's tag inverts. */
 html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol .GAkraW_groupSection .wnFoaW_projectRow:before{padding:1px 3px!important;background:var(--mf-paper)!important;color:var(--mf-ink)!important;line-height:1!important}
 html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol .GAkraW_groupSection[data-acid-ws-active] .wnFoaW_projectRow:before{background:var(--mf-ink)!important;color:var(--mf-paper)!important}

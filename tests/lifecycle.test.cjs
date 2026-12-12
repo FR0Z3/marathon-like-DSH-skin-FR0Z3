@@ -28,7 +28,7 @@ function harness(options = {}) {
     ...options.clock,
     window: { addEventListener: (name, fn) => { if (!windowEvents.has(name)) windowEvents.set(name, new Set()); windowEvents.get(name).add(fn); }, removeEventListener: (name, fn) => windowEvents.get(name)?.delete(fn), __ModuleLoader__: { load: declaration => { exports = declaration.factory(() => ({ createElement: (...args) => args, useState: value => [value, () => {}], useEffect: () => {}, useLayoutEffect: () => {}, useRef: current => ({ current }), useId: () => ':acid:', useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() })); } } },
     document: { documentElement: html, head: { appendChild: node => styles.add(node) },body:{append:node=>bodies.add(node)},addEventListener(){},removeEventListener(){},querySelectorAll(selector){if(selector==='style')stylesheetReads++;return [];},querySelector(){return null},createElement:makeNode },
-    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
   });
   vm.runInContext(fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8'), context);
   const ctx = {
@@ -402,6 +402,41 @@ test('late host styles received during the throttle window get a trailing refres
   assert.equal(runtime.stylesheetReads(), initial + 1, 'no duplicate work within the window');
   t.mock.timers.tick(251);
   assert.equal(runtime.stylesheetReads(), initial + 2, 'refresh the final update without another mutation');
+});
+
+test('contracts temporarily own the canvas, not the custom colours, alerts or fork preferences', t => {
+  const prefix='dsh-industrial-acid-skin:',saved={
+    [prefix+'palettes']:JSON.stringify({night:{attention:'#AB12FE'},day:{attention:'#9E2201'}}),
+    [prefix+'canvas']:'night',[prefix+'workspace-colors']:'{"a":"#123ABC"}',
+    [prefix+'effort-panel']:'core-split',[prefix+'mark-motion']:'svg',[prefix+'transition-hold']:'slow'
+  };
+  const r=harness({storage:saved});r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const masthead=r.slots.get('industrial.masthead').Component({})[1];
+  const settings=()=>r.slots.get('industrial.canvas').Component({t:key=>key});
+  const find=(tree,pred)=>Array.isArray(tree)?pred(tree)?tree:tree.slice(2).map(n=>find(n,pred)).find(Boolean):undefined;
+  const before=JSON.stringify([...r.layers.values()][0].tokens);
+  for(const faction of [...r.exports.FACTION_ORDER,...r.exports.FACTION_HIDDEN]){
+    masthead.updateAppearance({faction});const mode=r.exports.factionMode(faction);
+    assert.equal(r.attributes.get('data-acid-faction'),faction);
+    assert.equal(r.storage.get(prefix+'faction'),faction);
+    assert.equal(r.attributes.get('data-industrial-mode'),mode);
+    const state=masthead.useAppearance();assert.equal(state.canvas,'night');assert.equal(state.effortPanel,'core-split');
+    assert.equal(state.markMotion,'svg');assert.equal(state.transitionHold,'slow');
+    assert.equal(state.effectivePalettes,r.exports.factionPalettes(faction));
+    const tokens=[...r.layers.values()][0].tokens;
+    assert.equal(tokens['--dsw-alias-bg-base'].light,tokens['--dsw-alias-bg-base'].dark);
+    assert.ok([...r.styles].some(el=>el.textContent?.includes('--acid-attention:'+(mode==='day'?'#9E2201':'#AB12FE'))));
+    const tree=settings();assert.ok(find(tree,n=>n[1]?.id==='acid-motion'));
+    assert.ok(find(tree,n=>n[1]?.id==='acid-effort-panel'));
+    assert.equal(find(tree,n=>n[1]?.id==='acid-canvas'||n[1]?.['data-palette-reset']),undefined);
+  }
+  find(settings(),n=>n[0]?.name==='ContractPaused')[1].onRelease();
+  assert.deepEqual(Object.fromEntries(r.storage),saved);
+  assert.equal(r.attributes.has('data-acid-faction'),false);
+  assert.equal(JSON.stringify([...r.layers.values()][0].tokens),before);
+  assert.equal(find(settings(),n=>n[1]?.id==='acid-canvas')[1].value,'night');
+  r.storage.set(prefix+'faction','seki');r.notifyStorage(prefix+'faction');assert.equal(masthead.useAppearance().mode,'day');
+  r.storage.delete(prefix+'faction');r.notifyStorage(prefix+'faction');assert.equal(masthead.useAppearance().mode,'night');
 });
 
 test('fork keys sync across windows, sparse saves survive delayed events, and teardown restores the root',()=>{

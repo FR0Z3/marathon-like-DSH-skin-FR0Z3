@@ -79,7 +79,7 @@ test('crossing another strip on the way to the flyout cancels the pending switch
 });
 
 test('the flyout mirrors the native overflow button and shows the highest-priority session status',()=>{
-  let api,refresh,expanded=false,stateIndex=0,blink,cleanup,motion='off';
+  let api,refresh,expanded=false,stateIndex=0,blink,cleanup,motion='off',faction=null;
   const card={dataset:{},querySelector:()=>true};
   const states=[];
   const rows=Array.from({length:7},(_,i)=>({
@@ -107,7 +107,7 @@ test('the flyout mirrors the native overflow button and shows the highest-priori
   vm.runInNewContext(code,{window,document,setInterval:fn=>{blink=fn;return 1;},clearInterval:()=>{blink=null;},MutationObserver:class{constructor(fn){refresh=fn;}observe(){}}});
   const render=()=>{
     stateIndex=0;
-    return api.WorkspaceFlyout({motion:()=>null,onClose(){},state:{group,id:'w',anchor:{left:60,top:20,bottom:80}},t:key=>key,statuses:new Map([
+    return api.WorkspaceFlyout({faction,motion:()=>null,onClose(){},state:{group,id:'w',anchor:{left:60,top:20,bottom:80}},t:key=>key,statuses:new Map([
       ['0',{pendingInteraction:{kind:'approval'},running:true,completionUnread:true}],
       ['1',{running:true,completionUnread:true}],['2',{completionUnread:true}]
     ])});
@@ -120,6 +120,8 @@ test('the flyout mirrors the native overflow button and shows the highest-priori
   assert.equal(meta.children[0].children[0],'CONVERSATIONS 05 +2');
   const body=panel.children.find(child=>child?.props.className==='acid-ws-fly-body'),list=body.children[0];
   assert.deepEqual(Array.from(list.children.slice(0,3),row=>row.children[0].props['data-status']),['attention','working','done']);
+  const hasEditor=tree=>tree.children.some(node=>node?.props?.className==='acid-ws-color');
+  assert.ok(hasEditor(panel));faction='cyac';assert.ok(!hasEditor(render()));faction=null;assert.ok(hasEditor(render()));
   const overflowButton=panel.children.find(child=>child?.props.className==='acid-ws-fly-overflow');
   assert.equal(overflowButton.children[0],'展开其余 2 个会话');
   overflowButton.props.onClick();
@@ -367,6 +369,49 @@ test('the color system lists every workspace with its mark, offers the three set
   assert.deepEqual({...updates.at(-1)},{workspaceAccent:'off'});
 });
 
+
+test('the strips scroll up again under the DSH 0.2.2-rc.5 sidebar wheel handoff',()=>{
+  let api;
+  const code=fs.readFileSync(path.join(__dirname,'../lib/client.js'),'utf8').replace("return { inject: ['slots'","return { keepStripWheel, inject: ['slots'");
+  vm.runInNewContext(code,{window:{__ModuleLoader__:{load:module=>api=module.factory(()=>({createElement:(...args)=>args}))}}});
+  // A small bubbling tree: the host scrollport > its list area > the skin's strip grid.
+  const node=(name,parent,scroll)=>{const n={name,parent,attrs:{},listeners:[],scrollTop:0,...scroll,
+    addEventListener(type,fn){n.listeners.push({type,fn});},removeEventListener(type,fn){n.listeners=n.listeners.filter(l=>l.type!==type||l.fn!==fn);},
+    hasAttribute:key=>key in n.attrs,contains:other=>{for(let x=other;x;x=x.parent)if(x===n)return true;return false;}};return n;};
+  const viewport=node('scrollArea',null,{clientHeight:600,scrollHeight:600});
+  const area=node('listArea',viewport,{clientHeight:600,scrollHeight:600});
+  const grid=node('grid',area,{clientHeight:600,scrollHeight:1200,scrollTop:400});grid.attrs['data-acid-ws-grid']='';
+  // The host's handoff, as rc.5 ships it: native only while its own list area could take the turn.
+  const clamp=(el,delta)=>{const before=el.scrollTop;el.scrollTop=Math.max(0,Math.min(el.scrollHeight-el.clientHeight,el.scrollTop+delta));return el.scrollTop-before;};
+  viewport.addEventListener('wheel',event=>{
+    const atEnd=viewport.scrollTop+viewport.clientHeight>=viewport.scrollHeight-1,native=atEnd&&area.contains(event.target);
+    if(native&&(event.deltaY>0||area.scrollTop+event.deltaY>=0))return;
+    event.defaultPrevented=true;
+    if(event.deltaY>0){const rest=event.deltaY-clamp(viewport,event.deltaY);if(rest>0)clamp(area,rest);return;}
+    const rest=event.deltaY-clamp(area,event.deltaY);if(rest<0)clamp(viewport,rest);
+  });
+  // Dispatch like a browser: bubble from the target, then scroll the grid natively unless prevented.
+  const wheel=(deltaY,extra={})=>{const event={type:'wheel',target:grid,deltaY,defaultPrevented:false,stopped:false,stopPropagation(){event.stopped=true;},...extra};
+    for(let at=grid;at&&!event.stopped;at=at.parent)for(const l of at.listeners)if(l.type==='wheel')l.fn(event);
+    if(!event.defaultPrevented)clamp(grid,deltaY);return event;};
+  assert.equal(wheel(-100).defaultPrevented,true,'without the skin the host swallows an upward turn');
+  assert.equal(grid.scrollTop,400,'and the strips stay where they are');
+  const release=api.keepStripWheel(grid);
+  wheel(-100);assert.equal(grid.scrollTop,300,'up');
+  wheel(-100);assert.equal(grid.scrollTop,200,'up again');
+  wheel(100);assert.equal(grid.scrollTop,300,'and down');
+  assert.equal(wheel(-100,{ctrlKey:true}).stopped,false,'ctrl+wheel still reaches the host');
+  delete grid.attrs['data-acid-ws-grid'];
+  assert.equal(wheel(-100).stopped,false,'a list given back to the host is the host\'s again');
+  grid.attrs['data-acid-ws-grid']='';release();
+  assert.equal(grid.listeners.length,0,'the listener goes with the strips');
+});
+
+test('a contract never animates the working mark on hover over a waiting workspace',()=>{
+  const rules=fs.readFileSync(path.join(__dirname,'../src/faction-house.css'),'utf8').split(/\r?\n/)
+    .filter(line=>line.includes('[data-acid-ws-strip]:hover .acid-ws-mark'));
+  assert.ok(rules.length>0);for(const line of rules)assert.ok(line.includes('.acid-ws-mark:not([data-state=attention])'));
+});
 
 test('the waiting dot blinks by attribute toggle and honours the motion setting', () => {
   // @fork attention-blink — a CSS animation restarts whenever the skin re-parses its stylesheet

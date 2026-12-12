@@ -93,6 +93,7 @@ window.__ModuleLoader__.load({
     const SIDEBAR_PREF = 'dsh-industrial-acid-skin:sidebar-style';
     const WORKSPACE_ACCENT_PREF = 'dsh-industrial-acid-skin:workspace-accent';
     const COLOR_SET_PREF = 'dsh-industrial-acid-skin:workspace-color-set';
+    const FACTION_PREF = 'dsh-industrial-acid-skin:faction';
     // Whether the skin redraws the question panel. On by default; off hands the panel back to the
     // host's own styling, which is what a user wants when a DSH update changes its markup.
     const QUESTION_PREF = 'dsh-industrial-acid-skin:question';
@@ -118,7 +119,7 @@ window.__ModuleLoader__.load({
     const preferenceKeys = {
       canvas:PREF, palettes:PALETTE_PREF, motion:MOTION_PREF, sidebarStyle:SIDEBAR_PREF,
       workspaceColors:WORKSPACE_COLORS_PREF, workspaceMarks:WORKSPACE_MARKS_PREF,
-      workspaceAccent:WORKSPACE_ACCENT_PREF, colorSet:COLOR_SET_PREF,
+      workspaceAccent:WORKSPACE_ACCENT_PREF, colorSet:COLOR_SET_PREF, faction:FACTION_PREF,
       question:QUESTION_PREF, tokensAlert:TOKENS_ALERT_PREF, markMotion:MARK_MOTION_PREF,
       flyout:FLYOUT_PREF, transitionHold:HOLD_PREF, modelList:MODEL_LIST_PREF,
       providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF,
@@ -133,14 +134,16 @@ window.__ModuleLoader__.load({
     /*__TOKEN_ACTIVITY_CORE__*/
     /*__MARATHON_CORE__*/
     const dictionaries = {
-      zh: { 'workspace': '工作区', 'none': '未选择工作区', 'plugins': '插件', 'settings': '设置', 'canvas': '皮肤外观', 'canvas.description': '白天与黑天切换整套皮肤；跟随应用使用原有外观设置。', 'paper': '白天', 'night': '黑天', 'adaptive': '跟随应用', 'local': '本地工作区', 'palette': '调色盘', 'palette.description': '调整即生效，白天与黑天分别保存。', 'accent': '待机色', 'signal': '交互色', 'surface': '阅读背景', 'text': '正文色', 'acid': '经典酸性', 'orange': '工业橙', 'polar': '极地信号', 'reset': '恢复默认', 'contrast': '正文对比度', 'adjusted': '已增强正文对比度，实际颜色', 'hex': 'HEX 色值', 'attention': '等待确认色', 'attention.description': '小卡片里等待你处理的会话会用它慢闪', 'attention.auto': '点这里恢复跟随工作区', 'question': '题面卡片', 'question.description': '关闭后提问面板回到 DSH 原生样式', 'question.on': '皮肤重绘', 'question.off': '宿主原样', 'markMotion': '图标动画', 'markMotion.description': '工作区图标忙碌时的动效实现方式', 'markMotion.shell': '外壳心跳', 'markMotion.stall': '仅卡顿时', 'markMotion.svg': 'SVG 原样', 'flyout': '卡片打开', 'flyout.description': '擦除使用单列横向遮罩，淡入只改变透明度和位置', 'flyout.wipe': '单列擦除', 'flyout.fade': '淡入（轻）', 'transitionHold': '转场停留', 'transitionHold.description': '工作区转场卡片停在屏幕上的时长', 'transitionHold.fast': '快', 'transitionHold.standard': '标准', 'transitionHold.slow': '慢', 'effortPanel': '思考面板', 'effortPanel.description': '经典 = 拆成两个面板（当前默认）；CORE = 上游 3.3.0 的合并面板。切换后需刷新页面', 'effortPanel.classic': '经典拆分', 'effortPanel.core-split': 'CORE 拆分', 'effortPanel.core': 'CORE 合并', 'coreGlitch': 'CORE 故障动效', 'coreGlitch.description': '仅在 CORE 面板生效；关闭后 CORE 保持静止', 'coreGlitch.on': '开启', 'coreGlitch.off': '关闭', 'modelList': '模型列表', 'modelList.description': '聚簇按提供方归类同名模型，平铺只把当前模型置顶', 'modelList.clustered': '聚簇', 'modelList.flat': '平铺', 'providerStripe': '提供方色条', 'providerStripe.description': '左侧 3px 标记，用来区分模型来自哪个提供方', 'providerStripe.auto': '自动色相', 'providerStripe.off': '关闭', 'providerStripe.accent': '强调色', 'providerColors': '提供方配色', 'providerColors.description': '按提供方 id 保存，未设置的沿用自动色相', 'providerColors.edit': '编辑', 'tokensAlertGlobal': '高用量斜纹', 'tokensAlertGlobal.description': '超过第三个界限后，抽屉把手的警示条是否滚动；对所有工作区生效', 'tokensAlertGlobal.on': '滚动', 'tokensAlertGlobal.off': '静止', 'providerColors.empty': '打开一次模型面板后，提供方列表会出现在这里。', 'forkGroup': 'Fork 专属', 'forkGroup.description': '以下所有开关都仅存在于这个 fork，不会流入上游。', 'motion': '动效', 'full': '完整', 'quiet': '克制', 'off': '停止' },
-      en: { 'workspace': 'WORKSPACE', 'none': 'No workspace selected', 'plugins': 'Plugins', 'settings': 'Settings', 'canvas': 'Skin appearance', 'canvas.description': 'Day and night switch the entire skin. Follow app uses the existing appearance setting.', 'paper': 'Day', 'night': 'Night', 'adaptive': 'Follow app', 'local': 'LOCAL WORKSPACE', 'palette': 'Palette', 'palette.description': 'Updates immediately. Day and night palettes are saved separately.', 'accent': 'Standby color', 'signal': 'Interaction', 'surface': 'Reading canvas', 'text': 'Text', 'acid': 'Classic acid', 'orange': 'Industrial orange', 'polar': 'Polar signal', 'reset': 'Reset palette', 'contrast': 'Text contrast', 'adjusted': 'Text contrast enhanced; effective color', 'hex': 'HEX color', 'attention': 'Needs-input color', 'attention.description': 'Sessions waiting for you in a workspace card blink in this colour', 'attention.auto': 'Click to follow the workspace', 'question': 'Question panel', 'question.description': 'Off hands the panel back to the host’s own styling', 'question.on': 'Restyled', 'question.off': 'Host', 'markMotion': 'Mark motion', 'markMotion.description': 'How a busy workspace mark animates', 'markMotion.shell': 'Wrapper heartbeat', 'markMotion.stall': 'Only when stalled', 'markMotion.svg': 'SVG only', 'flyout': 'Card reveal', 'flyout.description': 'Wipe uses one horizontal shutter; fade changes only opacity and position', 'flyout.wipe': 'Single-column wipe', 'flyout.fade': 'Fade (light)', 'transitionHold': 'Transition hold', 'transitionHold.description': 'How long the workspace transition card stays on screen', 'transitionHold.fast': 'Fast', 'transitionHold.standard': 'Standard', 'transitionHold.slow': 'Slow', 'effortPanel': 'Reasoning panel', 'effortPanel.description': 'Classic = the two-panel split (default); CORE = upstream 3.3.0 merged panel. Reload after switching', 'effortPanel.classic': 'Classic split', 'effortPanel.core-split': 'CORE split', 'effortPanel.core': 'CORE merged', 'coreGlitch': 'CORE glitch motion', 'coreGlitch.description': 'CORE only; off keeps the panel still', 'coreGlitch.on': 'On', 'coreGlitch.off': 'Off', 'modelList': 'Model list', 'modelList.description': 'Clustered groups identical names by provider; flat only pins the current model', 'modelList.clustered': 'Clustered', 'modelList.flat': 'Flat', 'providerStripe': 'Provider stripe', 'providerStripe.description': 'The 3px left marker that tells providers apart', 'providerStripe.auto': 'Auto hue', 'providerStripe.off': 'Off', 'providerStripe.accent': 'Accent', 'providerColors': 'Provider colours', 'providerColors.description': 'Saved per provider id; unset providers keep the auto hue', 'providerColors.edit': 'Edit', 'tokensAlertGlobal': 'Top-tier stripe', 'tokensAlertGlobal.description': 'Whether the drawer warning stripe marches past the third threshold; applies to every workspace', 'tokensAlertGlobal.on': 'Marching', 'tokensAlertGlobal.off': 'Still', 'providerColors.empty': 'Open the model panel once and the provider list appears here.', 'forkGroup': 'Fork extras', 'forkGroup.description': 'These switches live only in this fork; they are not upstreamed.', 'motion': 'Motion', 'full': 'Full', 'quiet': 'Quiet', 'off': 'Off' }
+      zh: { 'workspace': '工作区', 'none': '未选择工作区', 'plugins': '插件', 'settings': '设置', 'canvas': '皮肤外观', 'canvas.description': '白天与黑天切换整套皮肤；跟随应用使用原有外观设置。', 'paper': '白天', 'night': '黑天', 'adaptive': '跟随应用', 'local': '本地工作区', 'palette': '调色盘', 'palette.description': '调整即生效，白天与黑天分别保存。', 'accent': '待机色', 'signal': '交互色', 'surface': '阅读背景', 'text': '正文色', 'acid': '经典酸性', 'orange': '工业橙', 'polar': '极地信号', 'reset': '恢复默认', 'contrast': '正文对比度', 'adjusted': '已增强正文对比度，实际颜色', 'hex': 'HEX 色值', 'attention': '等待确认色', 'attention.description': '小卡片里等待你处理的会话会用它慢闪', 'attention.auto': '点这里恢复跟随工作区', 'question': '题面卡片', 'question.description': '关闭后提问面板回到 DSH 原生样式', 'question.on': '皮肤重绘', 'question.off': '宿主原样', 'markMotion': '图标动画', 'markMotion.description': '控制忙碌图标的外壳心跳，保留图标内部的 SVG 动画。', 'markMotion.shell': '外壳心跳', 'markMotion.stall': '仅卡顿时', 'markMotion.svg': 'SVG 原样', 'flyout': '卡片打开', 'flyout.description': '擦除使用单列横向遮罩，淡入只改变透明度和位置', 'flyout.wipe': '单列擦除', 'flyout.fade': '淡入（轻）', 'transitionHold': '转场停留', 'transitionHold.description': '工作区转场卡片停在屏幕上的时长', 'transitionHold.fast': '快', 'transitionHold.standard': '标准', 'transitionHold.slow': '慢', 'effortPanel': '思考面板', 'effortPanel.description': '经典 = 拆成两个面板（当前默认）；CORE = 上游 3.3.0 的合并面板。切换后需刷新页面', 'effortPanel.classic': '经典拆分', 'effortPanel.core-split': 'CORE 拆分', 'effortPanel.core': 'CORE 合并', 'coreGlitch': 'CORE 故障动效', 'coreGlitch.description': '仅在 CORE 面板生效；关闭后 CORE 保持静止', 'coreGlitch.on': '开启', 'coreGlitch.off': '关闭', 'modelList': '模型列表', 'modelList.description': '聚簇按提供方归类同名模型，平铺只把当前模型置顶', 'modelList.clustered': '聚簇', 'modelList.flat': '平铺', 'providerStripe': '提供方色条', 'providerStripe.description': '左侧 3px 标记，用来区分模型来自哪个提供方', 'providerStripe.auto': '自动色相', 'providerStripe.off': '关闭', 'providerStripe.accent': '强调色', 'providerColors': '提供方配色', 'providerColors.description': '按提供方 id 保存，未设置的沿用自动色相', 'providerColors.edit': '编辑', 'tokensAlertGlobal': '高用量斜纹', 'tokensAlertGlobal.description': '超过第三个界限后，抽屉把手的警示条是否滚动；对所有工作区生效', 'tokensAlertGlobal.on': '滚动', 'tokensAlertGlobal.off': '静止', 'providerColors.empty': '打开一次模型面板后，提供方列表会出现在这里。', 'forkGroup': 'Fork 专属', 'forkGroup.description': '以下所有开关都仅存在于这个 fork，不会流入上游。', 'motion': '动效', 'full': '完整', 'quiet': '克制', 'off': '停止' },
+      en: { 'workspace': 'WORKSPACE', 'none': 'No workspace selected', 'plugins': 'Plugins', 'settings': 'Settings', 'canvas': 'Skin appearance', 'canvas.description': 'Day and night switch the entire skin. Follow app uses the existing appearance setting.', 'paper': 'Day', 'night': 'Night', 'adaptive': 'Follow app', 'local': 'LOCAL WORKSPACE', 'palette': 'Palette', 'palette.description': 'Updates immediately. Day and night palettes are saved separately.', 'accent': 'Standby color', 'signal': 'Interaction', 'surface': 'Reading canvas', 'text': 'Text', 'acid': 'Classic acid', 'orange': 'Industrial orange', 'polar': 'Polar signal', 'reset': 'Reset palette', 'contrast': 'Text contrast', 'adjusted': 'Text contrast enhanced; effective color', 'hex': 'HEX color', 'attention': 'Needs-input color', 'attention.description': 'Sessions waiting for you in a workspace card blink in this colour', 'attention.auto': 'Click to follow the workspace', 'question': 'Question panel', 'question.description': 'Off hands the panel back to the host’s own styling', 'question.on': 'Restyled', 'question.off': 'Host', 'markMotion': 'Mark motion', 'markMotion.description': 'Controls the wrapper heartbeat without changing the SVG animation inside the mark.', 'markMotion.shell': 'Wrapper heartbeat', 'markMotion.stall': 'Only when stalled', 'markMotion.svg': 'SVG only', 'flyout': 'Card reveal', 'flyout.description': 'Wipe uses one horizontal shutter; fade changes only opacity and position', 'flyout.wipe': 'Single-column wipe', 'flyout.fade': 'Fade (light)', 'transitionHold': 'Transition hold', 'transitionHold.description': 'How long the workspace transition card stays on screen', 'transitionHold.fast': 'Fast', 'transitionHold.standard': 'Standard', 'transitionHold.slow': 'Slow', 'effortPanel': 'Reasoning panel', 'effortPanel.description': 'Classic = the two-panel split (default); CORE = upstream 3.3.0 merged panel. Reload after switching', 'effortPanel.classic': 'Classic split', 'effortPanel.core-split': 'CORE split', 'effortPanel.core': 'CORE merged', 'coreGlitch': 'CORE glitch motion', 'coreGlitch.description': 'CORE only; off keeps the panel still', 'coreGlitch.on': 'On', 'coreGlitch.off': 'Off', 'modelList': 'Model list', 'modelList.description': 'Clustered groups identical names by provider; flat only pins the current model', 'modelList.clustered': 'Clustered', 'modelList.flat': 'Flat', 'providerStripe': 'Provider stripe', 'providerStripe.description': 'The 3px left marker that tells providers apart', 'providerStripe.auto': 'Auto hue', 'providerStripe.off': 'Off', 'providerStripe.accent': 'Accent', 'providerColors': 'Provider colours', 'providerColors.description': 'Saved per provider id; unset providers keep the auto hue', 'providerColors.edit': 'Edit', 'tokensAlertGlobal': 'Top-tier stripe', 'tokensAlertGlobal.description': 'Whether the drawer warning stripe marches past the third threshold; applies to every workspace', 'tokensAlertGlobal.on': 'Marching', 'tokensAlertGlobal.off': 'Still', 'providerColors.empty': 'Open the model panel once and the provider list appears here.', 'forkGroup': 'Fork extras', 'forkGroup.description': 'These switches live only in this fork; they are not upstreamed.', 'motion': 'Motion', 'full': 'Full', 'quiet': 'Quiet', 'off': 'Off' }
     };
 
     Object.assign(dictionaries.zh, { 'wsAccent': '工作区配色', 'wsAccent.description': '整套皮肤跟随当前工作区的颜色；悬停其他色条时只点亮那一条。关闭后固定使用待机色。', 'wsAccent.on': '跟随工作区', 'wsAccent.off': '固定调色盘', 'ws.collapse': '收起为色线', 'ws.expand': '展开工作区' });
     Object.assign(dictionaries.en, { 'wsAccent': 'Workspace colors', 'wsAccent.description': 'The whole skin follows the current workspace color; hovering another strip lights only that strip. Off keeps the standby color.', 'wsAccent.on': 'Follow workspace', 'wsAccent.off': 'Fixed palette', 'ws.collapse': 'Collapse to lines', 'ws.expand': 'Expand workspaces' });
-    Object.assign(dictionaries.zh, { 'cs.title': '配色系统', 'cs.key': '配色', 'cs.workspaces': '工作区色票', 'cs.sets': '色票组 · 新工作区自动分到的颜色', 'cs.neon': '霓虹', 'cs.industrial': '工业', 'cs.polar': '极地', 'cs.resetAuto': '恢复自动', 'cs.canvas': '阅读画布', 'cs.signal': '互动与待机', 'signal.description': '按钮、链接、焦点框', 'standby.description': '没有选任何工作区时（首页、设置）使用', 'cs.followNote': '固定＝全局使用待机色', 'cs.live': '改动即时生效', 'sys.label': '系统抽屉' });
-    Object.assign(dictionaries.en, { 'cs.title': 'Color system', 'cs.key': 'Colors', 'cs.workspaces': 'Workspace colors', 'cs.sets': 'Color set · colors new workspaces are dealt', 'cs.neon': 'Neon', 'cs.industrial': 'Industrial', 'cs.polar': 'Polar', 'cs.resetAuto': 'Back to auto', 'cs.canvas': 'Reading canvas', 'cs.signal': 'Signal & standby', 'signal.description': 'Buttons, links, focus rings', 'standby.description': 'Used when no workspace is open (home, settings)', 'cs.followNote': 'Fixed = the standby color everywhere', 'cs.live': 'Changes apply immediately', 'sys.label': 'System drawer' });
+    Object.assign(dictionaries.zh, { 'cs.title': '配色盘', 'cs.key': '配色盘', 'cs.workspaces': '工作区色票', 'cs.sets': '色票组 · 新工作区自动分到的颜色', 'cs.neon': '霓虹', 'cs.industrial': '工业', 'cs.polar': '极地', 'cs.resetAuto': '恢复自动', 'cs.canvas': '阅读画布', 'cs.signal': '互动与待机', 'signal.description': '按钮、链接、焦点框', 'standby.description': '没有选任何工作区时（首页、设置）使用', 'cs.followNote': '固定＝全局使用待机色', 'cs.live': '改动即时生效', 'sys.label': '系统抽屉' });
+    Object.assign(dictionaries.zh, { ...FACTION_SLOGANS.zh, 'contract': '合约', 'contract.pick': '选择合约', 'cs.custom': '自订', 'contract.paused': '合约生效中：自订配色和工作区图标已暂停，解约后恢复。', 'contract.title': '合约 · 选择雇主', 'contract.note': '与「自订」二选一：签下合约后由公司决定整套外观与明暗，白天／黑天和工作区配色暂停；解约回到自订。', 'contract.release': '解约 · 回到自订', 'contract.current': '当前合约', 'contract.custom': '自订' });
+    Object.assign(dictionaries.en, { 'cs.title': 'Palette', 'cs.key': 'Palette', 'cs.workspaces': 'Workspace colors', 'cs.sets': 'Color set · colors new workspaces are dealt', 'cs.neon': 'Neon', 'cs.industrial': 'Industrial', 'cs.polar': 'Polar', 'cs.resetAuto': 'Back to auto', 'cs.canvas': 'Reading canvas', 'cs.signal': 'Signal & standby', 'signal.description': 'Buttons, links, focus rings', 'standby.description': 'Used when no workspace is open (home, settings)', 'cs.followNote': 'Fixed = the standby color everywhere', 'cs.live': 'Changes apply immediately', 'sys.label': 'System drawer' });
+    Object.assign(dictionaries.en, { ...FACTION_SLOGANS.en, 'contract': 'Contract', 'contract.pick': 'Choose contract', 'cs.custom': 'Custom', 'contract.paused': 'Under contract: custom colours and workspace icons are paused until you release it.', 'contract.title': 'Contract · choose an employer', 'contract.note': 'The alternative to Custom: under contract the faction decides the whole look and its own day or night; day/night and workspace colours pause. Release to return to Custom.', 'contract.release': 'Release · back to Custom', 'contract.current': 'Current contract', 'contract.custom': 'Custom' });
     Object.assign(dictionaries.zh, { 'ws.color': '工作区颜色', 'ws.color.reset': '恢复默认', 'ws.working': '工作中', 'ws.done': '完成未读', 'ws.attention': '等待确认', 'sidebarStyle': '工作区样式', 'sidebarStyle.description': '切换后立即生效，并保留现有工作区和会话。', 'sidebarStyle.next': '新版色条', 'sidebarStyle.classic': '经典工作区' });
     Object.assign(dictionaries.en, { 'ws.color': 'Workspace color', 'ws.color.reset': 'Reset color', 'ws.working': 'Working', 'ws.done': 'Unread completion', 'ws.attention': 'Needs input', 'sidebarStyle': 'Workspace style', 'sidebarStyle.description': 'Applies immediately and keeps existing workspaces and conversations.', 'sidebarStyle.next': 'Color strips', 'sidebarStyle.classic': 'Classic workspaces' });
 
@@ -171,7 +174,7 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', question: 'on', tokensAlert: 'on', markMotion: 'shell', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off' };
+      const preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off' };
 
       try {
         const stored = localStorage.getItem(PREF);
@@ -184,6 +187,7 @@ window.__ModuleLoader__.load({
       try { preferences.workspaceMarks = normalizeWorkspaceMarks(JSON.parse(localStorage.getItem(WORKSPACE_MARKS_PREF))); } catch {}
       try { preferences.workspaceAccent = normalizeWorkspaceAccent(localStorage.getItem(WORKSPACE_ACCENT_PREF)); } catch {}
       try { preferences.colorSet = normalizeColorSet(localStorage.getItem(COLOR_SET_PREF)); } catch {}
+      try { preferences.faction = normalizeFaction(localStorage.getItem(FACTION_PREF)); } catch {}
       try { preferences.question = localStorage.getItem(QUESTION_PREF) === 'off' ? 'off' : 'on'; } catch {}
       try { preferences.tokensAlert = localStorage.getItem(TOKENS_ALERT_PREF) === 'off' ? 'off' : 'on'; } catch {}
       try { const storedMark = localStorage.getItem(MARK_MOTION_PREF); if (['shell','stall','svg'].includes(storedMark)) preferences.markMotion = storedMark; } catch {}
@@ -200,13 +204,14 @@ window.__ModuleLoader__.load({
 
     function apply(ctx, config = {}) {
       let preferences = loadPreferences(config);
-      setIdentitySet(preferences.colorSet);
+      setIdentitySet(preferences.colorSet, factionRamp(preferences.faction), preferences.faction);
       // Runtime only: the colour of the current workspace, or of the strip being hovered. It never
       // reaches storage, so the saved palette stays the user's acid default.
       let workspaceAccent = null;
       // Memoised so subscribers only re-render when the palette or the accent actually changed.
       let accentMemo = { palettes: null, accent: null, value: null };
       const effectivePalettes = () => {
+        if (preferences.faction) return factionPalettes(preferences.faction);
         if (preferences.workspaceAccent !== 'on' || !workspaceAccent) return preferences.palettes;
         if (accentMemo.palettes !== preferences.palettes || accentMemo.accent !== workspaceAccent) accentMemo = { palettes: preferences.palettes, accent: workspaceAccent, value: accentPalettes(preferences.palettes, workspaceAccent) };
         return accentMemo.value;
@@ -240,7 +245,10 @@ window.__ModuleLoader__.load({
       let refreshTokens, ownedStyle, ownedPaletteStyle;
       const listeners = new Set();
       const themeSnapshot = () => ctx.theme.getTheme();
-      let view = { ...preferences, effectiveMotion: getMotion(), mode: resolveMode(preferences.canvas, themeSnapshot().active.colorScheme), effectivePalettes: preferences.palettes };
+      // A contract fixes its own canvas without replacing the saved custom choice.
+      const currentMode = (snapshot = themeSnapshot()) => factionMode(preferences.faction) ?? resolveMode(preferences.canvas, snapshot.active.colorScheme);
+      const tokenCanvas = () => preferences.faction ? (factionMode(preferences.faction) === 'day' ? 'paper' : 'night') : preferences.canvas;
+      let view = { ...preferences, effectiveMotion: getMotion(), mode: currentMode(), effectivePalettes: effectivePalettes() };
       const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener); };
       const getSnapshot = () => view;
       const useAppearance = () => React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -252,14 +260,18 @@ window.__ModuleLoader__.load({
         syncAppearance();
       };
       function syncAppearance(snapshot = themeSnapshot()) {
-        const mode = resolveMode(preferences.canvas, snapshot.active.colorScheme);
+        const mode = currentMode(snapshot);
         const palettes = effectivePalettes();
-        const scheme = makeScheme(mode, palettes[mode]);
+        // The needs-input signal is a user preference, not part of the company palette.
+        const attention = preferences.faction && preferences.palettes[mode].attention;
+        const scheme = makeScheme(mode, attention ? { ...palettes[mode], attention } : palettes[mode]);
         if (ownedStyle) {
           paintStyle(ownedStyle, currentMapping().css);
           paintPalette(ownedPaletteStyle, 'html[data-industrial-acid]{' + Object.entries(scheme.variables).map(([key, value]) => `${key}:${value}`).join(';') + '}');
           document.documentElement.setAttribute('data-industrial-canvas', preferences.canvas);
           document.documentElement.setAttribute('data-industrial-mode', mode);
+          if (preferences.faction) document.documentElement.setAttribute('data-acid-faction', preferences.faction);
+          else document.documentElement.removeAttribute('data-acid-faction');
           document.documentElement.setAttribute('data-industrial-motion',getMotion());
           document.documentElement.setAttribute('data-acid-question', preferences.question);
           document.documentElement.setAttribute('data-acid-tokens-alert', preferences.tokensAlert);
@@ -273,25 +285,28 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-core-glitch', preferences.coreGlitch);
           if(getMotion()==='off')motionController?.cancel();
         }
-        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || view.effectivePalettes !== palettes) {
+        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.faction !== preferences.faction || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || view.effectivePalettes !== palettes) {
           view = { ...preferences, mode, effectiveMotion: getMotion(), effectivePalettes: palettes };
           for (const listener of listeners) listener();
         }
       }
       // @fork prefs-keep — preserve untouched options in memory and in storage.
       function updateAppearance(next) {
-        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion, flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch };
+        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion, flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
         // Write only changed fields. Another window may have saved an unrelated
         // preference whose storage event is still waiting in this window's queue.
         const previous = preferences;
-        preferences = updated;setIdentitySet(preferences.colorSet);
+        preferences = updated;setIdentitySet(preferences.colorSet, factionRamp(preferences.faction), preferences.faction);
         for (const field of Object.keys(next)) {
           if (!Object.hasOwn(preferenceKeys, field)) continue;
           const value = updated[field];
           if (JSON.stringify(value) === JSON.stringify(previous[field])) continue;
-          try { localStorage.setItem(preferenceKeys[field], typeof value === 'string' ? value : JSON.stringify(value)); }
+          try {
+            if (field === 'faction' && value === null) localStorage.removeItem(FACTION_PREF);
+            else localStorage.setItem(preferenceKeys[field], typeof value === 'string' ? value : JSON.stringify(value));
+          }
           catch { /* Remain usable in this session if storage is blocked. */ }
         }
         refreshTokens?.();
@@ -335,7 +350,8 @@ window.__ModuleLoader__.load({
           'data-industrial-motion','data-industrial-motion-set','data-acid-chrome','data-platform',
           'data-acid-question','data-acid-tokens-alert','data-acid-mark-motion','data-acid-flyout',
           'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe',
-          'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch'
+          'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch',
+          'data-acid-faction','data-acid-busy','data-acid-ground'
         ].map(key => [key, root.getAttribute(key)]);
         const style = document.createElement('style');
         style.dataset.pluginCss = `${ID}/skin.css`;
@@ -423,7 +439,7 @@ window.__ModuleLoader__.load({
           if (event.key !== null && !appearanceKeys.has(event.key)) return;
           try {
             preferences = event.key === null ? loadPreferences(config) : loadPreferences(config, { palettes: preferences.palettes });
-            setIdentitySet(preferences.colorSet);
+            setIdentitySet(preferences.colorSet, factionRamp(preferences.faction), preferences.faction);
             if(event.key===SIDEBAR_PREF||event.key===null)activateSidebar(preferences.sidebarStyle);
             refreshTokens?.();
           } catch { /* Keep the last usable colors after malformed external data. */ }
@@ -432,9 +448,9 @@ window.__ModuleLoader__.load({
         return () => { window.removeEventListener('storage', onStorage); listeners.clear(); };
       }, `${ID}: palette storage subscription`);
       ctx.effect(() => {
-        let dispose = ctx.theme.overrideTokens(ID, tokenOverrides(preferences.canvas, effectivePalettes()));
+        let dispose = ctx.theme.overrideTokens(ID, tokenOverrides(tokenCanvas(), effectivePalettes()));
         refreshTokens = () => {
-          const next = ctx.theme.overrideTokens(ID, tokenOverrides(preferences.canvas, effectivePalettes()));
+          const next = ctx.theme.overrideTokens(ID, tokenOverrides(tokenCanvas(), effectivePalettes()));
           dispose();
           dispose = next;
           syncAppearance();
@@ -469,7 +485,8 @@ window.__ModuleLoader__.load({
         // NEXT: palette, day/night and the native "More" live in a bottom drawer.
         React.useLayoutEffect(()=>{const area=drawer.current?.closest(moduleSelector('.wtg9ga_footArea'));if(!area||state.sidebarStyle!=='next'||!rail)return;area.setAttribute('data-acid-drawer',pinned?'open':'closed');if(pinned)transition.current=activeAcceptedMotion?.mask(area,{kind:'menu'});return()=>{transition.current?.finish(false);area.removeAttribute('data-acid-drawer');};},[pinned,wide,state.sidebarStyle,rail]);
         const modes=h('div', { className: `acid-mode-switch${wide ? '' : ' acid-mode-switch-rail'}`, role: 'group', 'aria-label': t('canvas') },
-            ...['paper', 'night', 'adaptive'].map(value => h('button', { key: value, type: 'button', 'data-appearance-option': value, title: t(value), 'aria-label': t(value), 'aria-pressed': state.canvas === value, onClick: () => updateAppearance({ canvas: value }) }, h(ModeIcon, { value }), wide ? h('span', null, t(value)) : null)));
+            ...['paper', 'night', 'adaptive'].map(value => h('button', { key: value, type: 'button', 'data-appearance-option': value, title: t(value), 'aria-label': t(value), 'aria-pressed': !state.faction && state.canvas === value, onClick: () => updateAppearance({ canvas: value, faction: null }) }, h(ModeIcon, { value }), wide ? h('span', null, t(value)) : null)),
+            h('button', { key: 'contract', type: 'button', 'data-appearance-option': 'contract', title: t('contract'), 'aria-label': t('contract'), 'aria-pressed': !!state.faction, 'aria-haspopup': 'dialog', onClick: () => window.dispatchEvent(new CustomEvent('acid-contract-open')) }, state.faction ? h(FactionLogo, { id: state.faction }) : h(ModeIcon, { value: 'adaptive' }), wide ? h('span', null, state.faction ? FACTIONS[state.faction].short : t('contract')) : null));
         const palette=h('button',{type:'button',className:'acid-palette-shortcut',onClick:()=>setPaletteOpen(true),'aria-label':t('palette')},h('span',{className:'acid-palette-swatch','aria-hidden':true}),wide?t('palette'):null,wide?h('span',{'aria-hidden':true},'↗'):null);
         const dialog=paletteOpen?h(NativeDialog,{title:t('palette'),onClose:()=>setPaletteOpen(false)},h(CanvasRow,{t,prefix:'acid-dialog'})):null;
         if(!wide||state.sidebarStyle==='classic'||!rail)return h('div', { className: 'acid-footer' }, h(TokenActivity, { wide, t, store: activityStore, useAppearance, updateAppearance }),modes,palette,dialog);
@@ -495,19 +512,19 @@ window.__ModuleLoader__.load({
         })();
         const hueFor = value => { let hash = 0; for (const ch of String(value ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) % 360; return `hsl(${hash} 65% 52%)`; };
         return h('section', { className: 'acid-appearance-settings', 'aria-label': t('palette') },
+          state.faction ? h(ContractPaused, { faction: state.faction, t, onRelease: () => updateAppearance({ faction: null }) }) :
           h('div', { className: 'acid-setting-row' },
             h('div', null, h('label', { htmlFor: `${prefix}-canvas` }, t('canvas')), h('p', null, t('canvas.description'))),
             h('select', { id: `${prefix}-canvas`, value: state.canvas, onChange: event => updateAppearance({ canvas: event.target.value }) }, ...['paper', 'night', 'adaptive'].map(value => h('option', { key: value, value }, t(value))))),
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-motion`},t('motion')),h('select',{id:`${prefix}-motion`,value:state.motion,onChange:event=>updateAppearance({motion:event.target.value})},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(value))))),
-          // The question panel is the one surface authored against another module's markup, so it
-          // ships with its own switch: off hands the panel back to the host's own styling.
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-ws-accent`},t('wsAccent')),h('p',null,t('wsAccent.description'))),h('select',{id:`${prefix}-ws-accent`,value:state.workspaceAccent,onChange:event=>updateAppearance({workspaceAccent:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`wsAccent.${value}`))))),
+          !state.faction && h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-ws-accent`},t('wsAccent')),h('p',null,t('wsAccent.description'))),h('select',{id:`${prefix}-ws-accent`,value:state.workspaceAccent,onChange:event=>updateAppearance({workspaceAccent:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`wsAccent.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sidebar-style`},t('sidebarStyle')),h('p',null,t('sidebarStyle.description'))),h('select',{id:`${prefix}-sidebar-style`,value:state.sidebarStyle,onChange:event=>updateAppearance({sidebarStyle:event.target.value})},...['next','classic'].map(value=>h('option',{key:value,value},t(`sidebarStyle.${value}`))))),
+          !state.faction && h(React.Fragment, null,
           h('div', { className: 'acid-palette-head' }, h('div', null, h('strong', null, `${t(state.mode === 'day' ? 'paper' : 'night')} / ${t('palette')}`), h('p', null, t('palette.description'))), h('button', { type: 'button', 'data-palette-reset': true, onClick: () => setPalette(DEFAULT_PALETTES[state.mode]) }, t('reset'))),
           h('div', { className: 'acid-palette-presets', role: 'group', 'aria-label': t('palette') }, ...Object.entries(presets).map(([key, colors]) => h('button', { key, type: 'button', 'data-palette-preset': key, 'aria-pressed': JSON.stringify(palette) === JSON.stringify(colors[state.mode]), onClick: () => setPalette(colors[state.mode]) }, h('span', { className: 'acid-preset-dot', style: { background: colors[state.mode].accent }, 'aria-hidden': true }), t(key)))),
           h('div', { className: 'acid-palette-fields' }, ...['accent', 'signal', 'surface', 'text'].map(field => h(ColorField, { key: field, field, prefix, value: palette[field], t, onColor: color => setPalette({ ...palette, [field]: color }) }))),
           h('div', { className: 'acid-palette-preview', style: { background: palette.surface, color: scheme.text }, 'aria-hidden': true }, h('strong', null, 'Aa / 0123'), h('span', { style: { background: palette.accent, color: scheme.variables['--acid-accent-fore'] } }, 'DS'), h('span', { style: { background: palette.signal, color: scheme.variables['--acid-blue-fore'] } }, '01')),
-          h('p', { className: 'acid-contrast-note', role: 'status', 'aria-live': 'polite' }, `${t('contrast')} ${scheme.contrast.toFixed(1)}:1`, scheme.adjusted ? ` · ${t('adjusted')} ${scheme.text}` : ''),
+          h('p', { className: 'acid-contrast-note', role: 'status', 'aria-live': 'polite' }, `${t('contrast')} ${scheme.contrast.toFixed(1)}:1`, scheme.adjusted ? ` · ${t('adjusted')} ${scheme.text}` : '')),
       // @fork fork-settings-group — keep all ten controls together.
       h('div', { className: 'acid-setting-group' },
         h('p', { className: 'acid-setting-group-title' }, t('forkGroup')),
@@ -556,13 +573,15 @@ window.__ModuleLoader__.load({
       },`${ID}: stall probe`);
       ctx.effect(()=>{motionController=installSkinMotion(getMotion);const onReduce=()=>syncAppearance();reduce?.addEventListener('change',onReduce);return()=>{reduce?.removeEventListener('change',onReduce);motionController.dispose();motionController=undefined;for(const row of document.querySelectorAll('[data-acid-ordinal],[data-acid-ws-color]')){row.removeAttribute('data-acid-ordinal');row.removeAttribute('data-acid-ws-color');row.style.removeProperty('--acid-ws-id');}};},`${ID}: retractable motion`);
       // Dot-matrix motion belongs to the Marathon chrome: event-driven, idle when nothing happens.
+      ctx.effect(()=>{const ground=createFactionGround({getMotion});return()=>ground.dispose();},`${ID}: contract ground`);
+      ctx.effect(()=>{const line=createHouseLine({getMotion});return()=>line.dispose();},`${ID}: contract line`);
       let dotMotion;
       ctx.effect(()=>{dotMotion=createDotMotion({getMotion,statusSource:workspaceStatus});return()=>{dotMotion.dispose();dotMotion=undefined;};},`${ID}: dot-matrix motion`);
       ctx.effect(()=>{marathonDirector=createMarathonDirector({getMotion,getScope:()=>marathonStore.get().scope});const dispose=installMarathonProtocol({store:marathonStore,director:marathonDirector});return()=>{dispose();marathonDirector=undefined;};},`${ID}: secret terminal protocol`);
       ctx.effect(()=>{if(getMotion()==='off')return;const intro=document.createElement('div');intro.className='acid-intro';intro.setAttribute('aria-hidden','true');intro.innerHTML='<div class=acid-intro-name>DEEPSEEK<span>HARNESS</span></div><div class=acid-intro-bar></div>';document.body.append(intro);const timer=setTimeout(()=>intro.remove(),1250);return()=>{clearTimeout(timer);intro.remove();};},`${ID}: opening sequence`);
       const register = (name, id, Component, extra = {}) => ctx.slots.inject(name, () => ctx.slots.register({ name, id, locale: NS, ...extra }, Component));
       register('shell.overlay', 'industrial.masthead', props=>h(Masthead,{...props,tokenStore:activityStore,updateAppearance,hostRpc:(method,payload)=>ctx.connection.rpc.call('/api',method,payload),statusSource:workspaceStatus,dots:()=>dotMotion,useAppearance,setWorkspaceColor,setWorkspaceMark,setWorkspaceAccent,getMotion,paletteSettings:CanvasRow,setSidebarStyle:sidebarStyle=>updateAppearance({sidebarStyle}),motion:()=>motionController,toggleSidebar:()=>ctx.layout.toggleSidebar(),goHome:()=>ctx.layout.selectPanel(null),pickWorkspace:id=>ctx.uiWorkspace.openWorkspace(id).catch(()=>{})}), { order: -1000 });
-      register('conversation.hero.brand.mark', 'industrial.hero', HeroMark, { priority: -50 });
+      register('conversation.hero.brand.mark', 'industrial.hero', props=>h(HeroMark,{...props,useAppearance}), { priority: -50 });
       register('sidebar.footer.action', 'industrial.signature', AppearanceFooter, { order: 1000 });
       register('settings.header', 'industrial.settings-header', SettingsHeader, { priority: -50 });
       // The bundle's row on the Plugins page. Motion and canvas are client state, so the page
@@ -582,6 +601,6 @@ window.__ModuleLoader__.load({
       // @endfork
     }
 
-    return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };
+    return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, FACTIONS, FACTION_ORDER, FACTION_HIDDEN, LINK, HOUSE_FILMS, HOUSE_CARDS, linkSet, linkFrame, playFactionLink, houseRoute, lineKeyframes, hudOpLabel, normalizeFaction, factionPalettes, factionMode, factionRamp, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };
   }
 });
