@@ -439,6 +439,29 @@ test('contracts temporarily own the canvas, not the custom colours, alerts or fo
   r.storage.delete(prefix+'faction');r.notifyStorage(prefix+'faction');assert.equal(masthead.useAppearance().mode,'night');
 });
 
+test('running light options persist independently across contracts and preserve the attention priority', t=>{
+  const prefix='dsh-industrial-acid-skin:', r=harness({storage:{[prefix+'working-pulse']:'invalid',[prefix+'working-pace']:'invalid'}});
+  r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const find=(tree,id)=>Array.isArray(tree)?tree[1]?.id===id?tree[1]:tree.slice(2).map(n=>find(n,id)).find(Boolean):undefined;
+  const control=name=>find(r.slots.get('industrial.canvas').Component({t:key=>key}),'acid-working-'+name);
+  const change=(name,value)=>control(name).onChange({target:{value}});
+  assert.equal(control('pulse').value,'steps');assert.equal(control('pace').value,'standard');
+  change('pulse','breathe');change('pace','slow');
+  const props=r.slots.get('industrial.masthead').Component({})[1];
+  props.updateAppearance({faction:'seki',markMotion:'svg'});
+  assert.equal(control('pulse').value,'breathe');assert.equal(r.attributes.get('data-acid-working-pace'),'slow');
+  change('pulse','steady');assert.equal(control('pace').disabled,true);
+  assert.equal(r.storage.get(prefix+'working-pace'),'slow');
+  assert.equal(r.exports.workspaceActivity([{workspaceId:'w',sessionIds:['a','b']}],new Map([
+    ['a',{running:true}],['b',{running:true,pendingInteraction:{kind:'approval'}}]
+  ])).w,'attention');
+  change('pulse','steps');assert.equal(control('pace').disabled,false);change('pace','fast');
+  props.updateAppearance({faction:null,motion:'off'});
+  const next=harness({storage:Object.fromEntries(r.storage)});next.exports.apply(next.ctx);t.after(()=>next.dispose());
+  assert.equal(next.attributes.get('data-acid-working-pace'),'fast');assert.equal(next.attributes.get('data-acid-working-pulse'),'steps');
+  assert.equal(next.attributes.get('data-industrial-motion'),'off');
+});
+
 test('fork keys sync across windows, sparse saves survive delayed events, and teardown restores the root',()=>{
   const r=harness();let locale;
   r.ctx.locale.register=(_,d)=>{locale=d;return ()=>{};};
@@ -446,7 +469,7 @@ test('fork keys sync across windows, sparse saves survive delayed events, and te
   const prior=[...r.attributes];r.exports.apply(r.ctx,{});
   try{
     for(const lang of ['zh','en'])assert.ok(locale[lang]['models.snap']);
-    const changes={question:'off','tokens-alert':'off','mark-motion':'svg',flyout:'fade','transition-hold':'slow',
+    const changes={question:'off','tokens-alert':'off','mark-motion':'svg','working-pulse':'breathe','working-pace':'slow',flyout:'fade','transition-hold':'slow',
       'model-list':'flat','provider-stripe':'accent','provider-colors':'{"p":"#abcdef"}','effort-panel':'core-split','core-glitch':'on'};
     for(const [name,value] of Object.entries(changes)){
       const key='dsh-industrial-acid-skin:'+name;

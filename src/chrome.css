@@ -107,6 +107,12 @@ html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=attention]{backgrou
 html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=working]{background:var(--mf-paper)!important;border-color:var(--mf-paper)!important;animation:mf-blink 1.1s steps(2) infinite}
 html[data-acid-chrome=marathon] .acid-ws-fly-dot[data-status=done]{background:var(--mf-muted)!important;border-color:var(--mf-muted)!important}
 @keyframes mf-blink{50%{opacity:.25}}
+/* Keep the default 1.1s step timing; only the running session owns this animation. */
+html[data-acid-chrome=marathon][data-acid-working-pulse=breathe] .acid-ws-fly-dot[data-status=working]{animation-timing-function:ease-in-out}
+html[data-acid-chrome=marathon][data-acid-working-pace=slow] .acid-ws-fly-dot[data-status=working]{animation-duration:2s}
+html[data-acid-chrome=marathon][data-acid-working-pace=fast] .acid-ws-fly-dot[data-status=working]{animation-duration:.8s}
+html[data-acid-chrome=marathon][data-acid-working-pulse=steady] .acid-ws-fly-dot[data-status=working]{animation:none}
+html[data-acid-chrome=marathon] .acid-ws-fly-row:hover .acid-ws-fly-dot[data-status=working]{background:var(--mf-ink)!important;border-color:var(--mf-ink)!important}
 html[data-acid-chrome=marathon][data-industrial-motion=off] .acid-ws-fly-dot{animation:none!important}
 @media (prefers-reduced-motion:reduce){html[data-acid-chrome=marathon] .acid-ws-fly-dot{animation:none!important}}
 /* @endfork */

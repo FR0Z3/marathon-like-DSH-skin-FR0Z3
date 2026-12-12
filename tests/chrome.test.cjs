@@ -77,6 +77,13 @@ test('flyout band ink is computed on the band, not inherited from the root colou
 });
 
 test('working dots yield opacity to the animation and stop when motion is off',()=>{
+  const controls=chrome.split(/\r?\n/).filter(line=>line.includes('[data-acid-working-'));
+  assert.equal(controls.length,4);
+  for(const line of controls)assert.match(line,/\.acid-ws-fly-dot\[data-status=working\]\{/);
+  assert.match(rule(`${ATTR}[data-acid-working-pulse=breathe] .acid-ws-fly-dot[data-status=working]`),/animation-timing-function:ease-in-out/);
+  assert.match(rule(`${ATTR}[data-acid-working-pulse=steady] .acid-ws-fly-dot[data-status=working]`),/animation:none/);
+  assert.match(rule(`${ATTR} .acid-ws-fly-dot[data-status=working]`),/1\.1s steps\(2\)/);
+  assert.doesNotMatch(rule(`${ATTR} .acid-ws-fly-dot[data-status=attention]`),/animation/);
   assert.doesNotMatch(rule(`${ATTR} .acid-ws-fly-dot`),/opacity:1!important/);
   assert.match(rule(`${ATTR} .acid-ws-fly-dot[data-status=working]`),/animation:mf-blink/);
   assert.match(rule(`${ATTR}[data-industrial-motion=off] .acid-ws-fly-dot`),/animation:none!important/);

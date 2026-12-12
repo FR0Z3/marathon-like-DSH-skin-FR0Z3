@@ -104,6 +104,8 @@ window.__ModuleLoader__.load({
     // stall = the same heartbeat but only after the main thread was blocked, svg = the skin's
     // original SVG-child animation only.
     const MARK_MOTION_PREF = 'dsh-industrial-acid-skin:mark-motion';
+    const WORKING_PULSES = ['steps','breathe','steady'];
+    const WORKING_PACES = ['slow','standard','fast'];
     // How the workspace flyout card appears: wipe (one horizontal shutter)
     // or fade (a compositor-only fade that never clones).
     const FLYOUT_PREF = 'dsh-industrial-acid-skin:flyout';
@@ -121,6 +123,7 @@ window.__ModuleLoader__.load({
       workspaceColors:WORKSPACE_COLORS_PREF, workspaceMarks:WORKSPACE_MARKS_PREF,
       workspaceAccent:WORKSPACE_ACCENT_PREF, colorSet:COLOR_SET_PREF, faction:FACTION_PREF,
       question:QUESTION_PREF, tokensAlert:TOKENS_ALERT_PREF, markMotion:MARK_MOTION_PREF,
+      workingPulse:'dsh-industrial-acid-skin:working-pulse', workingPace:'dsh-industrial-acid-skin:working-pace',
       flyout:FLYOUT_PREF, transitionHold:HOLD_PREF, modelList:MODEL_LIST_PREF,
       providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF,
       effortPanel:EFFORT_PANEL_PREF, coreGlitch:CORE_GLITCH_PREF
@@ -150,6 +153,17 @@ window.__ModuleLoader__.load({
     Object.assign(dictionaries.zh, { 'cs.marks': '工作区图标', 'cs.markAuto': '按工作区编号生成' });
     Object.assign(dictionaries.en, { 'cs.marks': 'Workspace icon', 'cs.markAuto': 'Generated from the workspace id' });
 
+    Object.assign(dictionaries.zh, {
+      workingPulse:'会话运行灯', 'workingPulse.description':'只调整工作区卡片里的运行灯，不影响等待确认的慢闪。',
+      'workingPulse.steps':'分段闪烁', 'workingPulse.breathe':'平滑呼吸', 'workingPulse.steady':'常亮',
+      workingPace:'运行灯节奏', 'workingPace.slow':'慢', 'workingPace.standard':'标准', 'workingPace.fast':'快'
+    });
+    Object.assign(dictionaries.en, {
+      workingPulse:'Running light', 'workingPulse.description':'Only affects running sessions in workspace cards. The needs-input blink stays independent.',
+      'workingPulse.steps':'Stepped', 'workingPulse.breathe':'Breathe', 'workingPulse.steady':'Steady',
+      workingPace:'Running light speed', 'workingPace.slow':'Slow', 'workingPace.standard':'Standard', 'workingPace.fast':'Fast'
+    });
+
     // Semantic statuses are intentionally owned by the original application.
     function tokenOverrides(canvas, inputPalettes) {
       const palettes = normalizePalettes(inputPalettes);
@@ -174,7 +188,7 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off' };
+      const preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off' };
 
       try {
         const stored = localStorage.getItem(PREF);
@@ -191,6 +205,8 @@ window.__ModuleLoader__.load({
       try { preferences.question = localStorage.getItem(QUESTION_PREF) === 'off' ? 'off' : 'on'; } catch {}
       try { preferences.tokensAlert = localStorage.getItem(TOKENS_ALERT_PREF) === 'off' ? 'off' : 'on'; } catch {}
       try { const storedMark = localStorage.getItem(MARK_MOTION_PREF); if (['shell','stall','svg'].includes(storedMark)) preferences.markMotion = storedMark; } catch {}
+      try { const pulse=localStorage.getItem(preferenceKeys.workingPulse); if(WORKING_PULSES.includes(pulse))preferences.workingPulse=pulse; } catch {}
+      try { const pace=localStorage.getItem(preferenceKeys.workingPace); if(WORKING_PACES.includes(pace))preferences.workingPace=pace; } catch {}
       try { preferences.flyout = localStorage.getItem(FLYOUT_PREF) === 'fade' ? 'fade' : 'wipe'; } catch {}
       try { const hold = localStorage.getItem(HOLD_PREF); preferences.transitionHold = ['fast','standard','slow'].includes(hold) ? hold : preferences.transitionHold; } catch {}
       try { const list = localStorage.getItem(MODEL_LIST_PREF); preferences.modelList = ['clustered','flat'].includes(list) ? list : preferences.modelList; } catch {}
@@ -276,6 +292,8 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-question', preferences.question);
           document.documentElement.setAttribute('data-acid-tokens-alert', preferences.tokensAlert);
           document.documentElement.setAttribute('data-acid-mark-motion', preferences.markMotion);
+          document.documentElement.setAttribute('data-acid-working-pulse', preferences.workingPulse);
+          document.documentElement.setAttribute('data-acid-working-pace', preferences.workingPace);
           document.documentElement.setAttribute('data-acid-flyout', preferences.flyout);
           document.documentElement.setAttribute('data-acid-transition-hold', preferences.transitionHold);
           document.documentElement.setAttribute('data-acid-model-list', preferences.modelList);
@@ -285,14 +303,17 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-core-glitch', preferences.coreGlitch);
           if(getMotion()==='off')motionController?.cancel();
         }
-        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.faction !== preferences.faction || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || view.effectivePalettes !== palettes) {
+        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.faction !== preferences.faction || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.workingPulse !== preferences.workingPulse || view.workingPace !== preferences.workingPace || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || view.effectivePalettes !== palettes) {
           view = { ...preferences, mode, effectiveMotion: getMotion(), effectivePalettes: palettes };
           for (const listener of listeners) listener();
         }
       }
       // @fork prefs-keep — preserve untouched options in memory and in storage.
       function updateAppearance(next) {
-        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion, flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch };
+        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
+          workingPulse: WORKING_PULSES.includes(next.workingPulse) ? next.workingPulse : preferences.workingPulse,
+          workingPace: WORKING_PACES.includes(next.workingPace) ? next.workingPace : preferences.workingPace,
+          flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
         // Write only changed fields. Another window may have saved an unrelated
@@ -351,6 +372,7 @@ window.__ModuleLoader__.load({
           'data-acid-question','data-acid-tokens-alert','data-acid-mark-motion','data-acid-flyout',
           'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe',
           'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch',
+          'data-acid-working-pulse','data-acid-working-pace',
           'data-acid-faction','data-acid-busy','data-acid-ground'
         ].map(key => [key, root.getAttribute(key)]);
         const style = document.createElement('style');
@@ -525,12 +547,20 @@ window.__ModuleLoader__.load({
           h('div', { className: 'acid-palette-fields' }, ...['accent', 'signal', 'surface', 'text'].map(field => h(ColorField, { key: field, field, prefix, value: palette[field], t, onColor: color => setPalette({ ...palette, [field]: color }) }))),
           h('div', { className: 'acid-palette-preview', style: { background: palette.surface, color: scheme.text }, 'aria-hidden': true }, h('strong', null, 'Aa / 0123'), h('span', { style: { background: palette.accent, color: scheme.variables['--acid-accent-fore'] } }, 'DS'), h('span', { style: { background: palette.signal, color: scheme.variables['--acid-blue-fore'] } }, '01')),
           h('p', { className: 'acid-contrast-note', role: 'status', 'aria-live': 'polite' }, `${t('contrast')} ${scheme.contrast.toFixed(1)}:1`, scheme.adjusted ? ` · ${t('adjusted')} ${scheme.text}` : '')),
-      // @fork fork-settings-group — keep all ten controls together.
+      // @fork fork-settings-group — keep the fork controls together.
       h('div', { className: 'acid-setting-group' },
         h('p', { className: 'acid-setting-group-title' }, t('forkGroup')),
         h('p', { className: 'acid-setting-group-note' }, t('forkGroup.description')),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-question`},t('question')),h('p',null,t('question.description'))),h('select',{id:`${prefix}-question`,value:state.question||'on',onChange:event=>updateAppearance({question:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`question.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-mark-motion`},t('markMotion')),h('p',null,t('markMotion.description'))),h('select',{id:`${prefix}-mark-motion`,value:state.markMotion||'shell',onChange:event=>updateAppearance({markMotion:event.target.value})},...['shell','stall','svg'].map(value=>h('option',{key:value,value},t(`markMotion.${value}`))))),
+          h('div', { className: 'acid-setting-row' },
+            h('div',null,h('label',{htmlFor:`${prefix}-working-pulse`},t('workingPulse')),h('p',null,t('workingPulse.description'))),
+            h('select',{id:`${prefix}-working-pulse`,value:state.workingPulse,onChange:event=>updateAppearance({workingPulse:event.target.value})},
+              ...WORKING_PULSES.map(value=>h('option',{key:value,value},t(`workingPulse.${value}`))))),
+          h('div', { className: 'acid-setting-row' },
+            h('label',{htmlFor:`${prefix}-working-pace`},t('workingPace')),
+            h('select',{id:`${prefix}-working-pace`,value:state.workingPace,disabled:state.workingPulse==='steady',onChange:event=>updateAppearance({workingPace:event.target.value})},
+              ...WORKING_PACES.map(value=>h('option',{key:value,value},t(`workingPace.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-tokens-alert-global`},t('tokensAlertGlobal')),h('p',null,t('tokensAlertGlobal.description'))),h('select',{id:`${prefix}-tokens-alert-global`,value:state.tokensAlert||'on',onChange:event=>updateAppearance({tokensAlert:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`tokensAlertGlobal.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',null,t('providerColors')),h('p',null,t('providerColors.description'))),h('button',{type:'button',className:'acid-provider-colors-open',onClick:()=>setProviderColorsOpen(open=>!open)},t('providerColors.edit'))),
           providerColorsOpen ? h('div', { className: 'acid-provider-colors' },
