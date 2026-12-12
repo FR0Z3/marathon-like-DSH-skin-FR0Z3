@@ -162,6 +162,17 @@ test('leaving the composer plays the retract instead of dropping the focused cla
   assert.equal(card.classes.has('acid-composer-focused'), true);
   r.advance(2000);
   assert.equal(card.classes.has('acid-composer-focused'), false);
+  // Global cancellation (hidden window or disabled motion) finalizes a blur;
+  // refocus cancels the same run without finalizing it.
+  for (const refocus of [false, true]) {
+    r.events.focusin({ target: input });
+    r.events.focusout({ target: input, relatedTarget: null });
+    r.advance(100);
+    if (refocus) r.events.focusin({ target: input });
+    r.controller.cancel();
+    assert.equal(card.classes.has('acid-composer-focused'), refocus);
+    assert.equal(r.pending(), 0);
+  }
 });
 
 test('with motion off the composer still drops the focused class immediately', () => {

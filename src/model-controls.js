@@ -244,17 +244,21 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       if (event.shiftKey && event.target === controls[0] || !event.shiftKey && event.target === controls.at(-1)) { event.preventDefault(); close(true); }
     }
   }
-  // Plugins such as agent-team register rows into this slot. The host only hands a component its
-  // renderSlot when the registration declares that child slot, so the popover forwards the row
-  // itself — otherwise those plugins register successfully and never appear.
-  const optionsRow = () => typeof renderSlot !== 'function' ? null
-    : h('div', { className:'acid-model-team' }, renderSlot('conversation.input.model.options',
-      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
   // @fork classic-panel
   // The team slot normally lives beside the slider; without that chip use the catalog.
   const targetEffort = intent.current === 'effort';
   // @endfork
-  const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
+  // Plugins such as agent-team register rows into this slot. The host only hands a component its
+  // renderSlot when the registration declares that child slot, so the popover forwards the row
+  // itself — otherwise those plugins register successfully and never appear.
+  const optionsRow = () => {
+    if (typeof renderSlot !== 'function') return null;
+    const slot = renderSlot('conversation.input.model.options',
+      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) });
+    return slot && h('div', { className:'acid-model-team' },
+      h('div', { className: 'acid-model-section' }, h('span', null, targetEffort ? '02' : '01'), t('models.team')), slot);
+  };
+  const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': targetEffort ? t('models.effortTitle') : t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
     h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'RSN.EFRT / AGNT.COOP' : 'RGD.MDL.CTLG'),
@@ -299,7 +303,6 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     ] : []),
     // @fork classic-team-fallback — keep plugin options reachable without an effort chip.
     ...(targetEffort || snapshot.effortLabel === undefined ? [
-    h('div', { className: 'acid-model-section' }, h('span', null, targetEffort ? '02' : '01'), t('models.team')),
     optionsRow(),
     ] : []),
     // @endfork
@@ -309,10 +312,10 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
     h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', disabled,
-      'aria-label':`${t('models.model')}：${modelLabel}`, title:modelLabel, 'aria-expanded':open, 'aria-controls':open?id:undefined,
+      'aria-label':`${t('models.model')}：${modelLabel}`, title:modelLabel, 'aria-expanded':open && !targetEffort, 'aria-controls':open && !targetEffort?id:undefined,
       onClick:event=>toggle('model',event.currentTarget) }, h(ModelGlyph), h('span',{className:'acid-model-name'},modelLabel), h(ModelGlyph,{kind:'chevron'})),
     snapshot.effortLabel !== undefined ? h('button', { ref:effortButton, type:'button', className:'acid-effort-trigger', disabled,
-      'data-max':snapshot.max?'':undefined, 'aria-label':`${t('models.effort')}：${snapshot.effortLabel}`, 'aria-expanded':open, 'aria-controls':open?id:undefined,
+      'data-max':snapshot.max?'':undefined, title:t('models.effortTitle'), 'aria-label':`${t('models.effortTitle')}：${snapshot.effortLabel}`, 'aria-expanded':open && targetEffort, 'aria-controls':open && targetEffort?id:undefined,
       onClick:event=>toggle('effort',event.currentTarget) }, null,
       h(ModelGlyph,{kind:'effort'}),h('span',null,snapshot.effortLabel),h(ModelGlyph,{kind:'chevron'})) : null,
     modal ? createPortal(modal, document.body) : null);

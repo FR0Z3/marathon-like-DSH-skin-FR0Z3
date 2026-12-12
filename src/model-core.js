@@ -546,7 +546,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   const core = snapshot.levels.length
     ? CoreBlock({ levels:snapshot.levels, shownIndex:Math.max(0,shownIndex), nearest:visual.nearest, landed:snapshot.index, motion, coreRef, triggerRef:effortButton, rangeRef:range, rangeProps, label:label ?? t('models.none') })
     : h('p', { className:'acid-model-notice' }, t('models.none'));
-  const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': effortOnly ? t('models.effort') : t('models.title'), 'aria-modal': false,
+  const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': effortOnly ? t('models.effortTitle') : t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', 'data-panel': effortOnly ? 'core' : 'loadout', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
     h('header', { className: 'acid-model-popover-head', 'data-gl-row': '' }, glText(effortOnly ? 'RSN.EFRT / AGNT.COOP' : 'RGD.MDL.CTLG', { className:'acid-model-eyebrow' }), h('h2', null, effortOnly ? t('models.effortTitle') : t('models.title')),
@@ -579,10 +579,10 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
     h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', disabled,
-      'aria-label':`${t('models.model')}：${modelLabel}`, title:modelLabel, 'aria-expanded':open, 'aria-controls':open?id:undefined,
+      'aria-label':`${t('models.model')}：${modelLabel}`, title:modelLabel, 'aria-expanded':open && !effortOnly, 'aria-controls':open && !effortOnly?id:undefined,
       onClick:event=>toggle('model',event.currentTarget) }, h(ModelGlyph), h('span',{className:'acid-model-name'},modelLabel), h(ModelGlyph,{kind:'chevron'})),
     snapshot.effortLabel !== undefined ? h('button', { ref:effortButton, type:'button', className:'acid-effort-trigger', disabled,
-      'data-max':snapshot.max?'':undefined, 'data-rc':snapshot.index>=0?String(Math.round(rcState(snapshot.levels[snapshot.index])[1])):undefined, 'aria-label':`${t('models.effort')}：${snapshot.effortLabel}`, 'aria-expanded':open, 'aria-controls':open?id:undefined,
+      'data-max':snapshot.max?'':undefined, 'data-rc':snapshot.index>=0?String(Math.round(rcState(snapshot.levels[snapshot.index])[1])):undefined, title:t('models.effortTitle'), 'aria-label':`${t('models.effortTitle')}：${snapshot.effortLabel}`, 'aria-expanded':open && effortOnly, 'aria-controls':open && effortOnly?id:undefined,
       onClick:event=>toggle('effort',event.currentTarget) }, null,
       h(ModelGlyph,{kind:'effort'}),glText(snapshot.effortLabel),h(ModelGlyph,{kind:'chevron'})) : null,
     modal ? createPortal(modal, document.body) : null);

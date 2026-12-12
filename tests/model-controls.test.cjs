@@ -158,13 +158,26 @@ function openPanel(mode,reasoning,chip='model') {
 for(const mode of ['classic','core-split','core'])test(`${mode}: flat pins just the selected pair and the team slot always has an entrance`,()=>{
   const slot=n=>n.props.key==='conversation.input.model.options';
   for(const levels of [false,true]){
-    const {render,find}=openPanel(mode,levels),panel=render();
+    const {render,find,props}=openPanel(mode,levels),panel=render();
+    assert.equal(find(panel,n=>n.props.className==='acid-model-trigger').props['aria-expanded'],true);
+    if(levels)assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],false);
     assert.equal(!!find(panel,slot),!levels||mode==='core');
+    props.renderSlot=()=>null;
+    assert.equal(find(render(),n=>n.children?.includes('models.team')),undefined,'no empty team heading');
     const list=find(panel,n=>n.props.role==='listbox');
     const rows=list.children.filter(Boolean);
     assert.deepEqual(rows.map(n=>n.props.key),['["p","m"]','["z","m"]','["p","a"]']);
   }
-  const effort=openPanel(mode,true,'effort');assert.ok(effort.find(effort.render(),slot));
+  const effort=openPanel(mode,true,'effort');let slots=0;
+  effort.props.renderSlot=(key,props)=>{slots++;return {type:'slot',props:{...props,key}};};
+  const panel=effort.render(),team=effort.find(panel,slot);
+  assert.equal(slots,1);assert.equal(team.props.locked,false);
+  const trigger=effort.find(panel,n=>n.props.className==='acid-effort-trigger');
+  assert.equal(trigger.props.title,'models.effortTitle');assert.equal(trigger.props['aria-expanded'],true);
+  assert.equal(effort.find(panel,n=>n.props.className==='acid-model-trigger').props['aria-expanded'],false);
+  assert.equal(effort.find(panel,n=>n.props.role==='dialog').props['aria-label'],'models.effortTitle');
+  team.props.reportFailure('retry');assert.ok(effort.find(effort.render(),n=>n.props.role==='alert'));
+  team.props.dismiss();assert.equal(effort.find(effort.render(),slot),undefined);
 });
 
 test('CORE failed saves restore both the range and the controller without replaying MAX',async()=>{

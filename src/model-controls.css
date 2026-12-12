@@ -216,7 +216,8 @@ html[data-acid-core-glitch=off] .acid-core-stripe,html[data-industrial-motion=of
    The host slot outlet renders a display:contents anchor, so the row box has to be styled through
    its child rather than the anchor itself. */
 .acid-model-team{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--acid-rule)}
-.acid-model-team:has(>[data-slot]:empty){display:none}
+.acid-model-team:empty,.acid-model-team:has(>[data-slot]:empty){display:none}
+.acid-model-team>.acid-model-section{margin-top:0}
 .acid-model-team [data-slot]>div{--dsw-radius-md:0;--dsw-radius-full:0;--dsw-alias-brand-primary:var(--acid-accent-display);--dsw-alias-switch-thumb:var(--acid-paper);--dsw-alias-label-primary-foreground:var(--acid-ink);border:1px solid var(--acid-rule);border-left:4px solid transparent;background:transparent;min-height:52px;padding:9px 12px;gap:12px;font-size:14px;font-weight:600}
 .acid-model-team [data-slot]>div:has([aria-checked=true]){border-left-color:var(--acid-accent-display)}
 .acid-model-team [data-slot] [class*=infoButton]{color:var(--acid-accent-display)}
