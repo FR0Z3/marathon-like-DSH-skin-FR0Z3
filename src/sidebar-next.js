@@ -448,6 +448,7 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   const [marker,setMarker]=React.useState(null);
   const listRef=React.useRef(null);
   const [more,setMore]=React.useState(0);
+  // @fork flyout-scroll — count only clipped rows.
   // Rows below the fold, so the list can advertise that it scrolls and hide the hint at the end.
   React.useLayoutEffect(()=>{
     const list=listRef.current;if(!list)return;
@@ -461,7 +462,9 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
     const observer=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;observer?.observe(list);
     return()=>{list.removeEventListener('scroll',measure);observer?.disconnect();};
   },[rows.length]);
+  // @endfork
   React.useEffect(()=>{
+    // @fork flyout-coalesce + flyout-row-identity — keep native targets fresh while batching streaming mutations.
     // Streaming a turn mutates the group's text several times a second; rebuilding the list on
     // every record re-rendered the whole card while a workspace was working. Reads are coalesced
     // to one frame, and a comparison keeps the previous array when nothing visible changed.
@@ -491,6 +494,7 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
     const observer=new MutationObserver(kick);
     observer.observe(state.group,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-expanded','draggable','data-row-key']});
     return()=>{observer.disconnect();if(frame)cancel(frame);};
+    // @endfork
   },[state.group]);
   // One horizontal hover shutter. No snapshot or four-column workspace mask.
   React.useLayoutEffect(()=>{
@@ -512,7 +516,7 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   // stylesheet when new class names appear (token streaming does that several times a second while
   // another session works), and every re-parse would restart a CSS animation at frame 0 — which is
   // exactly why an animation-driven blink looked static. A timer survives that.
-  // @fork attention-blink — the waiting dot blinks by toggling data-acid-attn, never by a CSS
+  // @fork flyout-blink — the waiting dot blinks by toggling data-acid-attn, never by a CSS
   // animation: the skin re-parses its stylesheet whenever new class names appear, and a re-parse
   // restarts CSS animations at frame 0, which made the animated version look static.
   // The motion setting is read from the root attribute: `motion` is the accepted-motion controller
@@ -567,17 +571,22 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
   };
   return createPortal(h('aside',{ref,className:'acid-ws-flyout','data-acid-motion-owned':'flyout','data-placement':up?'up':'down',style,role:'dialog','aria-label':`${state.number} ${state.name}`,onPointerEnter:onEnter,onPointerLeave:onLeave,onFocus:onEnter,onBlur:event=>{if(!event.currentTarget.contains(event.relatedTarget))onLeave();},onKeyDown:event=>{
       if(event.key==='Escape'){event.stopPropagation();onClose(true);return;}
+      // @fork flyout-paging
       if((event.key==='PageDown'||event.key==='PageUp')&&listRef.current){event.preventDefault();const list=listRef.current;list.scrollTop+=(event.key==='PageDown'?1:-1)*Math.max(80,list.clientHeight*0.9);}
+      // @endfork
     }},
     h('header',{className:'acid-ws-fly-head'},
       h('span',{className:'acid-ws-fly-number'},state.number),
       h('span',{className:'acid-ws-fly-title'},h('strong',null,state.name),state.path?h('em',{title:state.path},state.path):null)),
     h('div',{className:'acid-ws-fly-meta'},h('span',null,`CONVERSATIONS ${String(rows.length).padStart(2,'0')}${hidden?` +${hidden}`:''}`),
+      // @fork flyout-new-chat
       create?h('button',{type:'button',className:'acid-ws-fly-new','aria-label':create.getAttribute('aria-label'),title:create.getAttribute('aria-label'),onClick:()=>{motion()?.captureStage();create.click();onClose();}},h('b',{'aria-hidden':true},'+'),'NEW CHAT HERE'):null),
+      // @endfork
     rows.length?h('div',{className:'acid-ws-fly-body'},h('div',{ref:listRef,className:'acid-ws-fly-list',role:'list'},...rows.map(entry=>{
       const status=WORKSPACE_ACTIVITY[sessionActivityRank(statuses.get(entry.key.slice('session:'.length)))];
       const label=status?t(`ws.${status}`):undefined;
       return h('button',{key:entry.key,type:'button',role:'listitem',className:'acid-ws-fly-row','aria-current':entry.selected?'true':undefined,'aria-description':label,
+        // @fork flyout-drop-marker — only forward valid native row drops.
         draggable:entry.draggable,'data-drop-side':marker?.row===entry.row?marker.side:undefined,
         onClick:()=>open(entry),onContextMenu:event=>{event.preventDefault();nativeRow(entry)?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:event.clientX,clientY:event.clientY,button:2}));},
         onDragStart:event=>{
@@ -606,16 +615,25 @@ function WorkspaceFlyout({state,color,custom,onColor,t,onEnter,onLeave,onClose,m
           dropNativeSession(source,entry.row,side);
         },
         onDragEnd:stopDrag},
+        // @endfork
         h('span',{className:'acid-ws-fly-dot','data-status':status,title:label,'aria-hidden':true}),
         h('span',{className:'acid-ws-fly-name'},entry.title),entry.time?h('span',{className:'acid-ws-fly-time'},entry.time):null);
+    // @fork flyout-scroll
     })),...(more>0?[h('span',{className:'acid-ws-fly-more','aria-hidden':true},`↓ ${more} MORE`)]:[])):
+    // @endfork
+      // @fork flyout-empty
       h('p',{className:'acid-ws-fly-empty'},'NO CONVERSATIONS // —'),
+      // @endfork
+    // @fork flyout-overflow-mirror
     overflowLabel?h('button',{type:'button',className:'acid-ws-fly-overflow','aria-expanded':expanded,onClick:()=>overflow.click()},overflowLabel):null,
+    // @endfork
+    // @fork flyout-colour-bar
     h('div',{className:'acid-ws-color'},
       h('button',{type:'button',className:'acid-ws-color-bar','aria-label':t('ws.color')}),
       h('div',{className:'acid-ws-color-editor'},
         h(ColorField,{field:'ws.color',value:color,t,prefix:`acid-ws-${state.id}`,onColor}),
         h('button',{type:'button',className:'acid-ws-color-reset',disabled:!custom,onClick:()=>onColor(null)},t('ws.color.reset'))))),document.body);
+    // @endfork
 }
 
 function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSet='neon',onColor,onPick,onPreview,t,motion,toggleSidebar,statusSource=idleStatusSource}){
@@ -704,6 +722,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       delete group.dataset.acidWsStrip;delete group.dataset.acidWsCount;delete group.dataset.acidWsActive;delete group.dataset.acidWsStatus;const row=group.querySelector('[data-row-key^="workspace:"]');if(row){if(row.dataset.acidTab!==undefined){row.removeAttribute('tabindex');delete row.dataset.acidTab;}row.removeAttribute('aria-label');delete row.dataset.acidCount;const title=row.querySelector(moduleSelector('.wnFoaW_title'));if(title)delete title.dataset.acidFallback;}
     }
   },[list]);
+  // @fork flyout-header
   // Derive the header from current workspace data, not the pointer-enter snapshot.
   // Remeasure after strip placement, not during unrelated streaming renders.
   const entry=fly&&byId.get(fly.id);
@@ -716,6 +735,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
     if(top!==fly.anchor.top||bottom!==fly.anchor.bottom||right!==fly.anchor.left)
       setFly({...fly,anchor:{top,bottom,left:right}});
   },[fly?.group,ordinal,entry?.item.title,entry?.item.name,entry?.item.path,list,tick]);
+  // @endfork
   // Interaction: strips open their workspace; hover/focus opens the flyout.
   React.useEffect(()=>{
     if(!list||!active)return;
@@ -767,8 +787,10 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   if(collapsed)return h(ThinRail,{items,numbers,identity,marks,workspaceId,activity,onPick,onPreview,toggleSidebar,t});
   if(!list||!active)return null;
   const api=timers.current.api||{enter(){},leave(){},close(){}};
+  // @fork flyout-header
   const header=entry&&{...fly,number:formatWorkspaceIndex(ordinal),path:entry.item.path||'',
     name:entry.item.title||entry.item.name||fly.group.querySelector('[data-row-key^="workspace:"]')?.querySelector(moduleSelector('.wnFoaW_title'))?.textContent||fallbackName(entry.item)};
+  // @endfork
   // One mark per strip, portalled after the native row (CSS keeps every other child hidden).
   const stripMarks=groups.map(group=>{const id=group.querySelector('[data-row-key^="workspace:"]')?.dataset.rowKey.slice(10);return id&&marks[id]?createPortal(h(WorkspaceMark,{mark:marks[id],state:activity[id]}),group,'mark:'+id):null;});
   return h(React.Fragment,null,createPortal(h(CommandStack,{tick,t,toggleSidebar}),list),

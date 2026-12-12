@@ -13,7 +13,7 @@
 // - `upstream` says whether upstream implements the same behaviour already: 'no' means the feature
 //   exists only in this fork and must never be dropped; 'partial' means upstream has a different
 //   implementation and the fork version adds something on top.
-// - `restore` is the commit that introduced it, so `git show <sha>` recovers the original code.
+// - `restore` names a reachable commit with the same code marker (`git show <sha>:<file>`).
 
 const FORK_FEATURES = [
   // ── motion ────────────────────────────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ const FORK_FEATURES = [
     file: 'src/accepted-motion.js',
     marker: "hold=kind==='workspace'?workspaceHold(acceptedDuration('workspace',motion))",
     upstream: 'no',
-    restore: '8cdb5ab',
+    restore: 'a68b5c3',
     summary: '工作区遮罩的 hold 与卡片 hold 同步缩放',
   },
   {
@@ -38,23 +38,23 @@ const FORK_FEATURES = [
     file: 'src/accepted-motion.js',
     marker: 'const WORKSPACE_MAX_LAG = 0.80;',
     upstream: 'no',
-    restore: '8cdb5ab',
-    summary: '帧步进上限：长任务最多把翻转延后 80%，避免 560ms 变成数秒',
+    restore: 'c48fe4c',
+    summary: '帧步进上限：长任务最多把翻转延后 80%，避免 800ms 变成数秒',
   },
   {
     id: 'workspace-ordinal-guard',
     file: 'src/accepted-motion.js',
-    marker: "if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)",
+    marker: 'if(index.dataset.ordinal===String(ordinal)&&label.textContent===name){cancelPendingWorkspace();return;}',
     upstream: 'no',
-    restore: 'cc7610a',
+    restore: '051026e',
     summary: '序数/名字未变时不重启翻转（masthead 因活动、配色、会话列表重渲会打断正在播的动画）',
   },
   {
     id: 'workspace-ticket',
     file: 'src/accepted-motion.js',
-    marker: 'const ticket=++workspaceTicket;',
+    marker: 'pendingWorkspace={button,index,label,ordinal,name};',
     upstream: 'no',
-    restore: 'c1ac440',
+    restore: '051026e',
     summary: '翻转延后两帧启动，避开同一 tick 的主题/表头重渲；新切换用 ticket 作废未启动的那次',
   },
   {
@@ -98,7 +98,6 @@ const FORK_FEATURES = [
     summary: '取消转场 120ms 淡出，下一次翻转立刻接管，避免图层重叠',
   },
 
-  // ── model panels ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'mark-fill-handback',
     file: 'src/accepted-motion.js',
@@ -128,17 +127,17 @@ const FORK_FEATURES = [
   {
     id: 'classic-cluster',
     file: 'src/model-controls.js',
-    marker: 'const currentKey = [state.current?.provider, state.current?.model]',
+    marker: 'if (aOwn !== bOwn) return aOwn ? -1 : 1;',
     upstream: 'no',
-    restore: '9436902',
+    restore: '051026e',
     summary: '当前模型置顶 + 按 provider 聚簇 + 右侧徽标 + 左侧色条',
   },
   {
     id: 'core-cluster',
     file: 'src/model-core.js',
-    marker: 'function coreProviderHue(value)',
+    marker: 'if (aOwn !== bOwn) return aOwn ? -1 : 1;',
     upstream: 'no',
-    restore: '612372c',
+    restore: '051026e',
     summary: 'CORE 面板同样应用聚簇/置顶/徽标/色条（合并时曾漏掉）',
   },
   {
@@ -154,23 +153,23 @@ const FORK_FEATURES = [
     file: 'src/model-core.js',
     marker: "localStorage.setItem('dsh-industrial-acid-skin:providers'",
     upstream: 'no',
-    restore: 'e51b9ef',
+    restore: '9259f7d',
     summary: 'CORE 面板同样回写 provider 列表，否则设置页的提供方配色列表恒为空',
   },
   {
     id: 'model-empty-store',
     file: 'src/model-controls.js',
-    marker: 'failures: Object.freeze([])',
+    marker: 'getSnapshot: () => EMPTY_MODEL_SNAPSHOT',
     upstream: 'no',
-    restore: '8eb196a',
-    summary: '目录未就绪的兜底 store 必须含 failures，否则打开弹层抛错回退原生',
+    restore: 'a042841',
+    summary: '目录未就绪时返回稳定快照并保留 failures，避免循环重绘或弹层报错',
   },
 
   // ── settings ─────────────────────────────────────────────────────────────────────────────────
   {
     id: 'fork-settings-group',
     file: 'src/client.js',
-    marker: "'forkGroup'",
+    marker: "t('forkGroup')",
     upstream: 'no',
     restore: '93a057c',
     summary: 'Fork 专属设置组（模型列表/色条/配色/斜纹/思考面板/CORE 故障）',
@@ -180,15 +179,15 @@ const FORK_FEATURES = [
     file: 'src/client.js',
     marker: 'function loadPreferences(config = {}, base = null)',
     upstream: 'no',
-    restore: 'c177b19',
+    restore: '051026e',
     summary: '统一偏好读取；storage 事件不再用局部字面量重建导致字段丢失',
   },
   {
     id: 'prefs-keep',
     file: 'src/client.js',
-    marker: 'effortPanel: [\'classic\',\'core\',\'core-split\'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel,',
+    marker: 'localStorage.setItem(preferenceKeys[field],',
     upstream: 'no',
-    restore: 'd8ca0a8',
+    restore: '051026e',
     summary: '局部更新保留未传字段，避免切换一个设置重置另一个',
   },
 
@@ -204,17 +203,17 @@ const FORK_FEATURES = [
   {
     id: 'hud-subagent-counts',
     file: 'src/shell.js',
-    marker: 'industrial-acid/subagents',
+    marker: "await hostRpc('industrial-acid/subagents',{workspaces:ids})",
     upstream: 'no',
-    restore: '61b93c5',
+    restore: 'eaf160b',
     summary: '运行中子智能体计数，工作区仍在跑时不判 done',
   },
   {
     id: 'subagent-per-workspace',
     file: 'src/subagents-host.js',
-    marker: 'readable',
+    marker: 'entry.running += result.running;',
     upstream: 'no',
-    restore: 'd5f0532',
+    restore: 'eaf160b',
     summary: '按工作区独立判断完整性，一个失败不截断其它工作区的计数',
   },
   {
@@ -228,15 +227,15 @@ const FORK_FEATURES = [
   {
     id: 'flyout-blink',
     file: 'src/sidebar-next.js',
-    marker: "node.dataset.acidAttn=on?'1':'0'",
+    marker: "if(reduced?.matches||globalThis.document?.documentElement?.getAttribute?.('data-industrial-motion')==='off')",
     upstream: 'no',
-    restore: '53df133',
+    restore: 'a68b5c3',
     summary: '等待用户干预的会话灯闪烁；用属性切换而不是 CSS 动画（皮肤重解析样式表会重启动画）',
   },
   {
     id: 'flyout-status-dots',
     file: 'src/sidebar-next.css',
-    marker: '.acid-ws-fly-dot[data-status=attention]{',
+    marker: '.acid-ws-flyout[data-acid-attn="1"] .acid-ws-fly-dot[data-status=attention]{opacity:.3!important}',
     upstream: 'no',
     restore: '53df133',
     summary: '会话状态灯：attention 用待办色（可全局覆盖），working 蓝、done 绿；marathon 变方块',
@@ -244,7 +243,7 @@ const FORK_FEATURES = [
   {
     id: 'flyout-paging',
     file: 'src/sidebar-next.js',
-    marker: "'PageDown'",
+    marker: "event.key==='PageDown'||event.key==='PageUp'",
     upstream: 'no',
     restore: '95a8dfe',
     summary: '悬停卡 PageUp/PageDown 翻页，列表获取焦点后键盘可滚动',
@@ -292,10 +291,107 @@ const FORK_FEATURES = [
   {
     id: 'flyout-coalesce',
     file: 'src/sidebar-next.js',
-    marker: 'coalesce',
+    marker: 'if(!frame)frame=schedule(read);',
     upstream: 'no',
-    restore: '746247e',
+    restore: 'a68b5c3',
     summary: '悬停卡行读取合帧，避免每次 token 重建列表',
+  },
+
+  {
+    id: 'classic-team-fallback',
+    file: 'src/model-controls.js',
+    marker: '...(targetEffort || snapshot.effortLabel === undefined ? [',
+    upstream: 'no',
+    restore: '051026e',
+    summary: '无思考按钮时，经典面板将团队行移回模型目录',
+  },
+  {
+    id: 'core-team-fallback',
+    file: 'src/model-core.js',
+    marker: 'showEffort || snapshot.effortLabel === undefined ? optionsRow() : null',
+    upstream: 'no',
+    restore: '051026e',
+    summary: 'CORE 拆分面板没有思考按钮时保留协作入口',
+  },
+  {
+    id: 'core-rollback',
+    file: 'src/model-core.js',
+    marker: 'submittedCore.land(Math.max(0, saved), { quiet: true });',
+    upstream: 'partial',
+    restore: '051026e',
+    summary: '思考等级保存失败，CORE 安静回滚到宿主快照',
+  },
+  {
+    id: 'core-glitch-off',
+    file: 'src/model-controls.css',
+    marker: 'html[data-acid-core-glitch=off] .acid-core-stripe',
+    upstream: 'no',
+    restore: '051026e',
+    summary: 'CORE 故障动效关闭时停用 MAX 斜纹',
+  },
+  {
+    id: 'workspace-direction',
+    file: 'src/shell.js',
+    marker: "workspace.index>(last.index??0)?'left-right':'right-left'",
+    upstream: 'partial',
+    restore: 'a68b5c3',
+    summary: '按工作区序号传入有效遮罩方向',
+  },
+  {
+    id: 'workspace-return',
+    file: 'src/workspaces.js',
+    marker: 'activeAcceptedMotion?.cancelPendingWorkspace();',
+    upstream: 'no',
+    restore: '051026e',
+    summary: '快速切回时丢弃过期的两帧翻转请求',
+  },
+  {
+    id: 'working-dot',
+    file: 'src/chrome.css',
+    marker: 'html[data-acid-chrome=marathon][data-industrial-motion=off] .acid-ws-fly-dot',
+    upstream: 'partial',
+    restore: 'a68b5c3',
+    summary: '运行灯跟随动效开关，不以强制透明度覆盖动画',
+  },
+  {
+    id: 'flyout-header',
+    file: 'src/sidebar-next.js',
+    marker: 'number:formatWorkspaceIndex(ordinal),path:entry.item.path',
+    upstream: 'partial',
+    restore: 'a68b5c3',
+    summary: '悬停卡标题、编号与位置跟随重排和重命名',
+  },
+  {
+    id: 'flyout-row-identity',
+    file: 'src/sidebar-next.js',
+    marker: 'before.row!==after.row||before.draggable!==after.draggable',
+    upstream: 'partial',
+    restore: 'a68b5c3',
+    summary: '刷新原生节点和 draggable 快照，不能只比较可见文本',
+  },
+  {
+    id: 'live-roots',
+    file: 'src/subagents-host.js',
+    marker: 'sessions.filter(key => !live || live.has(key))',
+    upstream: 'no',
+    restore: 'eaf160b',
+    summary: '按在线根会话过滤目录，不再截断前 12 条',
+  },
+  {
+    id: 'catalog-errors',
+    file: 'src/subagents-host.js',
+    marker: "if (row.kind === 'diagnostic') errors.push",
+    upstream: 'no',
+    restore: 'eaf160b',
+    summary: '子目录诊断导致部分计数，不得缓存为成功结果',
+  },
+  {
+    id: 'focus-corners',
+    file: 'src/accepted-motion.js',
+    marker: "decorateButton(button)&&keyButton(button))button.dataset.acidKey=''",
+    upstream: 'partial',
+    restore: 'a68b5c3',
+    summary: '首次 Tab 进入关键按钮时也启用角标',
   },
 
   // ── build ────────────────────────────────────────────────────────────────────────────────────
@@ -310,16 +406,6 @@ const FORK_FEATURES = [
 ];
 
 // Files scanned for @fork/@endfork markers. Kept here so the tool and the test agree on the list.
-const FORK_MARKER_FILES = [
-  'src/accepted-motion.js',
-  'src/model-controls.js',
-  'src/model-core.js',
-  'src/client.js',
-  'src/shell.js',
-  'src/sidebar-next.js',
-  'src/subagents-host.js',
-  'src/question-acid.css',
-  'tools/build.cjs',
-];
+const FORK_MARKER_FILES = [...new Set([...FORK_FEATURES.map(feature => feature.file), 'src/question-acid.css'])];
 
 module.exports = { FORK_FEATURES, FORK_MARKER_FILES };

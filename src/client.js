@@ -166,6 +166,7 @@ window.__ModuleLoader__.load({
       return index < 0 ? null : { index: numbers?.[String(items[index].workspaceId)] ?? index + 1, workspaceId: items[index].workspaceId, title: items[index].title || items[index].name || items[index].path?.split(/[\\/]/).filter(Boolean).at(-1) || '' };
     }
 
+    // @fork prefs-reader
     // Single reader for both the first paint and cross-window storage events: the old handler
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
@@ -195,6 +196,7 @@ window.__ModuleLoader__.load({
       try { const raw = localStorage.getItem(CORE_GLITCH_PREF); preferences.coreGlitch = raw === 'on' ? 'on' : 'off'; } catch {}
       return preferences;
     }
+    // @endfork
 
     function apply(ctx, config = {}) {
       let preferences = loadPreferences(config);
@@ -276,6 +278,7 @@ window.__ModuleLoader__.load({
           for (const listener of listeners) listener();
         }
       }
+      // @fork prefs-keep — preserve untouched options in memory and in storage.
       function updateAppearance(next) {
         const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion, flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch };
         if(next.sidebarStyle==='next')activateSidebar('next');
@@ -293,6 +296,7 @@ window.__ModuleLoader__.load({
         }
         refreshTokens?.();
       }
+      // @endfork
       const setWorkspaceColor=(id,color)=>{
         const colors={...preferences.workspaceColors};
         if(color===null)delete colors[id];else{const hex=normalizeHex(color,null);if(!hex)return;colors[id]=hex;}
@@ -504,6 +508,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'acid-palette-fields' }, ...['accent', 'signal', 'surface', 'text'].map(field => h(ColorField, { key: field, field, prefix, value: palette[field], t, onColor: color => setPalette({ ...palette, [field]: color }) }))),
           h('div', { className: 'acid-palette-preview', style: { background: palette.surface, color: scheme.text }, 'aria-hidden': true }, h('strong', null, 'Aa / 0123'), h('span', { style: { background: palette.accent, color: scheme.variables['--acid-accent-fore'] } }, 'DS'), h('span', { style: { background: palette.signal, color: scheme.variables['--acid-blue-fore'] } }, '01')),
           h('p', { className: 'acid-contrast-note', role: 'status', 'aria-live': 'polite' }, `${t('contrast')} ${scheme.contrast.toFixed(1)}:1`, scheme.adjusted ? ` · ${t('adjusted')} ${scheme.text}` : ''),
+      // @fork fork-settings-group — keep all ten controls together.
       h('div', { className: 'acid-setting-group' },
         h('p', { className: 'acid-setting-group-title' }, t('forkGroup')),
         h('p', { className: 'acid-setting-group-note' }, t('forkGroup.description')),
@@ -525,6 +530,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-hold`},t('transitionHold')),h('p',null,t('transitionHold.description'))),h('select',{id:`${prefix}-hold`,value:state.transitionHold||'standard',onChange:event=>updateAppearance({transitionHold:event.target.value})},...['fast','standard','slow'].map(value=>h('option',{key:value,value},t(`transitionHold.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-flyout`},t('flyout')),h('p',null,t('flyout.description'))),h('select',{id:`${prefix}-flyout`,value:state.flyout||'wipe',onChange:event=>updateAppearance({flyout:event.target.value})},...['wipe','fade'].map(value=>h('option',{key:value,value},t(`flyout.${value}`))))),
       ),
+      // @endfork
           h(TokenActivitySettings, { t, store: activityStore, prefix, useAppearance, updateAppearance }));
       }
 
@@ -564,6 +570,7 @@ window.__ModuleLoader__.load({
       register('plugins.row.config', 'industrial.acid.config', props => h(PluginConfigPage, { ...props, useAppearance, updateAppearance }), { key: 'marathon-like-dsh-skin-fr0z3#acid-skin-fr0z3' });
       register('settings.general.item', 'industrial.canvas', CanvasRow, { order: 12 });
       register('settings.general.item', 'industrial.marathon', props=>h(MarathonSettings,{...props,useMarathon,store:marathonStore,play:playMarathon,applyTheme:()=>updateAppearance({palettes:MARATHON_THEME})}), { order: 13 });
+      // @fork panel-dispatch
       // Classic split is the default; CORE is the upstream 3.3.0 panel behind a fork switch.
       // Read the stored preference, not the root attribute: apply() installs before syncAppearance()
       // writes the attribute, so on a fresh page the attribute is still absent.
@@ -572,6 +579,7 @@ window.__ModuleLoader__.load({
       if (!modelPanelMode || modelPanelMode === 'classic') modelPanelMode = document.documentElement.getAttribute('data-acid-effort-panel') || 'classic';
       if (modelPanelMode === 'classic') installModelControls(ctx, useAppearance);
       else installCoreControls(ctx, useAppearance);
+      // @endfork
     }
 
     return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };

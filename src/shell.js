@@ -340,7 +340,9 @@ function Masthead(props){
     else{cancelWorkspaceHeader();context.current.querySelector('#workspace-index').textContent='—';delete context.current.querySelector('#workspace-index').dataset.ordinal;context.current.querySelector('#workspace-name').textContent=props.t('none');context.current.setAttribute('aria-label',props.t('workspace'));}
     if(last&&workspace&&last.workspaceId!==workspace.workspaceId){
       const number=formatWorkspaceIndex(workspace.index);
+      // @fork workspace-direction
       props.motion()?.revealStage('workspace',workspace.index>(last.index??0)?'left-right':'right-left',{number,label:`WS ${number} · ${workspace.title}`,mark:context.current?.querySelector('.acid-context-mark .acid-ws-mark-host')?.innerHTML});
+      // @endfork
     }
     else if(last&&last.panel!==panel)props.motion()?.revealStage('page','down-up',{label:`→ ${panelLabel(panel)}`});
     previous.current={...workspace,panel};syncWorkspaceOrdinals(items,workspaceNumbers(items),appearance.workspaceColors);
@@ -437,6 +439,7 @@ function Masthead(props){
           // Today's total with the live arrival rate beside it (dot-motion.js draws the meter).
           ?h('b',{className:'acid-hud-tokens'},h('span',null,value),h('canvas',{className:'acid-hud-rate','aria-hidden':true,ref:canvas=>props.dots?.()?.attachRate(canvas)}))
           :h('b',null,value)))),
+      // @fork hud-stacked-label — session counts and child counts use different lines.
       h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},h('i',null,'BGD'),h('b',null,'OPS')),
         ops.length?ops.slice(0,OPS_VISIBLE).map(id=>{
           const state=liveActivity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
@@ -447,6 +450,7 @@ function Masthead(props){
           }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state],sessions>1?('·'+sessions):null),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
         }):h('span',{className:'acid-hud-quiet'},'ALL QUIET'),
         ops.length>OPS_VISIBLE?h('span',{className:'acid-hud-more'},`+${ops.length-OPS_VISIBLE}`):null)),
+      // @endfork
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},
       // On macOS the desktop bridge offers no minimize or zoom channel at all, so those two
       // buttons are present but disabled rather than silently dead. Closing is wired, because

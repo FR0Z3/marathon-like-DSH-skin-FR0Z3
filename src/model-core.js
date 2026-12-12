@@ -465,10 +465,12 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
       pending.current = false;
       if (!accepted) {
         expectedSelection.current = null;
+        // @fork core-rollback — a failed save must undo the optimistic visual landing.
         if (keepPosition && mounted.current && submittedCore && coreRef.current === submittedCore) {
           const saved = coreModelSnapshot(store.getSnapshot()).index;
           submittedCore.land(Math.max(0, saved), { quiet: true });
         }
+        // @endfork
       }
       if (mounted.current && (!accepted || !keepPosition)) setDraft(null);
     }
@@ -486,7 +488,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   const modelLabel = snapshot.modelLabel || t(state.status === 'loading' ? 'models.loading' : 'models.choose');
   const modelRows = state.groups.flatMap(group => group.models.map(model => ({ group, model })))
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
-  // <fork> Same catalogue rules as the classic panel: current model pinned first, providers
+  // @fork core-cluster — same catalogue rules as the classic panel: current model pinned first, providers
   // clustered so identical names stay adjacent, one right-aligned provider badge, and the
   // provider stripe from the fork settings.
   const listMode = globalThis.document?.documentElement?.dataset?.acidModelList === 'flat' ? 'flat' : 'clustered';
@@ -507,6 +509,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     if (custom) return custom;
     return stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${coreProviderHue(group.id)} 65% 52%)`;
   };
+  // @endfork
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -526,10 +529,11 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
       { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
   // The effort chip opens the core on its own (#28); the model chip keeps the catalogue with the core under it.
   const effortOnly = intent.current === 'effort';
-  // <fork> CORE visuals in the split layout: model chip shows only the catalogue, the effort
+  // @fork core-team-fallback — CORE visuals in the split layout: model chip shows only the catalogue, the effort
   // chip keeps the core, the range hint and the agent-team rows.
   const coreSplit = globalThis.document?.documentElement?.dataset?.acidEffortPanel === 'core-split';
   const showEffort = !coreSplit || effortOnly;
+  // @endfork
   const rangeProps = { id:`${id}-range`, type:'range', min:0, max:Math.max(0,snapshot.levels.length-1), step:1,
     value:Math.max(0,shownIndex), disabled:disabled || snapshot.levels.length < 2,
     'aria-label':t('models.effort'), 'aria-valuetext':label ?? '',
@@ -568,7 +572,9 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     showEffort && snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
+    // @fork core-team-fallback — no chip means the catalog owns the options slot.
     showEffort || snapshot.effortLabel === undefined ? optionsRow() : null,
+    // @endfork
     h('footer', { className:'acid-model-note', role:'status', 'data-gl-row':'' }, glText('DSH CORE', { className:'acid-model-note-code', 'aria-hidden':true }), h('span', null, busy ? t('models.saving') : t('models.next')))) : null;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },

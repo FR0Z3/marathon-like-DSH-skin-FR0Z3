@@ -86,7 +86,7 @@ node --test tests/*.test.cjs    # 全套测试
 - 客户端改动：刷新页面即可；
 - host 半边（`token-activity-host.js`、`subagents-host.js`、`desktop-icon-host.js`）改动需要**冷启动** DSH。
 
-当前测试口径：**148 pass / 1 skip / 0 fail**。
+合并上游时运行 `node tools/verify-fork.cjs --history`：逐项检查源码中的同名 `@fork` 块、唯一代码标记以及可从当前分支恢复的历史实现。此命令要求完整 Git 历史；浅克隆可先运行不带 `--history` 的本地检查。设置 `DSH_ASAR` 指向安装目录下的 `app.asar` 可同时运行宿主样式兼容性测试。
 
 ## 路线图
 

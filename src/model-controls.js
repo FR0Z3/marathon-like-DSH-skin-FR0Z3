@@ -100,8 +100,10 @@ const EMPTY_MODEL_STORE = Object.freeze({
   getSnapshot: () => EMPTY_MODEL_SNAPSHOT
 });
 // @endfork
+// @fork classic-panel — retain a separate catalog and effort/agent-team dialog.
 function IndustrialModelControls({ locked, available, directory, load, select, t, renderSlot, useAppearance }) {
   const store = directory ?? EMPTY_MODEL_STORE;
+// @endfork
   const state = React.useSyncExternalStore(fn => store.subscribe(fn), () => store.getSnapshot());
   const appearance = useAppearance(), motion = appearance.effectiveMotion;
   const accent = (appearance.effectivePalettes ?? appearance.palettes)[appearance.mode].accent;
@@ -203,6 +205,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     submit(effortSelection(state.current, level), false, true);
   }
   const modelLabel = snapshot.modelLabel || t(state.status === 'loading' ? 'models.loading' : 'models.choose');
+  // @fork classic-cluster — selected model first; preserve host order in flat mode.
   const currentKey = [state.current?.provider, state.current?.model].join('\u0000');
   const modelRows = state.groups.flatMap(group => group.models.map(model => ({ group, model })))
     .filter(({ group, model }) => `${group.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -229,6 +232,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     if (custom) return custom;
     return stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${providerHue(group.id)} 65% 52%)`;
   };
+  // @endfork
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
@@ -246,8 +250,10 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const optionsRow = () => typeof renderSlot !== 'function' ? null
     : h('div', { className:'acid-model-team' }, renderSlot('conversation.input.model.options',
       { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
+  // @fork classic-panel
   // The team slot normally lives beside the slider; without that chip use the catalog.
   const targetEffort = intent.current === 'effort';
+  // @endfork
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
@@ -291,10 +297,12 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       : h('p', { className:'acid-model-notice' }, t('models.none')),
     snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
     ] : []),
+    // @fork classic-team-fallback — keep plugin options reachable without an effort chip.
     ...(targetEffort || snapshot.effortLabel === undefined ? [
     h('div', { className: 'acid-model-section' }, h('span', null, targetEffort ? '02' : '01'), t('models.team')),
     optionsRow(),
     ] : []),
+    // @endfork
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
     h('footer', { className:'acid-model-note', role:'status' }, busy ? t('models.saving') : t('models.next'))) : null;

@@ -28,7 +28,7 @@ function cancelWorkspaceHeader(){
 
 async function updateWorkspaceHeader(button,ordinal,name,motion='off'){
   const index=button.querySelector('#workspace-index'),label=button.querySelector('#workspace-name');
-  // @fork workspace-ticket — A → B → A can still have B queued. Invalidate the
+  // @fork workspace-return — A → B → A can still have B queued. Invalidate the
   // start, not the animation already playing on an unchanged header.
   if(Number(index.dataset.ordinal)===ordinal&&label.textContent===name){
     activeAcceptedMotion?.cancelPendingWorkspace();return;

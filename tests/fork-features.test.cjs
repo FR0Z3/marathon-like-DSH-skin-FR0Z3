@@ -1,39 +1,39 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { FORK_FEATURES, FORK_MARKER_FILES } = require('../tools/fork-features.cjs');
+const { FORK_FEATURES } = require('../tools/fork-features.cjs');
+const { inspectFile, verifySources, fullHistory, verifyHistory } = require('../tools/verify-fork.cjs');
 
-const root = path.join(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+test('each fork marker is unique code inside its named source block', () => {
+  const {markerProblems,missing} = verifySources();
+  assert.deepEqual(markerProblems, []);
+  assert.deepEqual(missing.map(f=>`${f.id}: git show ${f.restore}:${f.file}`), []);
+});
 
-test('every fork-only feature still exists in the source', () => {
-  const missing = FORK_FEATURES.filter(feature => {
-    try { return !read(feature.file).includes(feature.marker); }
-    catch { return true; }
+test('a stray close, wrong block, duplicated line or commented-out implementation cannot pass', () => {
+  const feature = {id:'demo',marker:'run();'};
+  const check = text => inspectFile('demo.js',text,[feature]);
+  const wrap = text => `// @fork demo\n${text}\n// @endfork`;
+  assert.deepEqual(check(wrap('run();')).hits.get('demo'), [{line:2,inside:true}]);
+  assert.equal(check(wrap('run(); run();')).hits.get('demo').length,2);
+  assert.equal(check(wrap('// run();\n/* run(); */\n/*\nrun();\n*/')).hits.get('demo').length,0);
+  assert.equal(check(wrap('other();')+'\nrun();').hits.get('demo')[0].inside,false);
+  assert.equal(check('// @endfork\n// @fork demo').problems.length,2);
+  assert.equal(check(wrap('run();').replace('demo','unknown')).problems.length,1);
+});
+
+test('the manifest has unique IDs, summaries and well-formed restoration data', () => {
+  assert.ok(FORK_FEATURES.length);
+  assert.equal(new Set(FORK_FEATURES.map(f=>f.id)).size,FORK_FEATURES.length);
+  for (const {id,restore,upstream,summary,marker} of FORK_FEATURES) {
+    assert.match(restore,/^[0-9a-f]{7,40}$/,id);
+    assert.ok(['no','partial'].includes(upstream),id);
+    assert.ok(summary?.length>=4 && marker?.trim(),id);
+  }
+});
+
+test('each recovery commit is reachable from HEAD and contains the code at the recorded path',
+  {skip:fullHistory()?false:'restore checks require full Git history'},()=>{
+    assert.deepEqual(verifyHistory(),[]);
+    const feature=FORK_FEATURES.find(f=>f.id==='provider-list-write');
+    assert.equal(verifyHistory([{...feature,restore:'e51b9ef'}]).length,1,'the old pointer must fail');
   });
-  assert.deepEqual(missing.map(feature => `${feature.id} (${feature.file})`), [],
-    'a fork feature is gone — recover it with `git show <restore>:<file>` from tools/fork-features.cjs');
-});
-
-test('every @fork block is closed', () => {
-  const problems = [];
-  for (const file of FORK_MARKER_FILES) {
-    let text;
-    try { text = read(file); } catch { continue; }
-    const opens = (text.match(/@fork\b/g) ?? []).length;
-    const closes = (text.match(/@endfork\b/g) ?? []).length;
-    if (opens !== closes) problems.push(`${file}: ${opens} @fork vs ${closes} @endfork`);
-  }
-  assert.deepEqual(problems, []);
-});
-
-test('the manifest points at commits that exist and carry the feature', () => {
-  const problems = [];
-  for (const feature of FORK_FEATURES) {
-    if (!/^[0-9a-f]{7,40}$/.test(feature.restore)) { problems.push(`${feature.id}: restore is not a sha`); continue; }
-    if (typeof feature.upstream !== 'string') problems.push(`${feature.id}: upstream flag missing`);
-    if (typeof feature.summary !== 'string' || feature.summary.length < 4) problems.push(`${feature.id}: summary missing`);
-  }
-  assert.deepEqual(problems, []);
-});

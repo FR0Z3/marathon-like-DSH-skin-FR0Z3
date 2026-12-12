@@ -17,6 +17,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Verify fork recovery commits, not just the current tree.
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

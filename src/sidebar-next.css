@@ -95,6 +95,7 @@ html[data-acid-sidebar=next] [data-acid-ws-strip] .wnFoaW_projectRow:focus-visib
 .acid-ws-fly-row[data-drop-side]:before{content:'';position:absolute;inset-inline:0;height:2px;background:currentColor;pointer-events:none}
 .acid-ws-fly-row[data-drop-side=before]:before{top:0}
 .acid-ws-fly-row[data-drop-side=after]:before{bottom:0}
+/* @fork flyout-status-dots — keep the attention toggle independent of CSS animation. */
 .acid-ws-fly-dot{box-sizing:border-box;width:7px;height:7px;border:1px solid currentColor;border-radius:50%;opacity:.38}
 .acid-ws-fly-dot[data-status]{border:0;opacity:1}
 /* A session that waits for the user. The dot exists only inside the flyout card, so the blink
@@ -112,6 +113,7 @@ html[data-acid-sidebar=next] [data-acid-ws-strip] .wnFoaW_projectRow:focus-visib
 .acid-ws-flyout[data-acid-attn="1"] .acid-ws-fly-dot[data-status=attention]{opacity:.3!important}
 .acid-ws-fly-dot[data-status=working]{background:#3568E2}
 .acid-ws-fly-dot[data-status=done]{background:#087F52}
+/* @endfork */
 .acid-ws-fly-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acid-ws-fly-time{font:10px/1 var(--acid-mono);opacity:.7;white-space:nowrap}
 .acid-ws-fly-empty{margin:0;padding:14px 12px;font:10px/1.4 var(--acid-mono);letter-spacing:.1em;opacity:.65}

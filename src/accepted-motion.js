@@ -4,7 +4,7 @@ let activeAcceptedMotion;
 // would silently disable composer decoration for the whole session.
 const composerSelector=()=>moduleSelector('[data-composer-card=true],.RlGAzG_card');
 const KEY_BUTTONS='.acid-masthead button,.acid-ws-command,.acid-drawer-handle,.acid-thin-expand,.acid-dialog button';
-// @fork motion-timing — the fork's flip is 800 ms, not upstream's 560: the LED decode needs the
+// @fork motion-timing-profile — the fork's flip is 800 ms, not upstream's 560: the LED decode needs the
 // longer pass to read as a decode rather than a flash. Everything below is tuned against it.
 const ACCEPTED_MOTION = Object.freeze({hover:300,press:380,page:600,workspace:800,menu:500,dialog:600,composer:360,trace:500,signal:1200});
 // @endfork
@@ -44,7 +44,7 @@ function nativePaneKey(pane,panel) {
 
 // Mask v3 (print slab). Columns per event: workspace 4, page and side panels 3, dialog 2, menus 1.
 const MASK_COLUMNS=Object.freeze({workspace:4,page:3,columns:3,dialog:2,trace:1,menu:1,hover:1});
-// @fork motion-timing — a session switch (3 columns) shares the workspace slab's 150/90/180, so
+// @fork motion-timing-profile — a session switch (3 columns) shares the workspace slab's 150/90/180, so
 // it reads as a switch instead of a 360 ms pass with almost no pause.
 const MASK_TIMING=Object.freeze({4:{enter:150,hold:90,exit:180},3:{enter:150,hold:90,exit:180},2:{enter:75,hold:30,exit:105},1:{enter:60,hold:15,exit:90}});
 // @endfork
@@ -122,7 +122,7 @@ function dressWorkspaceMask(current,columns,pace){
     // Fix each letter's advance at its decoded size, so the line keeps its length while the wider
     // cipher shows; then the letters wait in cipher for their turn.
     for(const s of letters){s.style.inlineSize=s.getBoundingClientRect().height+'px';s.dataset.cipher='';}
-    // @fork motion-timing — the letters lock later and slower (200 ms + 320 ms wave) so the
+    // @fork motion-timing-profile — the letters lock later and slower (200 ms + 320 ms wave) so the
     // decode stays readable against the 800 ms flip.
     letters.forEach((s,i)=>at(200+(i/Math.max(1,letters.length-1))*320,()=>{delete s.dataset.cipher;s.dataset.lock='';}));
     // @endfork
@@ -203,7 +203,7 @@ function createAcceptedMotionController(getMotion) {
     const motion=getMotion();
     if(!node||motion==='off'||disposed){done();return;}
     const quiet=motion==='quiet',cols=quiet?1:(MASK_COLUMNS[kind]??1),pace=MASK_TIMING[cols],scale=quiet?.6:1;
-    // @fork mask-hold-preset — a workspace mask holds as long as the card, so the two stay in step.
+    // @fork hold-presets-mask — a workspace mask holds as long as the card, so the two stay in step.
     const enter=Math.round(pace.enter*scale),hold=kind==='workspace'?workspaceHold(acceptedDuration('workspace',motion)):Math.round(pace.hold*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
     // @endfork
     const coveredAt=enter+(cols-1)*stagger,revealAt=coveredAt+hold,duration=revealAt+exit+(cols-1)*stagger;
@@ -214,11 +214,13 @@ function createAcceptedMotionController(getMotion) {
     const original={clip:node.style.clipPath,positioned:node.classList.contains('acid-mask-positioned')};
     if(getComputedStyle(node).position==='static')node.classList.add('acid-mask-positioned');
     const current=run(node,duration,()=>{
+      // @fork close-persist — a persistent drawer is reused, never leave it clipped.
       // A completed close keeps the node clipped and invisible until React unmounts it: restoring
       // the original clip here left the surface visible for the frame between finish() and the
       // component's state update, which read as a flash on close.
       if(mode==='close'&&!persist){node.style.clipPath=(MASK_SHUTTER[direction]??MASK_SHUTTER['down-up'])[1];node.style.visibility='hidden';}
       else{node.style.clipPath=original.clip;node.style.visibility='';}
+      // @endfork
       if(!original.positioned)node.classList.remove('acid-mask-positioned');
       node.dataset.acidMaskPhase='complete';delete node.dataset.acidClosing;surfaces.delete(node);done();
     });
@@ -431,6 +433,7 @@ function createAcceptedMotionController(getMotion) {
     node.querySelectorAll(':scope > .acid-composer-fx .acid-composer-line').forEach(line=>current.animate(line,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],duration));
     current.animate(node.querySelector('.acid-composer-lamp'),[{opacity:.15,transform:'scale(.65)'},{opacity:1,transform:'scale(1)'}],duration*.65,duration*.2);
   }
+  // @fork composer-blur
   // The mirror of focusComposer: the same four corners, two lines and the lamp retract, and the
   // focused class leaves only when they are done. Full and quiet motion play it; `off` still has to
   // drop the class immediately, or the composer would look focused after leaving it.
@@ -449,6 +452,7 @@ function createAcceptedMotionController(getMotion) {
     node.querySelectorAll(':scope > .acid-composer-fx .acid-composer-line').forEach(line=>current.animate(line,[{transform:'scaleX(1)'},{transform:'scaleX(0)'}],duration));
     current.animate(node.querySelector('.acid-composer-lamp'),[{opacity:1,transform:'scale(1)'},{opacity:.15,transform:'scale(.65)'}],duration*.65,0);
   }
+  // @endfork
   function signal(node) {
     if(excluded(node)||!node.textContent.trim())return;
     const text=[...node.childNodes].filter(child=>!child.classList?.contains('acid-signal-queue')).map(child=>child.textContent).join('');
@@ -587,7 +591,7 @@ function createAcceptedMotionController(getMotion) {
         if(!el)return;const text=el.textContent;el.textContent='';
         decoders.push({el,text,from,span,cells:[...text].map(ch=>{const cell=document.createElement('span');cell.textContent=ch;el.append(cell);return {cell,ch};})});
       };
-      // @fork motion-timing — the name and path decode across the longer flip (.28-.80 and
+      // @fork motion-timing-profile — the name and path decode across the longer flip (.28-.80 and
       // .42-.92), matching upstream's speed only when a switch is short.
       decode(copy.querySelector('.acid-context-title'),.28,.52);
       decode(copy.querySelector('.acid-context-path'),.42,.50);
@@ -641,7 +645,7 @@ function createAcceptedMotionController(getMotion) {
       if(k>=1&&!handedBack){
         handedBack=true;
         if(detail)detail.style.opacity='';
-        // @fork hold-presets — the clone goes with the other layers, so the hold shows one label.
+        // @fork hold-handback-clone — the clone goes with the other layers, so the hold shows one label.
         for(const node of [old,edge,detailCopy,scan])node?.remove();
         // @endfork
       }
@@ -666,7 +670,7 @@ function createAcceptedMotionController(getMotion) {
           if(tick>=(entry.next??0)){entry.next=tick+2+(i%4);cell.textContent=GLYPHS[Math.floor(Math.random()*GLYPHS.length)];}
         }else if(!entry.locked||cell.textContent!==ch){entry.locked=true;cell.textContent=ch;}
       });
-      // @fork motion-timing — the dots grow back over the last 20 % (.80-1.00), not upstream's .84-1.00.
+      // @fork motion-timing-profile — the dots grow back over the last 20 % (.80-1.00), not upstream's .84-1.00.
       const row=k<.43?0:Math.floor(ledLerp(0,h+T,(k-.43)/.41)/T)*T,r=k<.80?LED_DOT:ledLerp(LED_DOT,LED_FULL,(k-.80)/.20);
       // @endfork
       const counterKey=stamp(r)+'|'+row;
@@ -688,7 +692,7 @@ function createAcceptedMotionController(getMotion) {
   }
   function calibrateWorkspace(button,ordinal,name) {
     const index=button.querySelector('#workspace-index'),label=button.querySelector('#workspace-name');
-    // @fork ordinal-guard — the masthead effect reruns for activity, colours and session lists. An
+    // @fork workspace-ordinal-guard — the masthead effect reruns for activity, colours and session lists. An
     // unchanged ordinal must not restart the flip: cancelWorkspace() would kill the one already
     // playing, which is exactly what "the animation stopped halfway and the workspace just
     // switched" looked like.
@@ -784,7 +788,7 @@ function createAcceptedMotionController(getMotion) {
   },{signal:controller.signal});
   document.addEventListener('focusin',event=>{
     const card=event.target.closest(composerSelector());if(card&&event.target.matches('[data-composer-input=true],textarea,[contenteditable=true],[contenteditable=""]'))focusComposer(card);
-    // @fork lazy-button-layers — the CSS focus-visible hover corners need the layer to exist, and a
+    // @fork lazy-button-layers + focus-corners — the CSS focus-visible hover corners need the layer to exist, and a
     // keyboard-only focus never fires pointerover. Build it here without starting an animation.
     const button=event.target.closest('button');
     if(button&&!excluded(button)&&getMotion()!=='off'&&!disposed&&decorateButton(button)&&keyButton(button))button.dataset.acidKey='';
