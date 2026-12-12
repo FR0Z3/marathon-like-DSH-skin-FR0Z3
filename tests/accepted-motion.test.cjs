@@ -177,7 +177,7 @@ test('with motion off the composer still drops the focused class immediately', (
 });
 
 
-test('an unchanged workspace ordinal is not repainted, and motion off still paints it', () => {
+test('unchanged headers, motion off and rapid A → B → A respect the last selection', async () => {
   // @fork workspace-ordinal-guard — the masthead effect reruns for activity, colours and session
   // lists; repainting on an unchanged ordinal would restart the flip. This exercises the guard and
   // the motion-off paint path with a document that can actually hold the header.
@@ -187,7 +187,7 @@ test('an unchanged workspace ordinal is not repainted, and motion off still pain
       this.classList = { contains: key => this.classes.has(key), add: key => this.classes.add(key), remove: key => this.classes.delete(key) };
       this.offsetWidth = 40; this.offsetHeight = 20;
     }
-    setAttribute() {} getAttribute() { return null; }
+    setAttribute() {} removeAttribute() {} getAttribute() { return null; }
     append(node) { this.children.push(node); return node; }
     remove() {} querySelectorAll() { return []; } closest() { return null; }
     querySelector(selector) { return selector && selector.startsWith('#') ? this[selector] ?? null : null; }
@@ -204,15 +204,16 @@ test('an unchanged workspace ordinal is not repainted, and motion off still pain
     createDocumentFragment: () => new Node('fragment'), querySelector() { return null; },
     querySelectorAll() { return []; }, addEventListener() {} };
   const code = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8')
-    .replace("return { inject: ['slots'", "return { createAcceptedMotionController, inject: ['slots'");
+    .replace("return { inject: ['slots'", "return { createAcceptedMotionController, updateWorkspaceHeader, inject: ['slots'");
   const raf = [];
   vm.runInNewContext(code, { Element: Node, AbortController, document,
     MutationObserver: class { observe() {} disconnect() {} },
     getComputedStyle: node => node.style, performance: { now: () => 0 },
     requestAnimationFrame: fn => { raf.push(fn); return raf.length; }, cancelAnimationFrame() {},
-    setTimeout: fn => { fn(); return 1; }, clearTimeout() {},
+    setTimeout: () => 1, clearTimeout() {},
     window: { __ModuleLoader__: { load: module => { api = module.factory(() => ({ createElement() {} })); } } } });
-  const controller = api.createAcceptedMotionController(() => 'off');
+  let motion='off';
+  const controller = api.createAcceptedMotionController(() => motion);
   controller.calibrateWorkspace(button, 3, 'Alpha');
   assert.equal(index.dataset.ordinal, '3');
   assert.equal(label.textContent, 'Alpha');
@@ -222,5 +223,17 @@ test('an unchanged workspace ordinal is not repainted, and motion off still pain
   controller.calibrateWorkspace(button, 4, 'Beta');
   assert.equal(paints.length, 2);
   assert.equal(label.textContent, 'Beta');
+  motion='full';documentElement.dataset.acidChrome='marathon';
+  const frame = () => { for (const fn of raf.splice(0)) fn(); };
+  const go = (ordinal,name) => api.updateWorkspaceHeader(button,ordinal,name,motion);
+  await go(5,'Gamma');frame();await go(4,'Beta');frame();frame();
+  assert.equal(label.textContent,'Beta');assert.equal(paints.length,2);
+  await go(5,'Gamma');frame();await go(5,'Gamma');frame();
+  assert.equal(label.textContent,'Gamma','unrelated renders do not delay the flip');
+  await go(7,'Delta');await go(8,'Omega');frame();frame();
+  assert.equal(index.dataset.ordinal,'8');assert.equal(paints.length,4);
+  await go(6,'Theta');controller.cancel();frame();frame();
+  assert.equal(label.textContent,'Theta','visibility cancellation commits the selection');
+  assert.equal(paints.length,5);
   controller.dispose();
 });

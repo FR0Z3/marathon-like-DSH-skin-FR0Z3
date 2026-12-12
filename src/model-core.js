@@ -283,8 +283,17 @@ function createReasonCore(surface, initial) {
     play(stamp, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.9)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(.94)', offset: .1 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .16 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .72 }, { opacity: 0, offset: .76 }, { opacity: 1, offset: .79 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 1100, easing: 'steps(12,end)' });
     if (popover) play(popover, [{ transform: 'none' }, { transform: 'translate(-6px,2px)' }, { transform: 'translate(7px,-3px)' }, { transform: 'translate(-4px,0)' }, { transform: 'translate(5px,3px)' }, { transform: 'none' }], { duration: 450, easing: 'steps(5,end)', composite: 'add' });
   }
+  function stopTransientEffects() {
+    for (const id of timers) clearTimeout(id);
+    timers.clear();
+    for (const a of animations) a.cancel();
+    animations.clear();
+    left = hold = 0; ringAt = spreadAt = -1e9;
+    clean();
+  }
   function land(index, { quiet = false } = {}) {
     if (disposed || !levels[index] || index === shown) return;
+    if (quiet && shown !== -1) stopTransientEffects();
     const was = tier; shown = index; const level = levels[index], [state] = rcState(level), id = String(level.id ?? '').toLowerCase();
     tier = rcTier(level); surface.dataset.level = id || 'default';
     if (quiet) { ledText = String(index + 1).padStart(2, '0'); wordText = state; write(ledCopies, ledText); write(wordCopies, wordText); }
@@ -300,13 +309,13 @@ function createReasonCore(surface, initial) {
   function configure(next) {
     paletteCache = null;
     const motionChanged = next.motion !== motion; levels = next.levels ?? levels; motion = next.motion ?? motion;
-    if (motionChanged) { clearInterval(ticker); ticker = 0; left = 0; clean(); start(); }
+    if (motionChanged) { clearInterval(ticker); ticker = 0; stopTransientEffects(); start(); }
   }
   function dispose() {
     disposed = true; cancelAnimationFrame(frame); clearInterval(ticker);
-    for (const id of timers) clearTimeout(id); for (const a of animations) a.cancel();
+    stopTransientEffects();
     resize.disconnect(); removeEventListener('resize', size); removeEventListener('scroll', onScroll, true);
-    clean(); unmountGrid(); fx.remove(); rampant(false);
+    unmountGrid(); fx.remove(); rampant(false);
   }
   start();
   return { setValue, land, configure, dispose };
@@ -321,6 +330,7 @@ function ReasonCore({ motion, levels, value, landed, coreRef, triggerRef }) {
     coreRef.current = core; core.land(Math.max(0, landed), { quiet: true });
     return () => { core.dispose(); if (coreRef.current === core) coreRef.current = null; };
   }, [signature]);
+  React.useLayoutEffect(() => { coreRef.current?.land(Math.max(0, landed), { quiet: true }); }, [landed]);
   React.useLayoutEffect(() => { coreRef.current?.configure({ levels, motion }); }, [motion, signature]);
   return h('span', { ref: owner, className: 'acid-rc-owner', 'aria-hidden': true });
 }
@@ -441,6 +451,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   }
   async function submit(selection, closeModel = false, keepPosition = false) {
     if (!selection || disabled || pending.current) return;
+    const submittedCore = coreRef.current;
     pending.current = true; setError('');
     expectedSelection.current = selectionIdentity(selection);
     let accepted = false;
@@ -452,7 +463,13 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     } catch (failure) { if (mounted.current) setError(String(failure.message ?? failure)); }
     finally {
       pending.current = false;
-      if (!accepted) expectedSelection.current = null;
+      if (!accepted) {
+        expectedSelection.current = null;
+        if (keepPosition && mounted.current && submittedCore && coreRef.current === submittedCore) {
+          const saved = coreModelSnapshot(store.getSnapshot()).index;
+          submittedCore.land(Math.max(0, saved), { quiet: true });
+        }
+      }
       if (mounted.current && (!accepted || !keepPosition)) setDraft(null);
     }
   }
@@ -476,9 +493,10 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   const stripeMode = globalThis.document?.documentElement?.dataset?.acidProviderStripe ?? 'auto';
   const providerColors = (() => { try { return JSON.parse(globalThis.document?.documentElement?.dataset?.acidProviderColors || '{}') || {}; } catch { return {}; } })();
   const currentKey = [state.current?.provider, state.current?.model].join('\u0000'), currentProvider = state.current?.provider;
-  if(listMode === 'clustered') modelRows.sort((a, b) => {
+  modelRows.sort((a, b) => {
     const aPin = [a.group.id, a.model.id].join('\u0000') === currentKey, bPin = [b.group.id, b.model.id].join('\u0000') === currentKey;
     if (aPin !== bPin) return aPin ? -1 : 1;
+    if (listMode === 'flat') return 0;
     const aOwn = a.group.id === currentProvider, bOwn = b.group.id === currentProvider;
     if (aOwn !== bOwn) return aOwn ? -1 : 1;
     return String(a.group.name ?? a.group.id).localeCompare(String(b.group.name ?? b.group.id)) || a.model.name.localeCompare(b.model.name);
@@ -550,7 +568,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     showEffort && snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
-    coreSplit && !effortOnly ? null : optionsRow(),
+    showEffort || snapshot.effortLabel === undefined ? optionsRow() : null,
     h('footer', { className:'acid-model-note', role:'status', 'data-gl-row':'' }, glText('DSH CORE', { className:'acid-model-note-code', 'aria-hidden':true }), h('span', null, busy ? t('models.saving') : t('models.next')))) : null;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },

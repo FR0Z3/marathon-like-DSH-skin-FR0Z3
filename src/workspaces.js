@@ -28,7 +28,12 @@ function cancelWorkspaceHeader(){
 
 async function updateWorkspaceHeader(button,ordinal,name,motion='off'){
   const index=button.querySelector('#workspace-index'),label=button.querySelector('#workspace-name');
-  if(Number(index.dataset.ordinal)===ordinal&&label.textContent===name)return;
+  // @fork workspace-ticket — A → B → A can still have B queued. Invalidate the
+  // start, not the animation already playing on an unchanged header.
+  if(Number(index.dataset.ordinal)===ordinal&&label.textContent===name){
+    activeAcceptedMotion?.cancelPendingWorkspace();return;
+  }
+  // @endfork
   if(Number(index.dataset.ordinal)&&motion!=='off'&&activeAcceptedMotion)return activeAcceptedMotion.calibrateWorkspace(button,ordinal,name);
   cancelWorkspaceHeader();paintDigits(index,formatWorkspaceIndex(ordinal));index.dataset.ordinal=String(ordinal);label.textContent=name;
   button.setAttribute('aria-label',`切换工作区：${formatWorkspaceIndex(ordinal)} ${name}`);

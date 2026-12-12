@@ -44,7 +44,7 @@ const FORK_FEATURES = [
   {
     id: 'workspace-ordinal-guard',
     file: 'src/accepted-motion.js',
-    marker: "if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)return;",
+    marker: "if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)",
     upstream: 'no',
     restore: 'cc7610a',
     summary: '序数/名字未变时不重启翻转（masthead 因活动、配色、会话列表重渲会打断正在播的动画）',

@@ -114,6 +114,18 @@ window.__ModuleLoader__.load({
     const PROVIDER_LIST_PREF = 'dsh-industrial-acid-skin:providers';
     const EFFORT_PANEL_PREF = 'dsh-industrial-acid-skin:effort-panel';
     const CORE_GLITCH_PREF = 'dsh-industrial-acid-skin:core-glitch';
+    // @fork prefs-reader — one key map for storage notifications and sparse writes.
+    const preferenceKeys = {
+      canvas:PREF, palettes:PALETTE_PREF, motion:MOTION_PREF, sidebarStyle:SIDEBAR_PREF,
+      workspaceColors:WORKSPACE_COLORS_PREF, workspaceMarks:WORKSPACE_MARKS_PREF,
+      workspaceAccent:WORKSPACE_ACCENT_PREF, colorSet:COLOR_SET_PREF,
+      question:QUESTION_PREF, tokensAlert:TOKENS_ALERT_PREF, markMotion:MARK_MOTION_PREF,
+      flyout:FLYOUT_PREF, transitionHold:HOLD_PREF, modelList:MODEL_LIST_PREF,
+      providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF,
+      effortPanel:EFFORT_PANEL_PREF, coreGlitch:CORE_GLITCH_PREF
+    };
+    const appearanceKeys = new Set(Object.values(preferenceKeys));
+    // @endfork
     const normalizeWorkspaceAccent = value => value === 'off' ? 'off' : 'on';
     const normalizeSidebar = value => value === 'classic' ? 'classic' : 'next';
     const NS = 'industrial.acid';
@@ -259,7 +271,7 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-core-glitch', preferences.coreGlitch);
           if(getMotion()==='off')motionController?.cancel();
         }
-        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || view.effectivePalettes !== palettes) {
+        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || view.effectivePalettes !== palettes) {
           view = { ...preferences, mode, effectiveMotion: getMotion(), effectivePalettes: palettes };
           for (const listener of listeners) listener();
         }
@@ -268,27 +280,17 @@ window.__ModuleLoader__.load({
         const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion, flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
+        // Write only changed fields. Another window may have saved an unrelated
+        // preference whose storage event is still waiting in this window's queue.
+        const previous = preferences;
         preferences = updated;setIdentitySet(preferences.colorSet);
-        try {
-          localStorage.setItem(PREF, preferences.canvas);
-          localStorage.setItem(PALETTE_PREF, JSON.stringify(preferences.palettes));
-          localStorage.setItem(MOTION_PREF, preferences.motion);
-          localStorage.setItem(SIDEBAR_PREF, preferences.sidebarStyle);
-          localStorage.setItem(WORKSPACE_COLORS_PREF, JSON.stringify(preferences.workspaceColors));
-          localStorage.setItem(WORKSPACE_MARKS_PREF, JSON.stringify(preferences.workspaceMarks));
-          localStorage.setItem(WORKSPACE_ACCENT_PREF, preferences.workspaceAccent);
-          localStorage.setItem(COLOR_SET_PREF, preferences.colorSet);
-          localStorage.setItem(QUESTION_PREF, preferences.question);
-          localStorage.setItem(TOKENS_ALERT_PREF, preferences.tokensAlert);
-          localStorage.setItem(MARK_MOTION_PREF, preferences.markMotion);
-          localStorage.setItem(FLYOUT_PREF, preferences.flyout);
-          localStorage.setItem(HOLD_PREF, preferences.transitionHold);
-          localStorage.setItem(MODEL_LIST_PREF, preferences.modelList);
-          localStorage.setItem(PROVIDER_STRIPE_PREF, preferences.providerStripe);
-          localStorage.setItem(PROVIDER_COLORS_PREF, JSON.stringify(preferences.providerColors || {}));
-          localStorage.setItem(EFFORT_PANEL_PREF, preferences.effortPanel);
-          localStorage.setItem(CORE_GLITCH_PREF, preferences.coreGlitch);
-        } catch { /* Changes remain usable in this session if storage is blocked. */ }
+        for (const field of Object.keys(next)) {
+          if (!Object.hasOwn(preferenceKeys, field)) continue;
+          const value = updated[field];
+          if (JSON.stringify(value) === JSON.stringify(previous[field])) continue;
+          try { localStorage.setItem(preferenceKeys[field], typeof value === 'string' ? value : JSON.stringify(value)); }
+          catch { /* Remain usable in this session if storage is blocked. */ }
+        }
         refreshTokens?.();
       }
       const setWorkspaceColor=(id,color)=>{
@@ -320,10 +322,17 @@ window.__ModuleLoader__.load({
       // inject: without it the skin still loads and the strips stay static.
       const workspaceStatus = createStatusRelay();
       ctx.inject(['uiSession'], child => child.effect(() => { workspaceStatus.attach(child.uiSession?.sessionStatus); return () => workspaceStatus.attach(null); }, `${ID}: workspace activity`));
-      ctx.effect(() => ctx.locale.register(NS, { zh:{...dictionaries.zh,...MODEL_DICTIONARIES.zh,...ACTIVITY_DICTIONARIES.zh,...MARATHON_DICTIONARIES.zh}, en:{...dictionaries.en,...MODEL_DICTIONARIES.en,...ACTIVITY_DICTIONARIES.en,...MARATHON_DICTIONARIES.en} }), `${ID}: locale`);
+      ctx.effect(() => ctx.locale.register(NS, { zh:{...dictionaries.zh,...CORE_MODEL_DICTIONARIES.zh,...MODEL_DICTIONARIES.zh,...ACTIVITY_DICTIONARIES.zh,...MARATHON_DICTIONARIES.zh}, en:{...dictionaries.en,...CORE_MODEL_DICTIONARIES.en,...MODEL_DICTIONARIES.en,...ACTIVITY_DICTIONARIES.en,...MARATHON_DICTIONARIES.en} }), `${ID}: locale`);
       ctx.effect(() => {
         const root = document.documentElement;
-        const previous = { enabled: root.getAttribute('data-industrial-acid'), canvas: root.getAttribute('data-industrial-canvas'), mode: root.getAttribute('data-industrial-mode'), shell: root.getAttribute('data-industrial-shell'), motion: root.getAttribute('data-industrial-motion'), motionSet: root.getAttribute('data-industrial-motion-set'), chrome: root.getAttribute('data-acid-chrome'), height: root.style.getPropertyValue('--acid-header-max'), priority: root.style.getPropertyPriority('--acid-header-max') };
+        const previous = { height: root.style.getPropertyValue('--acid-header-max'), priority: root.style.getPropertyPriority('--acid-header-max') };
+        const previousAttributes = [
+          'data-industrial-acid','data-industrial-canvas','data-industrial-mode','data-industrial-shell',
+          'data-industrial-motion','data-industrial-motion-set','data-acid-chrome','data-platform',
+          'data-acid-question','data-acid-tokens-alert','data-acid-mark-motion','data-acid-flyout',
+          'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe',
+          'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch'
+        ].map(key => [key, root.getAttribute(key)]);
         const style = document.createElement('style');
         style.dataset.pluginCss = `${ID}/skin.css`;
         style.dataset.plugin = ID;
@@ -398,7 +407,7 @@ window.__ModuleLoader__.load({
           paletteStyle.remove();
           ownedStyle = undefined;
           ownedPaletteStyle = undefined;
-          for (const [key, value] of [['data-industrial-acid', previous.enabled], ['data-industrial-canvas', previous.canvas], ['data-industrial-mode', previous.mode], ['data-industrial-shell', previous.shell], ['data-industrial-motion', previous.motion], ['data-acid-chrome', previous.chrome], ['data-industrial-motion-set', previous.motionSet]]) {
+          for (const [key, value] of previousAttributes) {
             if (value === null) root.removeAttribute(key); else root.setAttribute(key, value);
           }
           if (previous.height) root.style.setProperty('--acid-header-max', previous.height, previous.priority); else root.style.removeProperty('--acid-header-max');
@@ -407,7 +416,7 @@ window.__ModuleLoader__.load({
       ctx.on('theme/change', syncAppearance);
       ctx.effect(() => {
         const onStorage = event => {
-          if (event.key !== PREF && event.key !== PALETTE_PREF && event.key !== MOTION_PREF && event.key !== SIDEBAR_PREF && event.key !== WORKSPACE_COLORS_PREF && event.key !== WORKSPACE_MARKS_PREF && event.key !== WORKSPACE_ACCENT_PREF && event.key !== COLOR_SET_PREF && event.key !== null) return;
+          if (event.key !== null && !appearanceKeys.has(event.key)) return;
           try {
             preferences = event.key === null ? loadPreferences(config) : loadPreferences(config, { palettes: preferences.palettes });
             setIdentitySet(preferences.colorSet);

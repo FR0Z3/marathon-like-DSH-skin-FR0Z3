@@ -160,7 +160,8 @@ function createAcceptedMotionController(getMotion) {
   let disposed = false, pendingStage, routeRun, workspaceRun, navigationFrame, observedFrame;
   // @fork workspace-ticket — bumped by every switch, so a flip waiting for its two frames is
   // dropped when a newer one arrives before it starts.
-  let workspaceTicket = 0;
+  let workspaceTicket = 0, pendingWorkspace;
+  function cancelPendingWorkspace(){workspaceTicket++;pendingWorkspace=undefined;}
   // @endfork
   const geometryObserver=new MutationObserver(()=>scanShellSurfaces());
   const localRouteSelector=moduleSelector('.Dc7zOa_tab,[data-row-key^="session:"][role="treeitem"]');
@@ -502,6 +503,11 @@ function createAcceptedMotionController(getMotion) {
   }
   function cancel() {
     if(navigationFrame!==undefined){cancelAnimationFrame(navigationFrame);navigationFrame=undefined;}
+    // Hiding the tab or disabling motion must not lose an already selected target.
+    if(pendingWorkspace&&!disposed){
+      const {button,index,label,ordinal,name}=pendingWorkspace;
+      ledWorkspace(button,index,label,ordinal,name,0);
+    }
     cancelWorkspaceHeader();for(const current of [...runs])current.finish(!disposed&&current.mustCommit);
     routeRun=undefined;pendingStage=undefined;
     for(const record of [...shellSurfaces.values(),...dockBodies.values()])record.captured=undefined;
@@ -511,7 +517,7 @@ function createAcceptedMotionController(getMotion) {
   let pendingCancelFinish = null;
   function cancelWorkspace() {
     // @fork workspace-ticket — cancelling invalidates any pending delayed start.
-    workspaceTicket++;
+    cancelPendingWorkspace();
     // @endfork
     const run = workspaceRun;
     workspaceRun = undefined;
@@ -685,7 +691,8 @@ function createAcceptedMotionController(getMotion) {
     // unchanged ordinal must not restart the flip: cancelWorkspace() would kill the one already
     // playing, which is exactly what "the animation stopped halfway and the workspace just
     // switched" looked like.
-    if(index.dataset.ordinal===String(ordinal)&&label.textContent===name)return;
+    if(index.dataset.ordinal===String(ordinal)&&label.textContent===name){cancelPendingWorkspace();return;}
+    if(pendingWorkspace?.button===button&&pendingWorkspace.ordinal===ordinal&&pendingWorkspace.name===name&&getMotion()!=='off')return;
     // @endfork
     cancelWorkspace();
     if(chromeMarathon()){
@@ -698,9 +705,11 @@ function createAcceptedMotionController(getMotion) {
       // frames, which reads as "the transition was missed". Two frames put the start behind that
       // render; a newer switch invalidates the pending one through the ticket.
       const ticket=++workspaceTicket;
+      pendingWorkspace={button,index,label,ordinal,name};
       const begin=depth=>{
         if(ticket!==workspaceTicket)return;
         if(depth>0){requestAnimationFrame(()=>begin(depth-1));return;}
+        pendingWorkspace=undefined;
         ledWorkspace(button,index,label,ordinal,name,duration);
       };
       requestAnimationFrame(()=>begin(1));
@@ -782,7 +791,7 @@ function createAcceptedMotionController(getMotion) {
   },{signal:controller.signal});
   document.addEventListener('focusout',event=>{const card=event.target.closest(composerSelector());if(card&&!card.contains(event.relatedTarget))blurComposer(card);},{signal:controller.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();},{signal:controller.signal});
-  const api={revealStage,captureStage,cancel,cancelWorkspace,calibrateWorkspace,mask,
+  const api={revealStage,captureStage,cancel,cancelWorkspace,cancelPendingWorkspace,calibrateWorkspace,mask,
     closeSurface(node,done,kind='menu',persist=false){if(node?.dataset.acidClosing)return;return mask(node,{mode:'close',kind,done,persist});},
     reopenSurface(node){surfaces.get(node)?.finish(false);return mask(node,{kind:panelKind(node)});},
     dispose(){disposed=true;controller.abort();observer.disconnect();geometryObserver.disconnect();cancel();

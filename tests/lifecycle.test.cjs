@@ -403,3 +403,27 @@ test('late host styles received during the throttle window get a trailing refres
   t.mock.timers.tick(251);
   assert.equal(runtime.stylesheetReads(), initial + 2, 'refresh the final update without another mutation');
 });
+
+test('fork keys sync across windows, sparse saves survive delayed events, and teardown restores the root',()=>{
+  const r=harness();let locale;
+  r.ctx.locale.register=(_,d)=>{locale=d;return ()=>{};};
+  r.html.setAttribute('data-acid-question','prior');
+  const prior=[...r.attributes];r.exports.apply(r.ctx,{});
+  try{
+    for(const lang of ['zh','en'])assert.ok(locale[lang]['models.snap']);
+    const changes={question:'off','tokens-alert':'off','mark-motion':'svg',flyout:'fade','transition-hold':'slow',
+      'model-list':'flat','provider-stripe':'accent','provider-colors':'{"p":"#abcdef"}','effort-panel':'core-split','core-glitch':'on'};
+    for(const [name,value] of Object.entries(changes)){
+      const key='dsh-industrial-acid-skin:'+name;
+      r.storage.set(key,value);r.notifyStorage(key);
+      assert.equal(r.attributes.get('data-acid-'+name),value,name);
+    }
+    const hold='dsh-industrial-acid-skin:transition-hold';
+    r.storage.set(hold,'fast'); // The notification is still in the other window's queue.
+    const page=r.slots.get('industrial.signature').Component({wide:true,t:x=>x});
+    const find=a=>Array.isArray(a)?a[1]?.['data-appearance-option']==='night'?a:a.slice(2).map(find).find(Boolean):undefined;
+    find(page)[1].onClick();assert.equal(r.storage.get(hold),'fast');
+    r.notifyStorage(hold);assert.equal(r.attributes.get('data-acid-transition-hold'),'fast');
+  }finally{r.dispose();}
+  assert.deepEqual([...r.attributes],prior);
+});

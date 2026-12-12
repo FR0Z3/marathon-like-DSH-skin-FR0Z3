@@ -46,7 +46,7 @@ test('the workspace switch uses LEDs only under the Marathon chrome', () => {
   assert.match(motion, /if\(kind==='workspace'&&chromeMarathon\(\)\)dressWorkspaceMask\(current,columns,quiet\?\.5:1\)/);
   // @fork workspace-ticket — the LED flip starts two frames after the switch, behind the theme and
   // masthead render on the same tick; a ticket drops a pending start when a newer switch arrives.
-  assert.match(motion, /if\(index\.dataset\.ordinal===String\(ordinal\)&&label\.textContent===name\)return;/);
+  assert.match(motion, /if\(index\.dataset\.ordinal===String\(ordinal\)&&label\.textContent===name\)\{cancelPendingWorkspace\(\);return;\}/);
   assert.match(motion, /const ticket=\+\+workspaceTicket;/);
   assert.match(motion, /if\(ticket!==workspaceTicket\)return;/);
   assert.match(motion, /requestAnimationFrame\(\(\)=>begin\(1\)\)/);

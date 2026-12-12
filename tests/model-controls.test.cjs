@@ -96,9 +96,9 @@ test('the CORE controller removes its scroll listener on dispose', () => {
   assert.doesNotMatch(src, /removeEventListener\('scroll', redraw, true\)/);
 });
 
-test('opening the panel with no directory keeps the custom control instead of throwing', () => {
+function panelHarness(mode='classic') {
   const code = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8')
-    .replace("return { inject: ['slots'", "return { IndustrialModelControls, inject: ['slots'");
+    .replace("return { inject: ['slots'", "return { IndustrialModelControls, CorePanel, inject: ['slots'");
   let api, cursor = 0, hooks = [], effects = [];
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
@@ -116,7 +116,7 @@ test('opening the panel with no directory keeps the custom control instead of th
     animate: () => ({ finished: Promise.resolve(), cancel() {} }) });
   vm.runInNewContext(code, {
     window: { innerWidth: 1200, innerHeight: 800, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), __ModuleLoader__: { load: m => { api = m.factory(n => (n === 'react' ? React : { createPortal: x => x })); } } },
-    document: { documentElement: Object.assign(el(), { dataset: {} }), body: el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, createElement: el, activeElement: null },
+    document: { documentElement: Object.assign(el(), { dataset: {acidModelList:'flat',acidEffortPanel:mode} }), body: el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, createElement: el, activeElement: null },
     localStorage: { getItem: () => null, setItem() {} },
     performance: { now: () => 0 },
     getComputedStyle: () => ({ position: 'relative', getPropertyValue: () => '', display: 'block' }),
@@ -127,13 +127,58 @@ test('opening the panel with no directory keeps the custom control instead of th
   const props = { locked: false, available: true, directory: undefined, load() {}, t: key => key,
     useAppearance: () => ({ mode: 'day', effectiveMotion: 'full', palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
   const find = (node, predicate) => { if (!node || typeof node !== 'object') return undefined; if (predicate(node)) return node; for (const child of node.children || []) { const hit = find(child, predicate); if (hit) return hit; } };
-  cursor = 0; const tree = api.IndustrialModelControls(props);
-  for (const fn of effects.splice(0)) fn();
-  cursor = 0; const again = api.IndustrialModelControls(props);
+  const render = () => { cursor = 0; return (mode==='classic'?api.IndustrialModelControls:api.CorePanel)(props); };
+  const flush = () => { for (const fn of effects.splice(0)) fn(); };
+  return {render,flush,find,props,el};
+}
+
+test('opening the panel with no directory keeps the custom control instead of throwing', () => {
+  const {render,flush,find} = panelHarness();
+  render();flush();
+  const again = render();
   const trigger = find(again, node => String(node.props?.className || '').includes('acid-model-trigger'));
   assert.ok(trigger, 'the custom trigger must render without a directory');
   trigger.props.onClick({ currentTarget: { focus() {} } });
-  cursor = 0; const open = api.IndustrialModelControls(props);
-  for (const fn of effects.splice(0)) fn();
+  const open = render();flush();
   assert.ok(find(open, node => String(node.props?.className || '').includes('acid-model-popover')), 'the popover must open without a directory');
+});
+
+function openPanel(mode,reasoning,chip='model') {
+  const r=panelHarness(mode),model={id:'m',name:'Current'};
+  if(reasoning)model.reasoning={defaultEffort:'low',efforts:[{id:'low',name:'Low'},{id:'max',name:'Max'}]};
+  const state={current:{provider:'p',model:'m'},groups:[{id:'z',name:'Z',models:[{id:'m',name:'First'}]},
+    {id:'p',name:'P',models:[{id:'a',name:'Second'},model]}],status:'ready',pending:null,failures:[]};
+  r.props.directory={getSnapshot:()=>state};
+  r.props.renderSlot=key=>({type:'slot',props:{key}});
+  r.render();r.flush();
+  const trigger=r.find(r.render(),n=>n.props.className===`acid-${chip}-trigger`);
+  trigger.props.onClick({currentTarget:r.el()});
+  return r;
+}
+for(const mode of ['classic','core-split','core'])test(`${mode}: flat pins just the selected pair and the team slot always has an entrance`,()=>{
+  const slot=n=>n.props.key==='conversation.input.model.options';
+  for(const levels of [false,true]){
+    const {render,find}=openPanel(mode,levels),panel=render();
+    assert.equal(!!find(panel,slot),!levels||mode==='core');
+    const list=find(panel,n=>n.props.role==='listbox');
+    const rows=list.children.filter(Boolean);
+    assert.deepEqual(rows.map(n=>n.props.key),['["p","m"]','["z","m"]','["p","a"]']);
+  }
+  const effort=openPanel(mode,true,'effort');assert.ok(effort.find(effort.render(),slot));
+});
+
+test('CORE failed saves restore both the range and the controller without replaying MAX',async()=>{
+  for(const failure of ['rejected','thrown']){
+    const {render,find,props}=openPanel('core-split',true,'effort');
+    props.select=async()=>{if(failure==='thrown')throw Error('offline');return {ok:false,error:{code:'session/writer-held'}};};
+    const tree=render(),calls=[];
+    const owner=find(tree,n=>n.props.coreRef);
+    owner.props.coreRef.current={land:(i,opt)=>calls.push([i,!!opt?.quiet])};
+    const slider=n=>n.props.type==='range';
+    find(tree,slider).props.onChange({target:{value:'1'}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(calls,[[1,false],[0,true]]);
+    assert.equal(find(render(),slider).props.value,0);
+    assert.ok(find(render(),n=>n.props.role==='alert'));
+  }
 });

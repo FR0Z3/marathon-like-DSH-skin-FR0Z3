@@ -208,7 +208,7 @@ html[data-acid-chrome=marathon] [data-phase][data-acid-rc-grid]:has([data-compos
 /* The effort chip mirrors the core: one bar per tier. */
 .acid-effort-trigger[data-rc] .acid-reason-bars i{opacity:.3}
 .acid-effort-trigger[data-rc="1"] .acid-reason-bars i:nth-child(-n+1),.acid-effort-trigger[data-rc="2"] .acid-reason-bars i:nth-child(-n+2),.acid-effort-trigger[data-rc="3"] .acid-reason-bars i{opacity:1}
-html[data-industrial-motion=off] .acid-core-stripe{animation:none!important}
+html[data-acid-core-glitch=off] .acid-core-stripe,html[data-industrial-motion=off] .acid-core-stripe{animation:none!important}
 @media(prefers-reduced-motion:reduce){.acid-core-stripe{animation:none!important}}
 /* Options row contributed by plugins through conversation.input.model.options (e.g. agent-team).
    The host slot outlet renders a display:contents anchor, so the row box has to be styled through

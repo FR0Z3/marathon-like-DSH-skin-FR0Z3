@@ -213,10 +213,11 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const providerColors = (() => { try { return JSON.parse(globalThis.document?.documentElement?.dataset?.acidProviderColors || '{}') || {}; } catch { return {}; } })();
   const currentProvider = state.current?.provider;
   const providerLabel = group => String(group.name ?? group.id).toLowerCase();
-  if(listMode === 'clustered') modelRows.sort((a, b) => {
+  modelRows.sort((a, b) => {
     const aPin = [a.group.id, a.model.id].join('\u0000') === currentKey;
     const bPin = [b.group.id, b.model.id].join('\u0000') === currentKey;
     if (aPin !== bPin) return aPin ? -1 : 1;
+    if (listMode === 'flat') return 0;
     const aOwn = a.group.id === currentProvider, bOwn = b.group.id === currentProvider;
     if (aOwn !== bOwn) return aOwn ? -1 : 1;
     return providerLabel(a.group).localeCompare(providerLabel(b.group)) || a.model.name.localeCompare(b.model.name);
@@ -245,8 +246,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const optionsRow = () => typeof renderSlot !== 'function' ? null
     : h('div', { className:'acid-model-team' }, renderSlot('conversation.input.model.options',
       { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
-  // #28: the model trigger opens the model + team panel; the effort trigger opens the slider
-  // panel on its own, with the same slider (and MAX easter egg) as before.
+  // The team slot normally lives beside the slider; without that chip use the catalog.
   const targetEffort = intent.current === 'effort';
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': t('models.title'), 'aria-modal': false,
     className: 'acid-model-popover', onKeyDown: onKey,
@@ -290,7 +290,9 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
       h('div', { className:'acid-reason-levels', 'aria-hidden':true }, ...snapshot.levels.map((level,i)=>h('span',{key:level.id??'default','data-current':i===visual.nearest?'':undefined},level.name))))
       : h('p', { className:'acid-model-notice' }, t('models.none')),
     snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
-    h('div', { className: 'acid-model-section' }, h('span', null, '02'), t('models.team')),
+    ] : []),
+    ...(targetEffort || snapshot.effortLabel === undefined ? [
+    h('div', { className: 'acid-model-section' }, h('span', null, targetEffort ? '02' : '01'), t('models.team')),
     optionsRow(),
     ] : []),
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
