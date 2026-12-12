@@ -79,6 +79,49 @@ function sysStatus(view){
 function hudOps(ids,activity,shownId,numbers){
   return ids.filter(id=>id!==shownId&&activity[id]).sort((a,b)=>HUD_OP_RANK[activity[a]]-HUD_OP_RANK[activity[b]]||(numbers?.[a]??1e9)-(numbers?.[b]??1e9));
 }
+// @fork hud-subagent-counts — a child can outlive its parent's turn. The four
+// visible OPS buttons have first claim on the six RPC slots. Recheck displaced
+// positive counts in oldest-first order; expire them if the host goes away.
+const OPS_VISIBLE=4, OPS_POLL_MS=8000;
+function createOpsPoller(view,hostRpc,publish){
+  const known=new Map();
+  let disposed=false,busy=false,shown={};
+  function sync(){
+    const now=Date.now(),ids=view().ids;
+    for(const [id,entry] of known)if(!ids.includes(id)||now-entry.at>=4*OPS_POLL_MS)known.delete(id);
+    const next=Object.fromEntries([...known].map(([id,entry])=>[id,entry.count]));
+    if(known.size!==Object.keys(shown).length||[...known].some(([id,entry])=>shown[id]!==entry.count)){
+      shown=next;publish(next);
+    }
+  }
+  async function poll(){
+    if(disposed||globalThis.document?.hidden)return;
+    sync();
+    if(busy)return;
+    const {ops,activity}=view();
+    const ids=ops.slice(0,OPS_VISIBLE).filter(id=>activity[id]!=='attention');
+    for(const id of known.keys())if(ids.length<6&&!ids.includes(id))ids.push(id);
+    if(!ids.length)return;
+    busy=true;
+    try{
+      const result=await hostRpc('industrial-acid/subagents',{workspaces:ids});
+      if(disposed||!result?.ok)return;
+      for(const id of ids){
+        const count=result.value?.[id];
+        if(!Number.isSafeInteger(count)||count<0)continue;
+        // A failed branch cannot confirm a drop to zero. Keep the last good
+        // sample for a bounded time, without extending its expiry on errors.
+        if(result.partial?.includes(id)&&count<=(known.get(id)?.count??0))continue;
+        known.delete(id);
+        if(count)known.set(id,{count,at:Date.now()});
+      }
+      sync();
+    }catch{/* transient RPC failure: the last sample still expires */}
+    finally{busy=false;}
+  }
+  return {poll,dispose(){disposed=true;}};
+}
+// @endfork
 // 01 COLOR SYSTEM: workspace colours lead (colour sets + every workspace), then the reading canvas,
 // then interaction and the standby colour (the old acid accent, used only when no workspace is open).
 function csHead(n,en,label){return h('div',{className:'acid-cs-head'},h('span',null,n),h('b',null,en),h('span',null,label));}
@@ -215,41 +258,8 @@ function Masthead(props){
     }
     return out;
   },[items,statuses]);
-  // Running subagents per workspace, polled only while the OPS row shows a working entry. The host
-  // answers with counts, never with catalogs, and a four-second cache keeps windows from re-reading
-  // the same ones.
+  // @fork hud-subagent-counts — poll the same ordered list that is rendered below.
   const [agentCounts,setAgentCounts]=React.useState({});
-  // The poll lives in a mount-time effect, so it reads the latest workspace activity through
-  // a ref instead of the first render's closure.
-  const activityRef=React.useRef(activity);activityRef.current=activity;
-  React.useEffect(()=>{
-    if(typeof setInterval!=='function'||typeof props.hostRpc!=='function')return;
-    let disposed=false,seenCounts={};
-    const poll=async()=>{
-      // `activity` is keyed by workspace id; the status snapshot is keyed by session id, which the
-      // host cannot resolve, so the workspaces the HUD shows as working are what gets asked about.
-      const ids=[];
-      for(const id of Object.keys(activityRef.current))if(activityRef.current[id]!=='attention'&&ids.length<4)ids.push(id);
-      if(!ids.length)return;
-      // A hidden window renders nothing, so it must not keep reading catalogs.
-      if(typeof document!=='undefined'&&document.hidden)return;
-      try{
-        const result=await props.hostRpc('industrial-acid/subagents',{workspaces:ids});
-        if(!disposed&&result?.ok){
-          const next=result.value&&typeof result.value==='object'?result.value:{};
-          // Re-render only when a number actually moved; the poll used to hand React a new object
-          // every eight seconds and repaint the whole masthead for it.
-          const keys=Object.keys(next),previous=seenCounts;
-          let changed=keys.length!==Object.keys(previous).length;
-          if(!changed)for(const key of keys)if(previous[key]!==next[key]){changed=true;break;}
-          if(changed){seenCounts=next;setAgentCounts(next);}
-        }
-      }catch{/* a missing count is not an error the HUD should show */}
-    };
-    poll();
-    const timer=setInterval(poll,8000);
-    return()=>{disposed=true;clearInterval(timer);};
-  },[]);
   // Activity only knows session statuses, so a workspace whose session stopped while children
   // still run reads as done. While the host reports live subagents, keep it as working.
   const liveActivity=React.useMemo(()=>{
@@ -258,6 +268,16 @@ function Masthead(props){
     return out;
   },[activity,agentCounts]);
   const ops=hudOps(ordered.map(item=>String(item.workspaceId)),liveActivity,shownId,numbers);
+  const opsRef=React.useRef();opsRef.current={ids,ops,activity:liveActivity};
+  React.useEffect(()=>{
+    if(typeof setInterval!=='function'||typeof props.hostRpc!=='function')return;
+    const poller=createOpsPoller(()=>opsRef.current,props.hostRpc,setAgentCounts);
+    poller.poll();
+    const timer=setInterval(poller.poll,OPS_POLL_MS);
+    document.addEventListener('visibilitychange',poller.poll);
+    return()=>{poller.dispose();clearInterval(timer);document.removeEventListener('visibilitychange',poller.poll);};
+  },[]);
+  // @endfork
   // One to four agents: "·1 S.AGENT", "·2 S.AGENTS". Zero renders nothing at all.
   const agentLabel=id=>{const count=liveActivity[id]==='working'?(agentCounts[id]??0):0;return count>0?`·${count} S.AGENT${count===1?'':'S'}`:'';};
   React.useLayoutEffect(()=>{const root=document.documentElement;root.setAttribute('data-acid-masthead','hud');return()=>root.removeAttribute('data-acid-masthead');},[]);
@@ -418,7 +438,7 @@ function Masthead(props){
           ?h('b',{className:'acid-hud-tokens'},h('span',null,value),h('canvas',{className:'acid-hud-rate','aria-hidden':true,ref:canvas=>props.dots?.()?.attachRate(canvas)}))
           :h('b',null,value)))),
       h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},h('i',null,'BGD'),h('b',null,'OPS')),
-        ops.length?ops.slice(0,4).map(id=>{
+        ops.length?ops.slice(0,OPS_VISIBLE).map(id=>{
           const state=liveActivity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
           const agents=agentLabel(id),sessions=sessionActive[id]??0;
           return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id]},title:`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,'aria-label':`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,onClick:()=>{
@@ -426,7 +446,7 @@ function Masthead(props){
             props.motion()?.captureStage();props.pickWorkspace(id);
           }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,HUD_OP_LABEL[state],sessions>1?('·'+sessions):null),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
         }):h('span',{className:'acid-hud-quiet'},'ALL QUIET'),
-        ops.length>4?h('span',{className:'acid-hud-more'},`+${ops.length-4}`):null)),
+        ops.length>OPS_VISIBLE?h('span',{className:'acid-hud-more'},`+${ops.length-OPS_VISIBLE}`):null)),
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},
       // On macOS the desktop bridge offers no minimize or zoom channel at all, so those two
       // buttons are present but disabled rather than silently dead. Closing is wired, because
