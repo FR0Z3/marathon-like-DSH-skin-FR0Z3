@@ -412,31 +412,31 @@ const FORK_FEATURES = [
 
   // ── fork appearance experiments ────────────────────────────────────────────────────────────────
   {
-    id: 'material-lab-mode', file: 'src/material-lab.js', marker: 'function activeMaterial(state,field)', upstream: 'no', restore: '0bdbedf',
+    id: 'material-lab-mode', file: 'src/material-lab.js', marker: 'function activeMaterial(state,field)', upstream: 'no', restore: 'ebc7e1f',
     summary: '默认皮肤的素材拼搭层；合约生效时暂停并在解约后恢复',
   },
   {
-    id: 'material-lab-options', file: 'src/material-lab.js', marker: 'function labSettings(state,prefix,t,update)', upstream: 'no', restore: '0bdbedf',
+    id: 'material-lab-options', file: 'src/material-lab.js', marker: 'function labSettings(state,prefix,t,update)', upstream: 'no', restore: 'ebc7e1f',
     summary: 'Fork 专属设置中的素材拼搭选材与合约禁用状态',
   },
   {
-    id: 'cyac-attention-option', file: 'src/material-lab.js', marker: "cyacAttention: ['blink','steady']", upstream: 'no', restore: '0bdbedf',
+    id: 'cyac-attention-option', file: 'src/material-lab.js', marker: "cyacAttention: ['blink','steady']", upstream: 'no', restore: 'ebc7e1f',
     summary: 'CyAc 合约待干预框独立闪烁/常亮，不改变状态优先级',
   },
   {
-    id: 'cyac-attention-steady', file: 'src/faction-house.css', marker: 'data-acid-cyac-attention=steady', upstream: 'no', restore: '0bdbedf',
+    id: 'cyac-attention-steady', file: 'src/faction-house.css', marker: 'data-acid-cyac-attention=steady', upstream: 'no', restore: 'ebc7e1f',
     summary: 'CyAc 待干预边框的常亮样式，保留动效停止语义',
   },
   {
-    id: 'material-lab-sync', file: 'src/client.js', marker: 'syncLab(document.documentElement,preferences)', upstream: 'no', restore: '0bdbedf',
+    id: 'material-lab-sync', file: 'src/client.js', marker: 'syncLab(document.documentElement,preferences)', upstream: 'no', restore: 'ebc7e1f',
     summary: '逐项素材偏好只写对应根属性，合约时暂停并恢复',
   },
   {
-    id: 'material-lab-controls', file: 'src/client.js', marker: 'labSettings(state,prefix,t,updateAppearance)', upstream: 'no', restore: '0bdbedf',
+    id: 'material-lab-controls', file: 'src/client.js', marker: 'labSettings(state,prefix,t,updateAppearance)', upstream: 'no', restore: 'ebc7e1f',
     summary: 'Fork 设置页的素材拼搭和回默认试片控件',
   },
   {
-    id: 'return-study-build', file: 'tools/build.cjs', marker: "fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8')", upstream: 'no', restore: '0bdbedf',
+    id: 'return-study-build', file: 'tools/build.cjs', marker: "fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8')", upstream: 'no', restore: 'ebc7e1f',
     summary: '把试播 CSS 和双帧素材内嵌进客户端构建，不增加持续动画媒体',
   },
 
