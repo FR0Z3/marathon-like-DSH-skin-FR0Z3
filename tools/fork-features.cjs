@@ -461,7 +461,7 @@ const FORK_FEATURES = [
     summary: '悬停卡只借用选定抬头和入场素材，淡入时跳过逐行动效',
   },
   {
-    id: 'material-mask', file: 'src/faction-house.css', marker: '/* ── print slab: the four columns a page change is printed in ─────────────────────────────── */', upstream: 'no', restore: 'ebc7e1f',
+    id: 'material-mask', file: 'src/faction-house.css', marker: 'repeating-linear-gradient(180deg,#0C1AB4 0 10px', upstream: 'no', restore: 'ebc7e1f',
     summary: '工作区遮罩按拼搭选材换材质，合约选择仍优先',
   },
   {
