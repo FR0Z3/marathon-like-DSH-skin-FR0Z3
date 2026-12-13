@@ -41,7 +41,7 @@ html[data-acid-chrome=marathon][data-acid-faction=seki] .mP3x-q_sidebarCol [data
 html[data-acid-chrome=marathon][data-acid-faction=cyac] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=working]>.acid-ws-mark-host::before{content:'';left:35px;top:-54px;width:4px;height:31px;background:repeating-linear-gradient(180deg,#3BEB4B 0 3px,transparent 3px 7px)}
 html:not([data-industrial-motion=off])[data-acid-chrome=marathon][data-acid-faction=cyac] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=working]>.acid-ws-mark-host::before{animation:acid-hs-ports 1.8s steps(26) infinite}
 @keyframes acid-hs-ports{to{transform:translateY(182px)}}
-/* @fork cyac-attention-frame — the strip edge alone, never a session light. */
+/* @fork cyac-attention-steady */
 html[data-acid-lab-frame] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=attention]>.acid-ws-mark-host::before{content:'';position:absolute;pointer-events:none;left:-6px;top:-54px;width:46px;height:210px;box-sizing:border-box;border:2px solid var(--acid-attention,var(--mf-text));box-shadow:inset 0 0 0 1px var(--mf-ground)}
 html[data-acid-lab-frame] [data-acid-ws-strip][data-acid-ws-status=attention]>.acid-ws-mark-host>.acid-ws-mark{animation:none!important;outline:0}
 @media(prefers-reduced-motion:no-preference){

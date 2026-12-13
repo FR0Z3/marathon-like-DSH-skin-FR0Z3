@@ -11,7 +11,9 @@ const LAB_FIELDS = {
   labTransition: [...LAB_HOUSES,'down-up','left-right','right-left'],
   labDots: LAB_HOUSES,
   labGround: LAB_HOUSES,
+// @fork cyac-attention-option
   cyacAttention: ['blink','steady']
+  // @endfork
 };
 const labSuffix = field => field.replace(/[A-Z]/g, ch => '-'+ch.toLowerCase());
 const labKeys = Object.fromEntries(Object.keys(LAB_FIELDS).map(field => [field,`dsh-industrial-acid-skin:${labSuffix(field)}`]));

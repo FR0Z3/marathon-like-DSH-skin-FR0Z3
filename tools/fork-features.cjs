@@ -424,7 +424,7 @@ const FORK_FEATURES = [
     summary: 'CyAc 合约待干预框独立闪烁/常亮，不改变状态优先级',
   },
   {
-    id: 'cyac-attention-steady', file: 'src/faction-house.css', marker: 'data-acid-cyac-attention=steady', upstream: 'no', restore: 'ebc7e1f',
+    id: 'cyac-attention-steady', file: 'src/faction-house.css', marker: '/* @fork cyac-attention-steady */', upstream: 'no', restore: 'ebc7e1f',
     summary: 'CyAc 待干预边框的常亮样式，保留动效停止语义',
   },
   {
