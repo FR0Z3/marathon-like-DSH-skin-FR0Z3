@@ -440,6 +440,34 @@ const FORK_FEATURES = [
     summary: '把试播 CSS 和双帧素材内嵌进客户端构建，不增加持续动画媒体',
   },
 
+  {
+    id: 'material-shutter', file: 'src/accepted-motion.js', marker: "const house=cols>1&&!quiet?houseShutter(direction,houseKey(kind==='workspace'?'transition':null)):null", upstream: 'no', restore: 'ebc7e1f',
+    summary: '只让工作区多列遮罩借用拼搭的锯齿切口，弹层与悬停不误借',
+  },
+  {
+    id: 'hud-state-count', file: 'src/shell.js', marker: 'function workspaceSessionCounts(items,statuses)', upstream: 'no', restore: 'ebc7e1f',
+    summary: 'HUD 数字只计入当前 NEEDS YOU / RUNNING / UNREAD 状态',
+  },
+  {
+    id: 'material-auto-marks', file: 'src/sidebar-next.js', marker: 'const keepOriginal=plain || (mark.manual && !houseKey())', upstream: 'no', restore: 'ebc7e1f',
+    summary: '手选工作区图标优先，只有 AUTO 才借用素材拼搭图案',
+  },
+  {
+    id: 'return-studies', file: 'src/material-lab.js', marker: 'function ReturnStudies({t,motion})', upstream: 'no', restore: 'ebc7e1f',
+    summary: '设置页按点重播四柱收束和逐字解码，不改变真实合约',
+  },
+  {
+    id: 'material-flyout', file: 'src/faction-house.css', marker: 'html[data-acid-chrome=marathon]:is([data-acid-faction],[data-acid-lab-flyout]) .acid-ws-fly-head', upstream: 'no', restore: 'ebc7e1f',
+    summary: '悬停卡只借用选定抬头和入场素材，淡入时跳过逐行动效',
+  },
+  {
+    id: 'material-mask', file: 'src/faction-house.css', marker: ':is(html[data-acid-chrome=marathon][data-acid-faction=cyac],html[data-acid-lab-transition=cyac] .acid-approved-mask[data-kind=workspace])', upstream: 'no', restore: 'ebc7e1f',
+    summary: '工作区遮罩按拼搭选材换材质，合约选择仍优先',
+  },
+  {
+    id: 'material-lab-build', file: 'tools/build.cjs', marker: "fs.readFileSync(path.join(root,'src/material-lab.js'),'utf8')", upstream: 'no', restore: 'ebc7e1f',
+    summary: '构建时将素材拼搭逻辑插入客户端占位符',
+  },
   // ── build ────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'atomic-bundle',
