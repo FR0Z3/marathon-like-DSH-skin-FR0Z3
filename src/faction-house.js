@@ -15,7 +15,15 @@ const HOUSE_OPS=Object.freeze({
   seki:{attention:'CHECK ME',working:'WEAVING',done:'GROWN',quiet:'AT REST'},
   uesc:{attention:'SIGN HERE',working:'IN REVIEW',done:'FILED',quiet:'ALL IN ORDER'}
 });
-function houseKey(){const key=markHouse??globalThis.document?.documentElement?.dataset?.acidFaction;return HOUSE_LOCKS[key]?key:null;}
+// @fork material-house-key — a borrowed mark must not sign a contract or change the meter.
+function houseKey(part){
+  const root=globalThis.document?.documentElement;
+  const contract=markHouse??root?.dataset?.acidFaction;
+  if(contract)return Object.hasOwn(HOUSE_LOCKS,contract)?contract:null;
+  const key=part&&root?.getAttribute?.('data-acid-lab-'+part);
+  return FACTION_ORDER.includes(key)?key:null;
+}
+// @endfork
 const houseInk='currentColor',houseAttr=`stroke="${houseInk}" fill="none"`;
 const houseN=value=>+value.toFixed(2);
 const HOUSE_MARKS={
@@ -103,8 +111,8 @@ function houseEdge(key,at){
   return points;
 }
 // [enter from, enter to, leave from, leave to] for a slab falling down the page, or null.
-function houseShutter(direction){
-  const key=houseKey();if(!key||direction!=='down-up'||typeof groundHash!=='function')return null;
+function houseShutter(direction,key=houseKey()){
+  if(!key||direction!=='down-up'||typeof groundHash!=='function')return null;
   const ease=HOUSE_CUTS[key].ease;
   // the council closes a file from both sides, and opens it the same way
   if(key==='uesc')return {ease,frames:['inset(0 50% 0 50%)','inset(0)','inset(0)','inset(0 0 100% 0)']};

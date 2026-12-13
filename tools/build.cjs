@@ -18,11 +18,18 @@ const css = (fs.readFileSync(path.join(root, 'src/skin.css'), 'utf8') + '\n' + f
   // It is concatenated last on purpose: its rules are meant to win ties against the shell's
   // generic button/header rules, and it introduces no `Prefix_local` token for the hash rewriter.
   .concat('\n', fs.readFileSync(path.join(root, 'src/question-acid.css'), 'utf8'))
+  // @fork return-study-build — static title cards only; no animated media in the application.
+  .concat('\n', fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8'))
+  .replace(/__RETURN_(LINK|HOME)__/g, (_, frame) => fs.readFileSync(path.join(root, 'docs/showcase', `return-${frame.toLowerCase()}.webp`)).toString('base64'))
+  // @endfork
   .replaceAll('__GRID_WOFF2__', font('eventide-grid.woff2'))
   .replaceAll('__SIGNAL_WOFF2__', font('eventide-signal.woff2'))
   .replaceAll('__CIPHER_OTF__', font('acid-cipher.otf'));
 const svg = fs.readFileSync(path.join(root, 'assets/masthead.svg'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'src/client.js'), 'utf8')
+  // @fork material-lab-build
+  .replace('/*__MATERIAL_LAB__*/', () => fs.readFileSync(path.join(root,'src/material-lab.js'),'utf8'))
+  // @endfork
   .replace('/*__WORKSPACE_CORE__*/', fs.readFileSync(path.join(root,'src/workspaces.js'),'utf8'))
   .replace('/*__MODULE_MAP__*/', () => fs.readFileSync(path.join(root, 'src/module-map.cjs'), 'utf8').replace(/^'use strict';\n/, ''))
   .replace('/*__MOTION_CORE__*/', fs.readFileSync(path.join(root,'src/accepted-motion.js'),'utf8') + '\n' + fs.readFileSync(path.join(root,'src/motion.js'),'utf8') + '\n' + fs.readFileSync(path.join(root,'src/dot-motion.js'),'utf8'))

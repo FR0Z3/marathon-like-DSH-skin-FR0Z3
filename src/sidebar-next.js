@@ -81,7 +81,7 @@ function workspaceMarks(ids,numbers,choices){
   const ordered=[...ids].sort((a,b)=>(numbers?.[a]??1e9)-(numbers?.[b]??1e9));
   return Object.fromEntries(ids.map(id=>{
     const picked=markChoiceFor(id,choices);
-    if(picked)return[id,picked];
+    if(picked)return[id,{...picked,manual:true}];
     return[id,{family:markFamily(Number.isInteger(map[id])?map[id]:ordered.indexOf(id)),seed:markSeed(id)}];
   }));
 }
@@ -138,7 +138,7 @@ const MARK_STATES=new Set(['working','attention','done','aborted']);
 // One markup string, so the React rail and the static showcase draw exactly the same mark.
 // Under contract the company draws the mark (faction-house.js); `plain` keeps the skin's own.
 function markHtml(family,seed,state,plain=false){
-  const house=plain?null:houseKey(),kind=house?'house':MARK_SHAPES[family]?family:MARK_FAMILIES[0],status=MARK_STATES.has(state)?state:'idle';
+  const house=plain?null:houseKey('mark'),kind=house?'house':MARK_SHAPES[family]?family:MARK_FAMILIES[0],status=MARK_STATES.has(state)?state:'idle';
   const body=`<svg class="acid-ws-mark-svg" width="34" height="40" viewBox="0 0 34 40" fill="none" aria-hidden="true">${(house?HOUSE_MARKS[house]:MARK_SHAPES[kind])(markRandom(seed>>>0))}</svg>`;
   const extra=status==='working'?'<span class="acid-ws-mark-scan"></span>'
     :status==='done'?'<span class="acid-ws-mark-badge"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M1.5 4.6L3.6 6.6L7.5 2.2" fill="none" stroke="var(--mk-bg)" stroke-width="1.6"/></svg></span>'
@@ -147,7 +147,10 @@ function markHtml(family,seed,state,plain=false){
 }
 function WorkspaceMark({mark,state,plain,className='acid-ws-mark-host'}){
   if(!mark)return null;
-  return h('span',{className,'aria-hidden':true,dangerouslySetInnerHTML:{__html:markHtml(mark.family,mark.seed,state,plain)}});
+  // @fork material-auto-marks — a real contract still owns every mark; a borrowed set only owns AUTO.
+  const keepOriginal=plain || (mark.manual && !houseKey());
+  return h('span',{className,'aria-hidden':true,dangerouslySetInnerHTML:{__html:markHtml(mark.family,mark.seed,state,keepOriginal)}});
+  // @endfork
 }
 
 // Keep the approved sheet's ink; custom colours select a readable foreground.

@@ -30,7 +30,8 @@ function harness(options = {}) {
     document: { documentElement: html, head: { appendChild: node => styles.add(node) },body:{append:node=>bodies.add(node)},addEventListener(){},removeEventListener(){},querySelectorAll(selector){if(selector==='style')stylesheetReads++;return [];},querySelector(){return null},createElement:makeNode },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
   });
-  vm.runInContext(fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8'), context);
+  const code=fs.readFileSync(path.join(root,'lib/client.js'),'utf8');
+  vm.runInContext(options.lab ? code.replace("return { inject: ['slots'", "return { WorkspaceMark, workspaceMarks, houseKey, materialDirection, houseShutter, inject: ['slots'") : code, context);
   const ctx = {
     uiWorkspace: { view: { setGroupBy: mode => { nativeGrouping = mode; } } },
     inject: (_names, fn) => ctx.effect(() => fn(ctx)),
@@ -484,4 +485,90 @@ test('fork keys sync across windows, sparse saves survive delayed events, and te
     r.notifyStorage(hold);assert.equal(r.attributes.get('data-acid-transition-hold'),'fast');
   }finally{r.dispose();}
   assert.deepEqual([...r.attributes],prior);
+});
+
+function materialSettings(r) {
+  const settings=()=>r.slots.get('industrial.canvas').Component({t:key=>key});
+  const find=(node,pred)=>Array.isArray(node)?pred(node)?node:node.slice(2).map(n=>find(n,pred)).find(Boolean):undefined;
+  const control=key=>find(settings(),n=>n[1]?.id==='acid-'+key)?.[1];
+  const change=(key,value)=>control(key).onChange({target:{value}});
+  const head=r.slots.get('industrial.masthead').Component({})[1];
+  return {settings,find,control,change,head};
+}
+
+test('Material Lab borrows independent parts, leaves manual marks alone and pauses for every contract',()=>{
+  const prefix='dsh-industrial-acid-skin:',r=harness({lab:true,storage:{[prefix+'workspace-marks']:'{"w":"hazard:7"}',[prefix+'canvas']:'night'}});
+  r.html.setAttribute('data-acid-lab-mark','prior');const prior=[...r.attributes];
+  r.exports.apply(r.ctx);
+  try {
+    const {control,change,head}=materialSettings(r);
+    const canvas=JSON.stringify([...r.layers.values()][0].tokens);
+    assert.equal(control('material-lab').value,'off');assert.equal(control('lab-frame'),undefined);
+    assert.equal(r.attributes.has('data-acid-lab-mark'),false);
+    change('material-lab','on');
+    assert.equal(control('lab-frame').value,'blink');assert.equal(r.attributes.get('data-acid-lab-frame'),'blink');
+    const choices={mark:'traxus',hud:'mida',transition:'arachne',dots:'cyac',ground:'nucal',flyout:'seki'};
+    for(const [key,value] of Object.entries(choices))change('lab-'+key,value);
+    assert.equal(JSON.stringify([...r.layers.values()][0].tokens),canvas);
+    assert.equal(r.attributes.has('data-acid-faction'),false);
+    assert.equal(r.exports.houseKey(),null);assert.equal(r.exports.houseKey('dots'),'cyac');
+    const draw=id=>{
+      const mark=r.exports.workspaceMarks([id],{},head.useAppearance().workspaceMarks)[id];
+      return r.exports.WorkspaceMark({mark,state:'working'})[1].dangerouslySetInnerHTML.__html;
+    };
+    assert.match(draw('w'),/data-family="hazard"/);assert.match(draw('auto'),/data-house="traxus"/);
+    const direction=()=>r.exports.materialDirection(head.useAppearance(),'right-left');
+    assert.equal(direction(),'down-up');assert.match(r.exports.houseShutter(direction(),r.exports.houseKey('transition')).frames[0],/^polygon/);
+    for(const faction of [...r.exports.FACTION_ORDER,...r.exports.FACTION_HIDDEN]){
+      head.updateAppearance({faction});
+      assert.equal(control('material-lab').disabled,true);assert.equal(control('material-lab').value,'on');
+      assert.equal(control('lab-mark').disabled,true);assert.equal(control('lab-mark').value,'traxus');
+      assert.equal(r.attributes.has('data-acid-material-lab'),false);assert.equal(direction(),'right-left');
+      assert.equal(r.exports.houseKey('dots'),faction);assert.ok(draw('w').includes(`data-house="${faction}"`));
+      assert.equal(r.attributes.has('data-acid-lab-frame'),false);
+      for(const key in choices)assert.equal(r.attributes.has('data-acid-lab-'+key),false);
+      if(faction==='cyac'){
+        assert.equal(control('cyac-attention').disabled,false);change('cyac-attention','steady');
+        assert.equal(r.attributes.get('data-acid-cyac-attention'),'steady');
+      }else assert.equal(control('cyac-attention'),undefined);
+    }
+    head.updateAppearance({faction:null,workingPulse:'steady',flyout:'fade'});
+    for(const [key,value] of Object.entries(choices))assert.equal(r.attributes.get('data-acid-lab-'+key),value);
+    assert.equal(control('lab-frame').value,'blink');assert.equal(r.attributes.get('data-acid-working-pulse'),'steady');
+    change('lab-transition','left-right');assert.equal(direction(),'left-right');
+    change('material-lab','off');assert.equal(direction(),'right-left');assert.doesNotMatch(draw('auto'),/data-house/);
+    assert.equal(r.storage.get(prefix+'lab-mark'),'traxus');assert.equal(r.storage.get(prefix+'cyac-attention'),'steady');
+    assert.equal(r.storage.get(prefix+'workspace-marks'),'{"w":"hazard:7"}');
+    assert.equal(JSON.stringify([...r.layers.values()][0].tokens),canvas);
+  } finally { r.dispose(); }
+  assert.deepEqual([...r.attributes],prior);
+});
+
+test('lab keys sync independently, reject unknown material and never overwrite a delayed event',t=>{
+  const prefix='dsh-industrial-acid-skin:',r=harness({storage:{[prefix+'material-lab']:'on',[prefix+'lab-mark']:'uesc',[prefix+'lab-transition']:'__proto__'}});
+  let locales;r.ctx.locale.register=(_,d)=>{locales=d;return ()=>{};};
+  r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {head,control,change,find,settings}=materialSettings(r);
+  assert.equal(control('lab-mark').value,'default');assert.equal(control('lab-transition').value,'default');
+  r.storage.set(prefix+'lab-dots','mida');change('lab-frame','steady');
+  assert.equal(r.storage.get(prefix+'lab-dots'),'mida');r.notifyStorage(prefix+'lab-dots');
+  assert.equal(r.attributes.get('data-acid-lab-dots'),'mida');
+  head.updateAppearance({labFrame:'oops',motion:'off',labGround:'prototype'});
+  assert.equal(control('lab-frame').value,'steady');assert.equal(control('lab-ground').value,'default');
+  assert.equal(r.attributes.get('data-industrial-motion'),'off');
+  const trial=find(settings(),n=>n[0]?.name==='ReturnStudies');
+  const off=trial[0](trial[1]);assert.equal(find(off,n=>n[0]==='button')[1].disabled,true);
+  assert.ok(find(off,n=>n[1]?.['data-study']==='still'));
+  const before=[...r.storage];const play=trial[0]({...trial[1],motion:'full'});
+  for(const key of ['collapse','decode']){
+    const button=find(play,n=>n[0]==='button'&&n[1].key===key);assert.equal(button[1].disabled,false);button[1].onClick();
+    for(const lang of ['zh','en'])assert.ok(locales[lang]['return.'+key]);
+  }
+  assert.deepEqual([...r.storage],before);
+  const reload=harness({storage:Object.fromEntries(r.storage)});reload.exports.apply(reload.ctx);t.after(()=>reload.dispose());
+  assert.equal(reload.attributes.get('data-acid-lab-frame'),'steady');assert.equal(reload.attributes.get('data-acid-lab-dots'),'mida');
+  find(settings(),n=>n[1]?.className==='acid-lab-reset')[1].onClick();
+  assert.equal(control('lab-frame').value,'blink');assert.equal(control('lab-dots').value,'default');
+  assert.equal(control('material-lab').value,'on');assert.equal(r.storage.get(prefix+'motion'),'off');
+  r.storage.clear();r.notifyStorage(null);assert.equal(control('material-lab').value,'off');
 });

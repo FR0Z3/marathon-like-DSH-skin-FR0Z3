@@ -152,6 +152,22 @@ test('ground tracks only the current composer, backs off empty queries and sleep
   ground.dispose(); assert.equal(size.nodes.size + timers.size + listeners.size, 0);
 });
 
+test('borrowed ground yields to a contract, resumes on release and detaches when switched off',()=>{
+  const {api,html,sizes,mutations,timers,listeners,tick}=controls();
+  const root={dataset:{phase:'hero'},isConnected:true,clientWidth:300,clientHeight:200,prepend(layer){layer.isConnected=true;}};
+  const scenes=[];
+  for(const key of ['traxus','mida'])api.GROUND_SCENES[key]=()=>({desk(){scenes.push(key);}});
+  html.setAttribute('data-acid-lab-ground','traxus');
+  const ground=api.createFactionGround({getMotion:()=>'off',findRoot:()=>root});
+  const change=(attr,oldValue)=>{mutations[1].fire([{attributeName:attr,oldValue}]);tick();};
+  sizes[0].fire();tick();assert.equal(scenes.at(-1),'traxus');
+  html.setAttribute('data-acid-faction','mida');change('data-acid-faction',null);assert.equal(scenes.at(-1),'mida');
+  html.removeAttribute('data-acid-faction');change('data-acid-faction','mida');assert.equal(scenes.at(-1),'traxus');
+  html.removeAttribute('data-acid-lab-ground');change('data-acid-lab-ground','traxus');
+  assert.equal(sizes[0].nodes.size,0);assert.equal(html.hasAttribute('data-acid-ground'),false);
+  ground.dispose();assert.equal(timers.size+listeners.size,0);
+});
+
 test('the rate meter shares line reads across ticks but invalidates on contract changes', () => {
   const { api, world, html, element, tick, canvas } = controls();
   let reads = 0, line = '#123456';

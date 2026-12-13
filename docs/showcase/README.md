@@ -1,44 +1,16 @@
-# 自述中的动效展示页
+# 回默认转场试片
 
-```sh
-node tools/serve-showcase.cjs
-```
+这页是 Fork 专属的验收预览，不会读取会话、不调用解约服务，也不会改变设置页里的真实合约状态。
 
-打开 `http://127.0.0.1:19411/?controls=1`。上方工具条可以切换 token 活动、按钮、输入框、状态和三种 Max 场景，也能播放开屏和蓄力。活动场景的“增加用量”按四个展示数值切换今日档位；齿轮可修改展示界限。
+- `01 / SLAB`：默认皮肤的静态首帧向右撤开，作为对照。
+- `02 / COLLAPSE`：四列分别收成蓝色竖线；四列独立延迟，不合成一条中心线。
+- `03 / DECODE`：每列先显示错码，再由扫描线从左到右把 `CYAC` 逐字换成 `HOME`。
+- `04 / QUIET SCAN`：只保留一条细线扫过，适用于偏好减少动态效果的验收。
 
-2.4.6 工作区展示在 `http://127.0.0.1:19411/docs/showcase/next.html`：悬停色条查看会话，点击顶部调色盘切换布局和配色，底部 MORE 展开抽屉。窗口按钮仅展示位置。工作区排布、识别色、样式、数字扫描和遮罩直接读取正式插件，原生页面外壳由虚构 DOM 模拟；此页不验证 Harness 的持久化或原生分组接口。
+## 播放与低动态
 
-展示页从 `lib/client.js` 读取正式版 CSS、字体、配色计算、遮罩控制器、数字扫描、工作区窄栏组件和 Max Canvas 渲染器。token 日期、四档划分与界限校验也复用正式版函数；活动图展示外壳由本地 DOM 适配器渲染。预览服务只为展示页额外导出这些函数；不会改写客户端文件。
+打开 `return.html` 后，顶部按钮切换当前试片，`重播` 会创建新的媒体片段以重新播放。页面不把舞台本身当按钮，因此点击画面不会误选 01。`aria-live` 会报告当前选择、播放中和结束状态。
 
-页面外壳、工作区、模型目录、状态文字与 token 计数是本地展示数据，未连接 Harness 的 profile、会话或认证服务。Max 单项场景固定一种形式便于比较，插件默认随机。统一使用正常 1× 和 1.4 幅度。2.4.0 重新录制涉及侧栏的 01–11，保留 12–17 的既有动效细部，新增 18 的四色每日活动和 19 的界限设置。2.4.6 新增 20 的色条与黑白悬停卡片、21 的经典与新版切换、22 的 MORE 遮罩与配色联动，以及新版全貌与输入框截图。
+在 `prefers-reduced-motion: reduce` 下，舞台只显示 `HOME` 终帧，试片按钮仍可浏览但不会启动移动层。窄屏使用两列按钮和卡片布局，图片始终保持四列语义。
 
-自述中的 GIF 由浏览器实际渲染截图组成，逐帧延迟来自捕获时间，未作慢放。原始截图保存在被 Git 忽略的 `.recordings/`。安装 Pillow 后可重新编码已有帧：
-
-```sh
-python tools/encode-showcase.py
-```
-
-这会生成 `docs/media/*.gif`。编码使用每段统一的 256 色调色板，减少文字闪色；较宽画面缩至 1080px，细部保留原尺寸。GIF 的帧数和压缩效果会与原生窗口的实时播放有所不同。
-
-重新录制更新的场景需要可选的 Playwright、浏览器和 Pillow。Windows 默认使用 Edge，其他系统使用 Playwright Chromium：
-
-```sh
-npm install --no-save --package-lock=false playwright
-npx playwright install chromium
-python -m pip install Pillow
-node tools/record-showcase.cjs
-python tools/encode-showcase.py 01-opening 02-left-sidebar 03-right-sidebar 04-workspace-digits 05-model-menu 06-palette-dialog 07-palette-follow 08-day-night 09-compact-workspaces 10-page-transition 11-file-preview 18-token-activity 19-token-thresholds
-```
-
-录制器会先检查四个档位、界限校验与窄窗口，记录实际捕获时间，并确认没有请求 Harness 的 `/api/`。运行包与源码构建不需要这些录制依赖。
-
-只重录本次工作区展示：
-
-```sh
-node tools/record-workspaces.cjs
-python tools/encode-showcase.py 20-next-sidebar 21-classic-switch 22-more-palette
-```
-
-此录制器先核对 113px 色条、经典 2×2 按钮、输入框聚焦、黑白悬停卡片，以及 800×600 和 520×600 的抽屉边界；捕获脚本错误并确认所有请求留在本地展示服务。原始帧和检查报告只写入 `.recordings/`。
-
-全貌截图：[`next-overview.png`](../media/next-overview.png)、[`classic-overview.png`](../media/classic-overview.png)。浅色产出卡片示例为 [`deliverables-day.png`](../media/deliverables-day.png)，可在 URL 后添加 `?scene=deliverables` 查看；示例文件与说明均为虚构内容。
+设置页里的 `02 四柱收束` 和 `03 解码归还` 采用同一套四柱语义，但只在用户点按时播放一次；不自动循环，也不进入真实转场控制器。构建时只内嵌 `return-link.webp` / `return-home.webp` 两张静态帧，持续动画由 CSS 完成。

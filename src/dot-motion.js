@@ -114,7 +114,7 @@ function createDotMotion({getMotion,statusSource}){
       const w=waves[i],t=(now-w.t0)/1000;
       if(w.kind==='ring'){
         const r=t*900,band=46;if(r>Math.hypot(fw,fh)){waves.splice(i,1);continue;}
-        const house=HOUSE_WAVES[houseKey()];
+        const house=HOUSE_WAVES[houseKey('dots')];
         if(house)houseWaveEnergy(energy,cols,rows,w,r,band*1.5,1-t*.45,house);else dotRingEnergy(energy,cols,rows,w,r,band,1-t*.45);
       }else{
         const yPos=t*1100-40;if(yPos>fh+40){waves.splice(i,1);continue;}
@@ -150,7 +150,7 @@ function createDotMotion({getMotion,statusSource}){
     // repainted right after, so the picture does not change.
     if(typeof now==='number'&&now-lastWipe>=1750){fctx.clearRect(0,0,fw,fh);dirty=null;lastWipe=now;}
     else if(dirty)fctx.clearRect(dirty[0],dirty[1],dirty[2]-dirty[0],dirty[3]-dirty[1]);
-    const house=HOUSE_WAVES[houseKey()];
+    const house=HOUSE_WAVES[houseKey('dots')];
     let lit=false,x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
     for(let k=0;k<energy.length;k++){
       const v=energy[k];if(v<.02){energy[k]=0;continue;}lit=true;
@@ -201,7 +201,9 @@ function createDotMotion({getMotion,statusSource}){
       return running>0||arrived>0||history.some(h=>h>0);
     }
     const litHistory=history.some(h=>h>0),more=running>0||litHistory||arrived>0;
-    const house=HOUSE_METERS[houseKey()],color=meterColor(house,now,litHistory);
+    // @fork material-dots
+    const house=HOUSE_METERS[houseKey('dots')],color=meterColor(house,now,litHistory);
+    // @endfork
     if(!force&&!changed&&house===paintedHouse&&color===paintedColor)return more;
     paintedHouse=house;paintedColor=color;mctx.clearRect(0,0,RATE_COLS*RATE_PITCH,RATE_ROWS*RATE_PITCH);
     if(house){houseMeter(mctx,house,history,color);return more;}

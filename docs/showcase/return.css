@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#414748;--lime:#c5fa31;--mono:Consolas,'Microsoft YaHei',monospace}
+body{margin:0 auto;padding:28px 18px 36px;width:min(100%,936px);background:#101316;color:#eff2eb;font:15px/1.65 system-ui,'Microsoft YaHei',sans-serif}
+header,footer,.transport{display:flex;justify-content:space-between;align-items:center;gap:16px;font:700 12px/1.6 var(--mono);color:#b5bdbb}
+header{border-bottom:1px solid var(--line);padding:0 0 16px}
+a{color:inherit;text-decoration:none;white-space:nowrap}
+h1{margin:22px 0 0;font-size:clamp(32px,5vw,48px);line-height:1.2}
+p{margin:9px 0;color:#b5bdbb}
+nav,.studies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+nav{margin:24px 0 12px}
+button{padding:11px 8px;color:inherit;background:#181d20;border:1px solid var(--line);cursor:pointer;font:700 14px/1.4 var(--mono)}
+button:hover,button:focus-visible{border-color:var(--lime);color:var(--lime)}
+button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#101316}
+button:disabled{opacity:.5;cursor:default}
+.return-stage{position:relative;overflow:hidden;aspect-ratio:20/9;background:#eef0e6}
+.return-stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.transport{margin:12px 0 26px;min-height:40px}
+#replay{min-width:98px;padding:8px}
+article{padding:14px 12px 4px;border-top:2px solid var(--line)}
+article b{font:700 14px var(--mono)}
+article p{font-size:13px}
+article[data-current]{border-color:var(--lime);color:var(--lime);background:#181d20}
+footer{padding-top:22px;font-size:11px}
+@media(max-width:650px){nav,.studies{grid-template-columns:repeat(2,minmax(0,1fr))}article{padding-inline:6px}header{font-size:10px}}
+@media(prefers-reduced-motion:no-preference){
+  .slab{animation:slab 1.36s cubic-bezier(.7,0,.2,1) both}
+  .quiet{animation:scan 1.36s linear both}
+  .scan-line{position:absolute;inset:0 auto 0 0;width:2px;background:var(--lime);animation:line 1.36s linear both}
+}
+@keyframes slab{0%,24%{transform:translateX(0)}86%,100%{transform:translateX(101%)}}
+@keyframes scan{0%,18%{clip-path:inset(0)}88%,100%{clip-path:inset(0 0 0 100%)}}
+@keyframes line{0%,18%{left:0}88%,100%{left:100%}}

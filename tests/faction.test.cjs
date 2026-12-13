@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'lib', 'client.js'), 'utf8');
 let api;
-vm.runInNewContext(source, { window: { __ModuleLoader__: { load: module => { api = module.factory(() => ({})); } } }, setTimeout, clearTimeout, performance });
+vm.runInNewContext(source.replace("return { inject: ['slots'", "return { hudOpSummary, workspaceSessionCounts, inject: ['slots'"), { window: { __ModuleLoader__: { load: module => { api = module.factory(() => ({})); } } }, setTimeout, clearTimeout, performance });
 const css = JSON.parse(source.match(/const CSS = ("(?:[^"\\]|\\.)*")/)?.[1] ?? '""');
 const faction = fs.readFileSync(path.join(root, 'src', 'faction.css'), 'utf8');
 
@@ -110,6 +110,37 @@ function drawingApi() {
   let clock = 0;
   return { api: exported, context, calls, listeners, body, run(ms) { for (const end = clock + ms; clock < end && frames.length;) { clock += 16; frames.shift()(clock); } } };
 }
+
+test('OPS count matches the displayed state, not all sessions in the workspace', () => {
+  const statuses = new Map([
+    ['pending', { pendingInteraction: { kind: 'approval' }, running: true, completionUnread: true }],
+    ['running', { running: true }], ['done', { completionUnread: true }], ['idle', {}]
+  ]);
+  assert.equal(JSON.stringify(api.workspaceSessionCounts([{ workspaceId: 'w', sessionIds: ['pending', 'running', 'done', 'idle'] }], statuses)), JSON.stringify({ w: { attention: 1, working: 1, done: 1 } }));
+});
+
+test('OPS distinguishes a workspace number, pending turns and child-only activity', () => {
+  const w = [{workspaceId:'w',sessionIds:[1,2,3]}];
+  const statuses = new Map([[1,{running:true,pendingInteraction:{}}],[2,{running:true}],[3,{completionUnread:true}]]);
+  const summary = () => api.hudOpSummary(api.workspaceActivity(w,statuses).w,null,api.workspaceSessionCounts(w,statuses).w,'','002','Example','Needs input');
+  assert.equal(summary().label,'NEEDS YOU·1');
+  assert.equal(summary().title,'002 Example · Needs input · 1 pending');
+  statuses.set(2,{pendingInteraction:{}});
+  assert.equal(summary().label,'NEEDS YOU·2');
+  assert.equal(api.hudOpSummary('attention','cyac',{attention:2}).label,'NEEDS INPUT·2');
+  const child=api.hudOpSummary('working',null,{done:1},'·2 S.AGENTS','002','Example','Working');
+  assert.equal(child.label,'RUNNING');assert.equal(child.title,'002 Example · Working · 2 S.AGENTS');
+});
+
+test('contract flyout entrance motion yields to the fork fade mode', () => {
+  const css = fs.readFileSync(path.join(root, 'src', 'faction-house.css'), 'utf8');
+  for (const key of [...api.FACTION_ORDER,...api.FACTION_HIDDEN]) {
+    const entry=css.split('\n').find(line=>line.includes(`animation:acid-hf-${key} `));
+    assert.ok(entry.includes(`[data-acid-faction=${key}]`));
+    assert.ok(entry.includes(':not([data-acid-flyout=fade]) .acid-ws-fly-row'));
+    if (api.FACTION_ORDER.includes(key)) assert.ok(entry.includes(`[data-acid-lab-flyout=${key}]`));
+  }
+});
 
 test('every company has its own film and its own way to fill a card, drawable at any moment and size', () => {
   const { api: own, context, calls } = drawingApi();

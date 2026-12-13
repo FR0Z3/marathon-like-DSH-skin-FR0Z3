@@ -87,6 +87,28 @@ function sysStatus(view){
 function hudOps(ids,activity,shownId,numbers){
   return ids.filter(id=>id!==shownId&&activity[id]).sort((a,b)=>HUD_OP_RANK[activity[a]]-HUD_OP_RANK[activity[b]]||(numbers?.[a]??1e9)-(numbers?.[b]??1e9));
 }
+// @fork hud-state-count
+function workspaceSessionCounts(items,statuses){
+  const out={};
+  for(const item of items||[]){
+    const counts={attention:0,working:0,done:0};
+    for(const id of item?.sessionIds||[]){
+      const state=WORKSPACE_ACTIVITY[sessionActivityRank(statuses?.get?.(id))];
+      if(state)counts[state]++;
+    }
+    if(counts.attention||counts.working||counts.done)out[String(item.workspaceId)]=counts;
+  }
+  return out;
+}
+function hudOpSummary(state,house,counts,agents,number,name,status){
+  const count=counts?.[state]??0;
+  // Children can outlive all parent turns. Don't render RUNNING·0 next to live agents.
+  const label=hudOpLabel(state,house)+(count?'·'+count:'');
+  const unit=state==='attention'?'pending':state==='working'?'running':'unread';
+  const title=[`${number} ${name}`,status,count?`${count} ${unit}`:null,agents?.replace(/^·/,'')].filter(Boolean).join(' · ');
+  return {label,title};
+}
+// @endfork
 // @fork hud-subagent-counts — a child can outlive its parent's turn. The four
 // visible OPS buttons have first claim on the six RPC slots. Recheck displaced
 // positive counts in oldest-first order; expire them if the host goes away.
@@ -273,19 +295,10 @@ function Masthead(props){
   const shownId=workspace?String(workspace.workspaceId):null;
   const shownItem=shownId?items.find(item=>String(item.workspaceId)===shownId):null;
   let running=0,waiting=0;
-  for(const status of statuses.values?.()??[]){if(status?.running===true)running++;if(status?.pendingInteraction!==undefined)waiting++;}
-  // Active sessions per workspace: the HUD already holds the status map and each workspace's
-  // session ids, so this is a local filter. No extra request, no timer, no new subscription.
-  const sessionActive=React.useMemo(()=>{
-    const out={};
-    for(const item of items){
-      const ids=item.sessionIds||[];
-      let count=0;
-      for(const id of ids){const status=statuses.get?.(String(id));if(status?.running===true)count++;}
-      if(count)out[String(item.workspaceId)]=count;
-    }
-    return out;
-  },[items,statuses]);
+  for(const status of statuses.values?.()??[]){const rank=sessionActivityRank(status);if(rank===0)waiting++;else if(rank===1)running++;}
+  // Keep the HUD number semantically aligned with its status label. A pending+running
+  // session belongs to NEEDS YOU only; it is not counted again as RUNNING.
+  const sessionCounts=React.useMemo(()=>workspaceSessionCounts(items,statuses),[items,statuses]);
   // @fork hud-subagent-counts — poll the same ordered list that is rendered below.
   const [agentCounts,setAgentCounts]=React.useState({});
   // Activity only knows session statuses, so a workspace whose session stopped while children
@@ -299,6 +312,7 @@ function Masthead(props){
   const busy=Object.values(liveActivity).includes('working');
   React.useEffect(()=>{const root=document.documentElement;if(busy)root.setAttribute('data-acid-busy','');else root.removeAttribute('data-acid-busy');return()=>root.removeAttribute('data-acid-busy');},[busy]);
   React.useEffect(()=>faction?installFactionPulse({getMotion:props.getMotion}):undefined,[faction]);
+  const opsHouse=faction??activeMaterial(appearance,'labHud');
   const ops=hudOps(ordered.map(item=>String(item.workspaceId)),liveActivity,shownId,numbers);
   const opsRef=React.useRef();opsRef.current={ids,ops,activity:liveActivity};
   React.useEffect(()=>{
@@ -373,7 +387,8 @@ function Masthead(props){
     if(last&&workspace&&last.workspaceId!==workspace.workspaceId){
       const number=formatWorkspaceIndex(workspace.index);
       // @fork workspace-direction
-      props.motion()?.revealStage('workspace',workspace.index>(last.index??0)?'left-right':'right-left',{number,label:`WS ${number} · ${workspace.title}`,mark:context.current?.querySelector('.acid-context-mark .acid-ws-mark-host')?.innerHTML});
+      const direction=workspace.index>(last.index??0)?'left-right':'right-left';
+      props.motion()?.revealStage('workspace',materialDirection(appearance,direction),{number,label:`WS ${number} · ${workspace.title}`,mark:context.current?.querySelector('.acid-context-mark .acid-ws-mark-host')?.innerHTML});
       // @endfork
     }
     else if(last&&last.panel!==panel)props.motion()?.revealStage('page','down-up',{label:`→ ${panelLabel(panel)}`});
@@ -475,12 +490,12 @@ function Masthead(props){
       h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},h('i',null,'BGD'),h('b',null,'OPS')),
         ops.length?ops.slice(0,OPS_VISIBLE).map(id=>{
           const state=liveActivity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
-          const agents=agentLabel(id),sessions=sessionActive[id]??0;
-          return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id],'--acid-ws-id-fore':state==='attention'?foreground(identity[id]):undefined},title:`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,'aria-label':`${number} ${name} · ${props.t(`ws.${state}`)}${agents?' · '+agents:''}`,onClick:()=>{
+          const agents=agentLabel(id),{label,title}=hudOpSummary(state,opsHouse,sessionCounts[id],agents,number,name,props.t(`ws.${state}`));
+          return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id],'--acid-ws-id-fore':state==='attention'?foreground(identity[id]):undefined},title,'aria-label':title,onClick:()=>{
             if(id===workspace?.workspaceId){props.goHome();return;}
             props.motion()?.captureStage();props.pickWorkspace(id);
-          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,hudOpLabel(state,faction),sessions>1?('·'+sessions):null),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
-        }):h('span',{className:'acid-hud-quiet'},hudOpLabel('quiet',faction)),
+          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,label),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
+        }):h('span',{className:'acid-hud-quiet'},hudOpLabel('quiet',opsHouse)),
         ops.length>OPS_VISIBLE?h('span',{className:'acid-hud-more'},`+${ops.length-OPS_VISIBLE}`):null)),
       // @endfork
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},

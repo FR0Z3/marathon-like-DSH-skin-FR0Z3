@@ -146,7 +146,7 @@ function dressWorkspaceMask(current,columns,pace){
     const corner=current.temp('acid-mask-corner '+name,reticle);
     current.animate(corner,[{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x1}px,${y1}px)`}],130*pace,110*pace,'steps(4,end)');
   }
-  const lock=current.temp('acid-mask-lock',reticle);lock.textContent=`WS ${text} // ${HOUSE_LOCKS[houseKey()]??'LOCK'}`;lock.style.transform=`translate(${mx+mw}px,${my+mh+G-6}px)`;
+  const lock=current.temp('acid-mask-lock',reticle);lock.textContent=`WS ${text} // ${HOUSE_LOCKS[houseKey('transition')]??'LOCK'}`;lock.style.transform=`translate(${mx+mw}px,${my+mh+G-6}px)`;
   current.animate(lock,[{opacity:0},{opacity:0,offset:.999},{opacity:1}],250*pace,0,'linear');
   const scan=current.temp('acid-mask-scan',reticle);scan.style.width=mw+'px';
   current.animate(scan,[{transform:`translate(${mx}px,${my}px)`,opacity:1},{transform:`translate(${mx}px,${my+mh}px)`,opacity:1},{transform:`translate(${mx}px,${my+mh}px)`,opacity:0}],110*pace,290*pace,'linear');
@@ -237,7 +237,9 @@ function createAcceptedMotionController(getMotion) {
     const columns=maskFaces(cols,info).map(face=>{const column=current.temp('acid-mask-col',sheet);column.dataset.face=face.kind;column.innerHTML=face.html;return column;});
     if(kind==='workspace'&&chromeMarathon())dressWorkspaceMask(current,columns,quiet?.5:1);
     // Horizontal shutters run from the edge they enter at, so the wave starts on that side.
-    const house=cols>1&&!quiet?houseShutter(direction):null,ease=house?.ease??MASK_EASE;
+    // @fork material-shutter — only workspace swaps borrow a cut, never dialogs or hover cards.
+    const house=cols>1&&!quiet?houseShutter(direction,houseKey(kind==='workspace'?'transition':null)):null,ease=house?.ease??MASK_EASE;
+    // @endfork
     const order=direction==='right-left'?[...columns].reverse():columns;
     order.forEach((column,i)=>current.animate(column,[{clipPath:from},{clipPath:'inset(0)'}],enter,i*stagger,MASK_EASE));
     if(mode==='open')current.animate(node,house?[{clipPath:house.frames[0]},{clipPath:house.frames[1]}]:[{clipPath:from},{clipPath:'inset(0)'}],coveredAt,0,ease);

@@ -274,7 +274,10 @@ function createFactionGround({getMotion=()=>'full',findRoot}={}){
   function detach(){releaseCard();sizeObserver.disconnect();phaseObserver.disconnect();layer.remove();html.removeAttribute('data-acid-ground');if(root)delete root.dataset.acidGroundRoot;root=null;}
   function sync(){
     if(disposed)return;
-    const want=html.getAttribute('data-acid-faction'),next=GROUND_SCENES[want]&&html.getAttribute('data-acid-chrome')==='marathon'?want:null;
+    // @fork material-ground — share the one ground controller, including its idle/hidden guards.
+    const want=html.getAttribute('data-acid-faction')??houseKey('ground');
+    const next=Object.hasOwn(GROUND_SCENES,want)&&html.getAttribute('data-acid-chrome')==='marathon'?want:null;
+    // @endfork
     if(next!==key){
       releaseCard();key=next;layer.dataset.faction=key??'';props.innerHTML=key?GROUND_PROPS[key]:'';build();
       if(root&&key){sizeObserver.unobserve(root);sizeObserver.observe(root);}
@@ -290,7 +293,7 @@ function createFactionGround({getMotion=()=>'full',findRoot}={}){
   const attributeObserver=new MutationObserver(records=>{
     if(records.some(record=>record.oldValue!==html.getAttribute(record.attributeName)))sync();
   });
-  attributeObserver.observe(html,{attributes:true,attributeOldValue:true,attributeFilter:['data-acid-faction','data-acid-chrome','data-industrial-motion']});
+  attributeObserver.observe(html,{attributes:true,attributeOldValue:true,attributeFilter:['data-acid-faction','data-acid-lab-ground','data-acid-chrome','data-industrial-motion']});
   // The conversation root is remounted on some switches; look again only when it is really gone.
   const timer=setInterval(()=>{if(key&&!document.hidden&&!(root?.isConnected&&layer.isConnected))sync();},600);
   const visibility=()=>{if(!document.hidden)sync();};
