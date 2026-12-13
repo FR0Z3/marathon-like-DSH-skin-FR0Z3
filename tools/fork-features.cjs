@@ -461,7 +461,7 @@ const FORK_FEATURES = [
     summary: '悬停卡只借用选定抬头和入场素材，淡入时跳过逐行动效',
   },
   {
-    id: 'material-mask', file: 'src/faction-house.css', marker: ':is(html[data-acid-chrome=marathon][data-acid-faction=cyac],html[data-acid-lab-transition=cyac] .acid-approved-mask[data-kind=workspace])', upstream: 'no', restore: 'ebc7e1f',
+    id: 'material-mask', file: 'src/faction-house.css', marker: 'data-acid-lab-transition=cyac', upstream: 'no', restore: 'ebc7e1f',
     summary: '工作区遮罩按拼搭选材换材质，合约选择仍优先',
   },
   {
