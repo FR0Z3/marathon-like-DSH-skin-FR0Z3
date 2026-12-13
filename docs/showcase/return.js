@@ -21,7 +21,7 @@
     frame.onload=()=>{
       if(!frame.isConnected)return;
       status.textContent=button.textContent+'　/　播放中';
-      timer=setTimeout(()=>{status.textContent=button.textContent+'　/　1.36 s　/　已结束';},1360);
+      timer=setTimeout(()=>{status.textContent=button.textContent+'　/　'+(key==='decode'?'1.56 s':'1.36 s')+'　/　已结束';},key==='decode'?1560:1360);
     };
     frame.onerror=()=>{if(frame.isConnected)status.textContent='加载失败，请保留同目录的 WebP 试片。';};
     frame.src=`return-${animated?key:'link'}.webp#${++take}`;

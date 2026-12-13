@@ -1,5 +1,6 @@
-"""Draw the original return title cards. No DSH, screenshots or browser required.
-Run with Pillow on Windows. Each study is finite; only the GIF proof loops.
+"""Draw the original return title cards and the generic v2 return study.
+Run with Pillow on Windows. The source is intentionally faction-neutral: any contract
+can pass through LNK_RESTORE and WELCOME HOME, USER before the custom HOME surface.
 """
 from pathlib import Path
 from functools import lru_cache
@@ -60,7 +61,7 @@ def plate(i,home=False):
     if home:
         for j in range(0,200,10):d.line((j,286,j,291 if j%50 else 300),INK,1)
     if i==0:bar(d,15,325,head)
-    if i==1:text(d,(100,333),'00  /  CUSTOM' if home else '02  /  CYAC',14,head,anchor='mm')
+    if i==1:text(d,(100,333),'00  /  CUSTOM' if home else '02  /  LINK',14,head,anchor='mm')
     if i==2:
         for j in range(9):d.rectangle((38+j*14,327,47+j*14,338),head if j < (9 if home else 5) else None,outline=head)
     if i==3:text(d,(184,333),'STAND BY  +' if home else 'UNLINK   //',14,head,anchor='rm')
@@ -104,7 +105,54 @@ def collapse(t):
                 for y in (180-h,180+h):d.line((mid-8,y,mid+8,y),BLUE,3)
     return im
 
+def message_frame(title,sub,phase=0):
+    im=Image.new('RGB',(W,H),INK);d=ImageDraw.Draw(im)
+    for y in range(0,H,18):d.line((0,y,W,y),'#1E2527',1)
+    for x in range(0,W,40):d.line((x,0,x,H),'#1A2022',1)
+    d.rectangle((0,0,W,48),LIME);d.rectangle((0,H-49,W,H),LIME)
+    text(d,(18,24),'LINK RETURN // UNIVERSAL',14,INK)
+    text(d,(W-18,24),f'{phase:02d}',14,INK,anchor='rm')
+    d.line((18,48,W-18,48),MINT,1);d.line((18,H-49,W-18,H-49),MINT,1)
+    # A scan line makes the hold feel like an in-game status frame, not a dialog.
+    scan=90+(phase%5)*38
+    d.rectangle((scan,64,scan+3,H-66),LIME)
+    d.rectangle((scan-18,64,scan-15,H-66),'#55F077')
+    fit=38 if len(title)>15 else 54
+    text(d,(W//2,166),title,fit,LIME,'ariblk.ttf','mm')
+    text(d,(W//2,234),sub,14,MINT,'consolab.ttf','mm')
+    return im
+
+def generic_source(phase=0):
+    tiles=[letter(old[i],i,ch,cipher=True) for i,ch in enumerate('LNK_')]
+    im=together(tiles);d=ImageDraw.Draw(im)
+    d.rectangle((0,309,W,H),INK)
+    text(d,(18,334),'LINK RETURN',14,LIME)
+    text(d,(W-18,334),'SOURCE / CONTRACT-NEUTRAL',13,MINT,'consolab.ttf','rm')
+    scan=20+(phase*31)%760
+    d.rectangle((scan,52,scan+2,302),LIME)
+    return im
+
 def decode(t):
+    """Generic v2: source glyphs -> LNK_RESTORE -> Welcome Home, User -> HOME.
+    It deliberately contains no faction name, so the same return can release any house.
+    """
+    if t < 8:
+        return generic_source(t)
+    if t < 14:
+        return message_frame('LNK_RESTORE','ROUTE RELEASE  /  RETURN TO CUSTOM',t-8)
+    if t < 17:
+        return message_frame('WELCOME HOME, USER','CUSTOM SURFACE  /  READY',t-14)
+    if t < 20:
+        # Keep the welcome frame in the handoff long enough to be read, then reveal HOME.
+        return message_frame('WELCOME HOME, USER','HOME  /  00  /  CUSTOM',t-14)
+    if t < 25:
+        im=last.copy();d=ImageDraw.Draw(im)
+        boundary=(t-20)*H//5
+        d.rectangle((0,boundary,W,boundary+4),LIME)
+        return im
+    return last
+
+def old_decode(t):
     tiles=[]
     for i in range(4):
         k=t-4-4*i
@@ -126,17 +174,24 @@ def decode(t):
     return together(tiles)
 
 if __name__=='__main__':
-    for key,fn in [('collapse',collapse),('decode',decode)]:
-        frames=[fn(n) for n in range(34)]
-        assert frames[0].tobytes()==together(start).tobytes() and frames[-1].tobytes()==last.tobytes()
+    for key,fn,count in [('collapse',collapse,34),('decode',decode,30)]:
+        frames=[fn(n) for n in range(count)]
+        assert frames[0].tobytes()==(together(start) if key=='collapse' else generic_source()).tobytes()
+        assert frames[-1].tobytes()==last.tobytes()
         dst=OUT/('return-'+key+'.webp')
-        frames[0].save(dst,save_all=True,append_images=frames[1:],duration=40,loop=1,lossless=True,method=5)
+        frames[0].save(dst,save_all=True,append_images=frames[1:],duration=60 if key=='decode' else 40,loop=1,lossless=True,method=5)
+        if key=='decode':
+        # Keep a descriptive alias so the neutral handoff is not mistaken for a CyAc-only test.
+            universal=OUT/'return-decode-universal.webp'; universal.write_bytes(dst.read_bytes())
         with Image.open(dst) as movie:
             movie.seek(movie.n_frames-1)
             assert movie.convert('RGB').tobytes()==last.tobytes()
             print(dst.name,dst.stat().st_size,'bytes',movie.n_frames,'frames',movie.info.get('loop'))
-        # Looping proof for reviewing the timing outside the plugin.
         proof=OUT.parents[1]/'.validation';proof.mkdir(exist_ok=True)
-        frames[0].save(proof/('return-'+key+'.gif'),save_all=True,append_images=frames[1:],duration=[540]+[40]*32+[1100],loop=0,optimize=True)
+        frames[0].save(proof/('return-'+key+'.gif'),save_all=True,append_images=frames[1:],duration=([540]+[60]*(count-2)+[1100]) if key=='decode' else [540]+[40]*(count-2)+[1100],loop=0,optimize=True)
+        if key=='decode':
+            sheet=Image.new('RGB',(W*2,H*2))
+            for j,n in enumerate((0,9,15,count-1)):sheet.paste(frames[n],((j%2)*W,(j//2)*H))
+            sheet.save(OUT/'return-decode-phases.png',optimize=True)
     last.save(OUT/'return-home.webp',lossless=True)
     together(start).save(OUT/'return-link.webp',lossless=True)

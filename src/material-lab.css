@@ -3,7 +3,7 @@
 .acid-lab-parts .acid-setting-row,.acid-return .acid-setting-row{flex-wrap:wrap;gap:8px 12px}
 .acid-lab-parts .acid-setting-row>div,.acid-return .acid-setting-row>div:first-child{flex:1 1 200px}
 .acid-lab-parts .acid-setting-row select{max-width:100%}
-.acid-return-actions{display:flex;flex-wrap:wrap;gap:6px}
+.acid-return-hint{font:500 11px/1.45 var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}
 .acid-lab-reset,.acid-return-actions button{font:600 12px/1.4 var(--dsw-font-family);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);padding:7px 10px;cursor:pointer}
 .acid-lab :disabled,.acid-return :disabled{cursor:default;opacity:.6}
 .acid-return-actions button[aria-pressed=true]{box-shadow:inset 0 -3px var(--acid-accent-display)}
@@ -12,6 +12,10 @@
 .acid-return-film>span{position:relative;width:25%;overflow:hidden}
 .acid-return-film :is(i,b){display:none;position:absolute;inset:0}
 .acid-return-film i{--card:url(data:image/webp;base64,__RETURN_LINK__);background:var(--card) var(--origin) 50%/400% 100% no-repeat}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-industrial-motion=off]) .acid-return-film[data-study=decode]{background-image:url(data:image/webp;base64,__RETURN_DECODE__)}
+}
+.acid-return-film[data-study=decode]>span{display:none}
 /* All moving layers are absent by default. Neither the clip nor the trial controls touch the actual contract. */
 @media(prefers-reduced-motion:no-preference){
   html:not([data-industrial-motion=off]) .acid-return-film[data-study=collapse] i{display:block;animation:acid-return-fold 1.28s linear both;animation-delay:calc(var(--part)*24ms)}

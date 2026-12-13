@@ -20,7 +20,7 @@ const css = (fs.readFileSync(path.join(root, 'src/skin.css'), 'utf8') + '\n' + f
   .concat('\n', fs.readFileSync(path.join(root, 'src/question-acid.css'), 'utf8'))
   // @fork return-study-build — static title cards only; no animated media in the application.
   .concat('\n', fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8'))
-  .replace(/__RETURN_(LINK|HOME)__/g, (_, frame) => fs.readFileSync(path.join(root, 'docs/showcase', `return-${frame.toLowerCase()}.webp`)).toString('base64'))
+  .replace(/__RETURN_(LINK|HOME|DECODE)__/g, (_, frame) => fs.readFileSync(path.join(root, 'docs/showcase', `return-${frame.toLowerCase()}.webp`)).toString('base64'))
   // @endfork
   .replaceAll('__GRID_WOFF2__', font('eventide-grid.woff2'))
   .replaceAll('__SIGNAL_WOFF2__', font('eventide-signal.woff2'))

@@ -9,21 +9,21 @@
   <header><span>ACID SKIN　/　MOTION STUDIES　　+　　01 — 04</span><a href="index.html">动效总览 ↗</a></header>
   <main>
     <h1>回到自订</h1>
-    <p>从合约色板回到自己的工作台。四段试片使用相同的首尾画面，不会切换真实皮肤。</p>
+    <p>从任一 faction 的合约色板回到用户自订工作台。第二版通用归还不会绑定 CYAC：先经过 <code>LNK_RESTORE</code>，再显示 <code>WELCOME HOME, USER</code>，最后落到 <code>HOME</code>。</p>
     <nav aria-label="试片选择">
       <button data-concept="slab">01　断电色板</button>
       <button data-concept="collapse">02　四柱收束</button>
-      <button data-concept="decode">03　解码归还</button>
+      <button data-concept="decode">03　通用解码归还</button>
       <button data-concept="quiet">04　静默扫描</button>
     </nav>
-    <section class="return-stage" aria-label="CYAC → HOME 转场试片">
-      <img src="return-home.webp" alt="自订工作台：HOME">
+    <section class="return-stage" aria-label="通用 faction-neutral 归还试片">
+      <img src="return-home.webp" alt="通用归还结束画面：HOME">
     </section>
     <div class="transport"><span role="status" aria-live="polite"></span><button id="replay">重播 ↻</button></div>
     <section class="studies" aria-label="四种动作">
       <article data-study="slab"><b>01 / SLAB</b><p>整张色板向右撤走，留下纸面。</p></article>
       <article data-study="collapse"><b>02 / COLLAPSE</b><p>四列各自收成蓝线，停一拍，再从两端缩回。</p></article>
-      <article data-study="decode"><b>03 / DECODE</b><p>字码短暂错位，扫描线依次把 CYAC 解成 HOME。</p></article>
+      <article data-study="decode"><b>03 / UNIVERSAL RETURN</b><p><code>LNK_RESTORE</code> → <code>WELCOME HOME, USER</code> → <code>HOME</code>；任意 faction 都可归还。</p></article>
       <article data-study="quiet"><b>04 / QUIET SCAN</b><p>只留一条细线，平稳扫去合约层。</p></article>
     </section>
   </main>
