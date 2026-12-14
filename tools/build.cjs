@@ -6,6 +6,12 @@ const css = (fs.readFileSync(path.join(root, 'src/skin.css'), 'utf8') + '\n' + f
   .concat('\n', fs.readFileSync(path.join(root, 'src/token-activity.css'), 'utf8'))
   .concat('\n', fs.readFileSync(path.join(root, 'src/marathon.css'), 'utf8'))
   .concat('\n', fs.readFileSync(path.join(root, 'src/chrome.css'), 'utf8'))
+  // DSH 0.3's session panel, on the chrome tokens (so PAPER and the contracts follow).
+  .concat('\n', fs.readFileSync(path.join(root, 'src/session-panel.css'), 'utf8'))
+  // Every host menu as a Marathon sheet; DSH 0.3's model menu as square tiles.
+  .concat('\n', fs.readFileSync(path.join(root, 'src/menus.css'), 'utf8'))
+  // Every host key (Button, Switch, Checkbox, segmented controls, pills) re-cut as a Marathon key.
+  .concat('\n', fs.readFileSync(path.join(root, 'src/buttons.css'), 'utf8'))
   // Day mode (PAPER) reuses the chrome's tokens with paper and ink swapped, so it follows chrome.css.
   .concat('\n', fs.readFileSync(path.join(root, 'src/paper.css'), 'utf8'))
   // Contract mode (合约) re-points the same chrome tokens per faction, so it follows PAPER.
@@ -44,7 +50,7 @@ const source = fs.readFileSync(path.join(root, 'src/client.js'), 'utf8')
   // @fork echo-build
   .replace('/*__PALETTE_CORE__*/', () => [
     'palette', 'dpsk', 'faction', 'faction-house', 'house-line', 'house-link', 'house-films',
-    'house-board', 'ground', 'ground-scenes', 'dpsk-echo', 'return-film'
+    'house-board', 'ground', 'ground-scenes', 'dpsk-echo', 'return-film', 'zone-intro', 'sound'
   ].map(name => fs.readFileSync(path.join(root, 'src', name + '.js'), 'utf8')).join('\n'))
   // @endfork
   .replace('/*__TOKEN_ACTIVITY_CORE__*/', fs.readFileSync(path.join(root, 'src/token-activity-core.js'), 'utf8').replace(/^export /gm, '') + '\n' + fs.readFileSync(path.join(root, 'src/token-activity.js'), 'utf8'))

@@ -1,6 +1,9 @@
+// The standby colour is Marathon green, the lime of the game's own title screen. The acid yellow it replaced and
+// the two greens tried before it are read as old defaults and moved along.
+const MARATHON_GREEN = '#C1FE04', LEGACY_STANDBY = ['#D5FF00', '#3DFF7F', '#00FF55'];
 const DEFAULT_PALETTES = {
-  day: { accent: '#D5FF00', signal: '#5234EC', surface: '#F0F1E8', text: '#111511', attention: '' },
-  night: { accent: '#D5FF00', signal: '#7957FF', surface: '#0C100F', text: '#EDEFE7', attention: '' }
+  day: { accent: MARATHON_GREEN, signal: '#5234EC', surface: '#F0F1E8', text: '#111511', attention: '' },
+  night: { accent: MARATHON_GREEN, signal: '#7957FF', surface: '#0C100F', text: '#EDEFE7', attention: '' }
 };
 const PALETTE_PRESETS = {
   acid: DEFAULT_PALETTES,
@@ -41,6 +44,12 @@ function normalizePalettes(value) {
   // never carried it keeps exactly the shape it had (the canvas then follows the workspace colour).
   for (const mode of ['day', 'night']) if (!out[mode].attention) delete out[mode].attention;
   return out;
+}
+// A saved palette still carrying the old acid-yellow default takes the new one. Only on reading storage: a colour
+// typed in the dialog is never rewritten.
+function storedPalettes(value) {
+  const palettes = normalizePalettes(value);
+  return Object.fromEntries(['day', 'night'].map(mode => [mode, LEGACY_STANDBY.includes(palettes[mode].accent) ? { ...palettes[mode], accent: DEFAULT_PALETTES[mode].accent } : palettes[mode]]));
 }
 // The active (or hovered) workspace's identity colour takes over the acid accent in both modes.
 // Only the accent moves: signal, reading canvas and text stay the user's, and makeScheme keeps

@@ -1,8 +1,12 @@
 # 安装与开发
 
-本 fork **0.34.0-FR0Z3** 已整合上游 **v3.4.0**，支持 Harness 0.2.0-rc.2 至 0.2.2-rc.5（rc.4 除外）。[更新说明](RELEASE-v3.4.0.md)
+本 fork **0.35.1-FR0Z3** 已整合上游 [v3.5.0](RELEASE-v3.5.0.md) 与 [v3.5.1](RELEASE-v3.5.1.md)，保留原包名和已有偏好。以下为 Fork 与原版的差异；上游发行说明中的模型槽限制不直接适用于本 fork。
 
-从 3.3、3.2、3.1、3.0 或 2.x 升级会保留工作区编号、颜色、侧栏样式、动效档位与用量界限。升级后仍是「自订」外观。
+## 3.5.1 开场与面板
+
+- 开场地图完整档约 11 秒，点击或按键跳至揭幕；停止动效时跳过。DpSk 使用原像素鲸，按独立日夜模式调整字卡。音效默认开启，在「设置 → 通用 → 皮肤外观 → 音效」切换开启、轻声或关闭。
+- 「设置 → 通用 → Fork 专属 → 思考面板」默认经典拆分。原有的 CORE 拆分与合并保留，新增可选的战地终端；更改后刷新页面。若原生面板已先声明模型选项，皮肤按钮显示在它旁边，团队协作和宿主扩展从原生菜单进入。
+- 旧待机色 `#D5FF00`、`#3DFF7F`、`#00FF55` 在读取时改为 `#C1FE04`；其他待机色和独立的等待确认色保留。工作区编号、动效、拼搭和合约设置沿用原值。
 
 ## Fork 专属：会话运行灯
 
@@ -72,32 +76,25 @@ Windows 不再需要标题栏适配器：没有适配器时，皮肤在顶栏右
 
 ## 安装
 
-1. 下载 v3.4.0 的 `dsh-industrial-acid-skin-3.4.0.tgz` 运行包。[当前发行版](https://github.com/yasneg616/marathon-like-deepseek-harness-skin/releases/tag/v3.4.0) · [历史版本](https://github.com/yasneg616/marathon-like-deepseek-harness-skin/releases)
-2. 在 Harness「插件 → 添加插件」的**包名或地址**输入框粘贴下方的 `.tgz` 完整 URL 后安装，完成后点击「立即启用」（提示重启时重启）：
+1. 按[本 fork 的安装说明](../README.md#安装)链接本地目录，或使用下方 `npm pack` 生成的本地包。不要同时启用上游皮肤与本 fork。
+2. 首次安装或改动宿主端后重启 Harness；已链接此仓库、仅更新客户端时，构建后刷新页面。
+3. 在顶栏「01 配色盘」或「设置 → 通用 → 皮肤外观」调整颜色、动效、音效和工作区样式。
 
-   ```text
-   https://github.com/yasneg616/marathon-like-deepseek-harness-skin/releases/download/v3.4.0/dsh-industrial-acid-skin-3.4.0.tgz
-   ```
+运行包 `marathon-like-dsh-skin-fr0z3` 内置字体、SVG 和编译后的客户端。存储键仍沿用 `dsh-industrial-acid-skin:` 前缀。兼容声明为 `>=0.2.0-rc.2 <0.2.2-0` 及 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0`。
 
-   或先从 Release 下载 `.tgz`，输入下载文件的**本机绝对路径**。Harness 的输入框接受 npm 包名、Git 地址、tarball URL 或本地路径。只输入文件名会触发 npm 查询。
-3. 在侧栏底部的调色盘或“设置 → 通用设置 → 皮肤外观”调整颜色、动效和工作区样式。新版色条的调色盘入口在底部 MORE 抽屉里。
-
-运行包内置字体、SVG 和编译后的客户端，皮肤资源可离线加载。插件包名保留 `dsh-industrial-acid-skin`，便于现有安装升级并保留外观偏好。
-
-核心皮肤使用 `ctx.theme.overrideTokens` 和原生扩展槽。3.4.0 兼容 DSH `>=0.2.0-rc.2 <0.2.2-0` 以及 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3` 和 `0.2.2-rc.5`。
-
-Windows 运行窗口图标沿用 2.4.1 的可撤销实现，3.1.0 起同一个助手也负责直角窗口，停用插件时恢复原图标与系统圆角。可选标题栏适配器（仅在想要竖排窗口按钮时需要）支持已核对哈希的原始 0.2.0-rc.2、0.2.1-rc.2、rc.3、rc.5、0.2.2-rc.1、0.2.2-rc.2 和 0.2.2-rc.3。适配器目前仍为 v2.4.17 发布的 `dsh-industrial-caption-adapter-2.4.17.zip`，3.0.0 至 3.4.0 没有更新适配器。Harness 更新可能覆盖旧适配器，保留旧恢复记录并先检查当前 archive。[下载适配器](https://github.com/yasneg616/marathon-like-deepseek-harness-skin/releases/tag/v2.4.17) · [适配器说明](DESKTOP-ADAPTER.md)
+Windows 的窗口图标和直角窗口可在停用插件时恢复。竖排窗口按钮使用可选的[标题栏适配器](DESKTOP-ADAPTER.md)；仓库脚本支持已核对哈希的 0.3.0-rc.1 和 0.3.0-rc.2，旧适配器压缩包不能用于这两版。常规皮肤安装不需要改动桌面程序。
 
 ## 构建与测试
 
 需要 Node.js 22 或更新版本及 npm。构建与测试使用 Node.js 内置模块，不需要安装 Harness 的私有 SDK；实际运行由 Harness 提供 React 和宿主服务。
 
 ```sh
-git clone https://github.com/yasneg616/marathon-like-deepseek-harness-skin.git
-cd marathon-like-deepseek-harness-skin
+git clone https://github.com/FR0Z3/marathon-like-DSH-skin-FR0Z3.git
+cd marathon-like-DSH-skin-FR0Z3
 npm run build
 npm run check
 npm test
+node tools/verify-fork.cjs --history
 npm pack
 ```
 
@@ -163,6 +160,8 @@ node tools/desktop-bridge.cjs install
 0.2.2-rc.2  49fd1b087190d594b15c44fe6394c6ffd591200aba76e209b5769498f83076ae
 0.2.2-rc.3  14cfd81c9135bf0afb89417543c94f9ecfe09266574452a9b106890c698725ae
 0.2.2-rc.5  5ec8acd9e72b93b6680c953c1be44a729fd3a5170e472e8025690a1713d20f69
+0.3.0-rc.1  a9d03513bcd6028132cb9e8061715a0ffb42267d027aff42a4a87f4d1b38ced1
+0.3.0-rc.2  b2797da5153a08e465f13b1735590a516f289c6b6cebfa4422679bb3290e92c4
 ```
 
 写入前自动备份到安装目录的 `_backups/`，校验未改动文件并记录本机恢复路径。版本或哈希不匹配时拒绝写入。停用皮肤后提供横向窗口按钮回退；安装到其他机器时，需要在那里重新生成备份。

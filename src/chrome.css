@@ -8,7 +8,7 @@
 
 html[data-acid-chrome=marathon]{
   --mf-ground:#141516;--mf-panel:#1B1C1E;--mf-raised:#242628;--mf-line:#2F3134;--mf-line-2:#3D4044;
-  --mf-text:#E9E9E4;--mf-muted:#8C8F8D;--mf-ink:#0B0C0D;--mf-paper:#ECECE8;
+  --mf-text:#E9E9E4;--mf-muted:#8C8F8D;--mf-ink:#0B0C0D;--mf-paper:#ECECE8;--mf-send:#C1FE04;--mf-send-hot:#DAFF6B;
   --mf-ws:var(--acid-ws-context,#C5FA31);--mf-ws-fore:var(--acid-ws-context-fore,#0B0C0D);
   --mf-hatch:repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 1px,transparent 1px 7px);
   --mf-grid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 23v11M22.5 28.5h11' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1'/%3E%3C/svg%3E");
@@ -51,9 +51,9 @@ html[data-acid-chrome=marathon] .GRgSLq_card{background:var(--mf-panel)!importan
 /* Keys invert on hover and while open — white face, black type. */
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] :is(.acid-menus,.acid-window-controls) button:is(:hover,[aria-expanded=true],[aria-pressed=true]){background:var(--mf-paper)!important;color:var(--mf-ink)!important}
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .acid-menus button:is(:hover,[aria-expanded=true],[aria-pressed=true]) :is(.acid-hud-icon,.acid-hud-key,.acid-hud-serial){color:var(--mf-ink)!important}
-/* The primary action is the inverted block. */
-html[data-acid-chrome=marathon] .GRgSLq_card .GRgSLq_primary{background:var(--mf-paper)!important;color:var(--mf-ink)!important;border-color:var(--mf-paper)!important}
-html[data-acid-chrome=marathon] .GRgSLq_card .GRgSLq_primary:hover{background:#fff!important}
+/* The primary action is the Marathon-green block. */
+html[data-acid-chrome=marathon] .GRgSLq_card .GRgSLq_primary{background:var(--mf-send)!important;color:var(--mf-ink)!important;border-color:var(--mf-send)!important}
+html[data-acid-chrome=marathon] .GRgSLq_card .GRgSLq_primary:hover{background:var(--mf-send-hot)!important;border-color:var(--mf-send-hot)!important}
 /* "ACTIVE WORKSPACE" becomes the status tag: a dark icon square, then the label on the workspace colour. */
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .workspace-detail .acid-meta{display:inline-flex!important;align-items:center;align-self:flex-start;gap:5px;padding:2px 6px 2px 2px;border-radius:3px;background:var(--mf-ws);color:var(--mf-ws-fore)!important;font-size:8px!important;letter-spacing:.04em!important;white-space:nowrap}
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .workspace-detail .acid-meta:before{content:'✓';display:grid;place-items:center;width:13px;height:13px;border-radius:2px;background:var(--mf-ink);color:var(--mf-ws);font:700 9px/1 var(--dsw-font-family,sans-serif)}
@@ -125,13 +125,14 @@ html[data-acid-chrome=marathon] .acid-ws-fly-overflow:hover{color:var(--mf-text)
 html[data-acid-chrome=marathon] .acid-ws-color{padding:8px 12px!important;border-top:0!important;background:var(--mf-deep)!important}
 html[data-acid-chrome=marathon] .acid-ws-color-bar{height:6px!important;border:0!important}
 
-/* Native menus (more, model, context): system surfaces get a paper rule on top and item rows. */
-html[data-acid-chrome=marathon] [data-menu-material]{min-width:190px;border-top:2px solid var(--mf-paper)!important}
-html[data-acid-chrome=marathon] [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option]){display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px!important;border:0!important;border-bottom:1px solid var(--mf-line)!important;border-radius:0!important;background:transparent!important;color:var(--mf-text)!important;font:13px/1.2 var(--dsw-font-family)!important;text-align:left}
+/* Native menus (more, model, context, the composer's / and @ lists): item rows on the graphite sheet of menus.css,
+   in the chrome's light type with its rules; under the pointer a row turns to the paper face with dark type. */
+html[data-acid-chrome=marathon] [data-menu-material]{min-width:190px;border-top:2px solid var(--mn-ink,#0B0C0D)!important}
+html[data-acid-chrome=marathon] [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option]){display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px!important;border:0!important;border-bottom:1px solid var(--mn-rule,rgba(11,12,13,.28))!important;border-radius:0!important;background:transparent!important;color:var(--mn-ink,#0B0C0D)!important;font:13px/1.2 var(--dsw-font-family)!important;text-align:left}
 html[data-acid-chrome=marathon] [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option]):last-child{border-bottom:0!important}
-html[data-acid-chrome=marathon] [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option]):is(:hover,:focus-visible,[data-highlighted]){background:var(--mf-paper)!important;color:var(--mf-ink)!important;outline:0}
-html[data-acid-chrome=marathon] [data-menu-material] :is([aria-checked=true],[aria-selected=true]){box-shadow:inset 3px 0 0 var(--mf-ws)}
-html[data-acid-chrome=marathon] [data-menu-material] [role=separator]{height:0;margin:0;border-top:4px solid var(--mf-deep)}
+html[data-acid-chrome=marathon] [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option]):is(:hover,:focus-visible,[data-highlighted]){background:var(--mn-ink,#0B0C0D)!important;color:var(--mn-sheet,#ECECE8)!important;outline:0;--dsw-alias-label-primary:var(--mn-sheet,#ECECE8);--dsw-alias-label-secondary:var(--mn-sheet,#ECECE8);--dsw-alias-label-tertiary:var(--mn-sheet,#ECECE8);--dsw-alias-label-caption:var(--mn-sheet,#ECECE8);--dsw-alias-menu-icon:var(--mn-sheet,#ECECE8)}
+html[data-acid-chrome=marathon] [data-menu-material] :is([aria-checked=true],[aria-selected=true]){box-shadow:inset 4px 0 0 var(--mn-ink,#0B0C0D)}
+html[data-acid-chrome=marathon] [data-menu-material] [role=separator]{height:0;margin:0;border-top:1.5px dashed var(--mn-rule,rgba(11,12,13,.28))}
 
 /* Dialogs: a paper header band with a display title; the close button is an ink square. */
 /* Content in the picker, workspace-colour and token dialogs sits directly in the dialog, so the

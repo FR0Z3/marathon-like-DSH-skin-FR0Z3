@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 let api;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8'), {
-  window: { __ModuleLoader__: { load: mod => { api = mod.factory(() => ({ createElement() {} })); } } }
+  window: { __ModuleLoader__: { load: mod => { api = mod.factory(() => ({ createElement: (type, props) => ({type, props}) })); } } }
 });
 const normalize = value => JSON.parse(JSON.stringify(value));
 const base = () => ({ current:{provider:'p',model:'m'}, groups:[{id:'p',name:'Provider',models:[{id:'m',name:'Model',reasoning:{defaultEffort:'high',efforts:[{id:'high',name:'High'},{id:'max',name:'Max'}]}}]}], pending:null });
@@ -53,6 +53,60 @@ test('the model slot declares the options child slot so plugin rows keep an outl
   assert.equal(registered[0].options.name, 'conversation.input.model');
   assert.deepEqual(normalize(registered[0].options.children), { 'conversation.input.model.options': { kind: 'list', scope: 'session' } });
 });
+
+for (const install of [api.installModelControls, api.installCoreControls]) {
+  test(`${install.name}: no unused remote dependencies, subagent actions still gated`, async () => {
+    const calls = [], registered = [];
+    const directory = { store: {}, load: async () => calls.push('load'), select: async choice => calls.push(choice) };
+    const services = { modelDirectories: { directoryFor: () => directory }, sessions: {}, slots: {
+      inject: (_name, build) => build(), register: options => registered.push(options)
+    } };
+    install({ inject(deps, factory) {
+      if (deps.every(name => Object.hasOwn(services, name))) factory(services);
+    } }, () => ({}));
+    assert.equal(registered.length, 1);
+    const main = registered[0].inject('main');
+    assert.equal(main.available, true);
+    assert.equal(main.directory, directory.store);
+    main.load(); await main.select('chosen');
+    services.sessions.subagentAddress = id => id === 'child' ? { mode: 'readonly' } : undefined;
+    const child = registered[0].inject('child');
+    assert.equal(child.available, false);
+    child.load(); await child.select('blocked');
+    assert.deepEqual(calls, ['load', 'chosen']);
+  });
+
+  for (const hasSpec of [true, false]) test(`${install.name} native-first: keep the team outlet and mount beside it (spec: ${hasSpec})`, () => {
+    const child = 'conversation.input.model.options', native = { kind: 'list', scope: 'session' };
+    const seats = new Map([['conversation.input.model', 'native'], [child, 'agent-team']]);
+    let dispose;
+    const slots = {
+      inject: (_key, build) => (dispose = build()),
+      spec: hasSpec ? key => key === child ? native : undefined : undefined,
+      register(options, Component) {
+        if (options.children?.[child]) throw Error(`slot "${child}" is already declared`);
+        assert.equal(seats.has(options.name), false);
+        seats.set(options.name, { options, Component });
+        return () => seats.delete(options.name);
+      }
+    };
+    install({ inject: (_deps, factory) => factory({ slots }) }, () => ({}));
+    const panel = seats.get('conversation.input.right');
+    assert.equal(panel.options.id, 'industrial.model-controls');
+    assert.equal(typeof panel.options.inject, 'function');
+    const live = { useSession: read => read({ removed: false }), available: true };
+    assert.equal(typeof panel.Component(live).type, 'function');
+    assert.equal(panel.Component({ ...live, available: false }), null);
+    assert.equal(panel.Component({ useSession: read => read({ removed: true }), available: true }), null);
+    dispose();
+    assert.deepEqual([...seats.values()], ['native', 'agent-team']);
+  });
+
+  test(`${install.name}: unrelated registration errors are not treated as duplicate options`, () => {
+    const slots = { inject: (_name, build) => build(), register: () => { throw Error('invalid scope'); } };
+    assert.throws(() => install({ inject: (_deps, factory) => factory({ slots }) }, () => ({})), /invalid scope/);
+  });
+}
 
 test('the model slot provides a stable cold-start snapshot and switches to the live directory once available', () => {
   const reachedStore = Symbol('store read');
@@ -125,7 +179,7 @@ function panelHarness(mode='classic') {
     ResizeObserver: class { observe() {} disconnect() {} }, devicePixelRatio: 1,
   });
   const props = { locked: false, available: true, directory: undefined, load() {}, t: key => key,
-    useAppearance: () => ({ mode: 'day', effectiveMotion: 'full', palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
+    useAppearance: () => ({ mode: 'day', effortPanel: mode, effectiveMotion: 'full', palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
   const find = (node, predicate) => { if (!node || typeof node !== 'object') return undefined; if (predicate(node)) return node; for (const child of node.children || []) { const hit = find(child, predicate); if (hit) return hit; } };
   const render = () => { cursor = 0; return (mode==='classic'?api.IndustrialModelControls:api.CorePanel)(props); };
   const flush = () => { for (const fn of effects.splice(0)) fn(); };
@@ -155,13 +209,13 @@ function openPanel(mode,reasoning,chip='model') {
   trigger.props.onClick({currentTarget:r.el()});
   return r;
 }
-for(const mode of ['classic','core-split','core'])test(`${mode}: flat pins just the selected pair and the team slot always has an entrance`,()=>{
+for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat pins just the selected pair and the team slot always has an entrance`,()=>{
   const slot=n=>n.props.key==='conversation.input.model.options';
   for(const levels of [false,true]){
     const {render,find,props}=openPanel(mode,levels),panel=render();
     assert.equal(find(panel,n=>n.props.className==='acid-model-trigger').props['aria-expanded'],true);
     if(levels)assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],false);
-    assert.equal(!!find(panel,slot),!levels||mode==='core');
+    assert.equal(!!find(panel,slot),!levels||mode==='core'||mode==='terminal');
     props.renderSlot=()=>null;
     assert.equal(find(render(),n=>n.children?.includes('models.team')),undefined,'no empty team heading');
     const list=find(panel,n=>n.props.role==='listbox');

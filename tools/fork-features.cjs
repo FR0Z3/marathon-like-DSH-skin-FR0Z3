@@ -146,7 +146,7 @@ const FORK_FEATURES = [
     marker: "installCoreControls(ctx, useAppearance)",
     upstream: 'no',
     restore: 'e51b9ef',
-    summary: '安装期按 localStorage 偏好选择 classic / CORE 实现',
+    summary: '安装期按 localStorage 偏好选择 经典拆分 / CORE 拆分与合并 / 战地终端',
   },
   {
     id: 'provider-list-write',
@@ -490,8 +490,8 @@ const FORK_FEATURES = [
     summary: '横卡及 DpSk 明暗主题，只覆盖对应合约',
   },
   {
-    id: 'dpsk-echo', file: 'src/dpsk-echo.js', marker: 'HOUSE_FILMS.dpsk={', upstream: 'no', restore: '44e136c',
-    summary: '签入专片 ECHO 与横卡共用等深线、回波和像素鲸',
+    id: 'dpsk-echo', file: 'src/dpsk-echo.js', marker: 'echoReceiver(c,S,t,left,bottom,width,H-bottom)', upstream: 'no', restore: '093dab7',
+    summary: '03H 签入专片 ECHO、RX 波形、等深线和原像素鲸',
   },
   {
     id: 'material-house-key', file: 'src/faction-house.js', marker: 'FACTION_ORDER.includes(key)||FACTION_FORK.includes(key)', upstream: 'no', restore: '44e136c',
@@ -518,8 +518,8 @@ const FORK_FEATURES = [
     summary: 'DpSk 局部素材样式；淡入模式不播放悬停卡逐行动效',
   },
   {
-    id: 'return-film', file: 'src/return-film.js', marker: 'function readyLeaves(c,W,H,t,S)', upstream: 'no', restore: '44e136c',
-    summary: '03E 通用归还、持续起伏的终端波形和 READY 奇上偶下四片退场',
+    id: 'return-film', file: 'src/return-film.js', marker: 'function returnEcho(t)', upstream: 'no', restore: '093dab7',
+    summary: '03H 通用归还、HOME 回波与信号收束和 READY 奇上偶下四片退场',
   },
   {
     id: 'link-player', file: 'src/house-link.js', marker: 'const draw=returning?returnFrame:linkFrame;', upstream: 'partial', restore: '44e136c',

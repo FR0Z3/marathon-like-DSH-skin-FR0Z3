@@ -2,7 +2,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const normalize = value => JSON.parse(JSON.stringify(value));
 
-function fixture(selectResult = { ok: true }) {
+function fixture(selectResult = { ok: true }, effortPanel = 'core') {
   let cursor = 0, hooks = [], effects = [], api, state = {
     current: {provider:'p', model:'m', reasoningEffort:'high'}, pending:null, status:'ready', failures:[],
     groups:[{id:'p', name:'Provider', models:[{id:'m', name:'Model', reasoning:{defaultEffort:'high', efforts:[{id:'high', name:'High'}, {id:'max', name:'Max'}]}}]}]
@@ -28,7 +28,7 @@ function fixture(selectResult = { ok: true }) {
     setTimeout:()=>0,clearTimeout(){}
   });
   const props = {locked:false, available:true, directory:{subscribe(){},getSnapshot:()=>state}, load(){}, t:key=>key,
-    useAppearance:()=>({mode:'day',effectiveMotion:'full',palettes:api.DEFAULT_PALETTES}),
+    useAppearance:()=>({mode:'day',effortPanel,effectiveMotion:'full',palettes:api.DEFAULT_PALETTES}),
     async select(selection) { calls.push(normalize(selection)); if(selectResult.ok) state.current={...selection}; return selectResult; }
   };
   function render() { cursor=0; const tree=api.CorePanel(props); for(const fn of effects.splice(0)) fn(); return tree; }
@@ -82,4 +82,27 @@ test('actual sparse, reordered and single-level catalogs determine charge withou
   const levels=[{id:'low',name:'Low'},{id:'high',name:'High'},{id:'max',name:'Max'}];
   assert.equal(api.effortVisual(levels,1).amount,0);
   assert.ok(api.effortVisual(levels,1.5).amount>0);assert.equal(api.effortVisual(levels,2).amount,1);
+});
+test('the effort chip opens the terminal alone, one key per level over a stepped range', () => {
+  const f=fixture(undefined,'terminal'), range=f.range(), tree=f.render();
+  const find=(node,p)=>{if(!node||typeof node!=='object')return;if(p(node))return node;for(const c of node.children||[]){const r=find(c,p);if(r)return r;}};
+  assert.equal(range.props.step,1);
+  assert.equal(find(tree,n=>n.props?.className==='acid-model-list'),undefined);
+  const keys=find(tree,n=>n.props?.className==='acid-term-keys');
+  assert.equal(keys.props.role,'radiogroup');
+  const lit=keys.children.filter(n=>n.props?.className==='acid-term-key');
+  assert.equal(lit.length,2);
+  assert.equal(lit.filter(n=>n.props['aria-checked']===true).length,1,'one key is lit');
+  assert.ok(find(tree,n=>n.props?.className==='acid-term-strip'));
+  assert.equal(find(tree,n=>n.props?.className==='acid-model-popover')?.props['data-device'],'terminal');
+});
+test('pressing an unlit key on the terminal sends that level; the lit key sends nothing', async () => {
+  const f=fixture(undefined,'terminal'), tree=f.render();
+  const find=(node,p)=>{if(!node||typeof node!=='object')return;if(p(node))return node;for(const c of node.children||[]){const r=find(c,p);if(r)return r;}};
+  const keys=find(tree,n=>n.props?.className==='acid-term-keys').children.filter(n=>n.props?.className==='acid-term-key');
+  keys.find(n=>n.props['aria-checked']===true).props.onClick();
+  assert.equal(f.calls.length,0);
+  keys.find(n=>n.props['aria-checked']!==true).props.onClick();
+  await f.settle();
+  assert.equal(f.calls.at(-1).reasoningEffort,'max');
 });
