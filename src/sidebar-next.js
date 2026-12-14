@@ -81,7 +81,9 @@ function workspaceMarks(ids,numbers,choices){
   const ordered=[...ids].sort((a,b)=>(numbers?.[a]??1e9)-(numbers?.[b]??1e9));
   return Object.fromEntries(ids.map(id=>{
     const picked=markChoiceFor(id,choices);
+    // @fork echo-workspace-seed
     if(picked)return[id,{...picked,manual:true,workspaceSeed:markSeed(id)}];
+    // @endfork
     return[id,{family:markFamily(Number.isInteger(map[id])?map[id]:ordered.indexOf(id)),seed:markSeed(id)}];
   }));
 }
@@ -147,7 +149,7 @@ function markHtml(family,seed,state,plain=false){
 }
 function WorkspaceMark({mark,state,plain,className='acid-ws-mark-host'}){
   if(!mark)return null;
-  // @fork material-auto-marks — a real contract still owns every mark; a borrowed set only owns AUTO.
+  // @fork material-auto-marks + echo-workspace-seed — a real contract still owns every mark; a borrowed set only owns AUTO.
   const keepOriginal=plain || (mark.manual && !houseKey());
   // Two workspaces can share a manual Custom mark. Their signed DpSk spectra still differ.
   const seed=!keepOriginal && mark.workspaceSeed!=null && houseKey()==='dpsk' ? mark.workspaceSeed : mark.seed;

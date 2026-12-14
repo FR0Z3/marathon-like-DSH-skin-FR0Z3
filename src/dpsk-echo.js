@@ -148,6 +148,7 @@ GROUND_SCENES.dpsk=c=>{
   };
   return {desk:(w,h,t)=>paint(w,h,t,false),talk:(w,h,t)=>paint(w,h,t,true),dpr:1.25};
 };
+// @fork echo-spectrum
 HOUSE_MARKS.dpsk=random=>{
   const turn=Math.floor(random()*12)*30;
   const blips=Array.from({length:4},(_,i)=>`<rect x="${4+Math.floor(random()*24)}" y="${3+i*6}" width="3" height="3"/>`).join('');
@@ -161,6 +162,7 @@ HOUSE_MARKS.dpsk=random=>{
   }).join('');
   return `<g stroke="currentColor" stroke-width="1.6"><circle cx="17" cy="14" r="12.5"/><circle cx="17" cy="14" r="7" stroke-dasharray="3 2"/><g transform="rotate(${turn} 17 14)"><path class="mk-echo" d="M17 14V1.5" stroke-width="3"/></g></g><g fill="currentColor">${blips}</g><g fill="currentColor">${bars}</g>`;
 };
+// @endfork
 HOUSE_WAVES.dpsk={tint:[77,107,254],span:Math.hypot,lit:(x,y,k)=>k*(.76+.24*Math.cos((x-y)*.65)),dot(c,x,y,v){
   c.fillRect(x-1,y-3*v,2,2+6*v);if(v>.5)c.fillRect(x-3,y,6,1);
 }};

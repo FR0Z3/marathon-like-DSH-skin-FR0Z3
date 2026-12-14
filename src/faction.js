@@ -154,7 +154,7 @@ function ContractPanel({t,current,selected,onSelect,onLink,onRelease,revealed,on
   const pick=selected&&FACTIONS[selected];
   return h('div',{className:'acid-contract',ref:contractBoard},
     h('p',{className:'acid-contract-note'},t('contract.note')),
-    // @fork dpsk-board
+    // @fork dpsk-board + dpsk-credit
     h('div',{className:'acid-contract-grid',role:'listbox','aria-label':t('contract')},...FACTION_ORDER.concat(FACTION_FORK).map(key=>{const f=FACTIONS[key];
       return h('button',{key,type:'button',role:'option',className:'acid-contract-card','data-faction':key,'aria-selected':selected===key,'data-current':current===key?'':undefined,
         style:{'--fl':f.palette.accent,'--fl-ink':foreground(f.palette.accent)},onClick:()=>onSelect(key),onDoubleClick:()=>onLink(key)},

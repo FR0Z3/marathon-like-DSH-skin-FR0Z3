@@ -93,6 +93,7 @@ html:not([data-industrial-motion=off])[data-acid-chrome=marathon][data-acid-fact
 @keyframes acid-hs-sight{0%,12%{transform:none}30%,46%{transform:translateY(118px)}62%,78%{transform:translateY(40px) scale(.8)}100%{transform:none}}
 html:not([data-industrial-motion=off])[data-acid-chrome=marathon][data-acid-faction=uesc] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=attention]>.acid-ws-mark-host::before{animation:acid-mk-dot 1.4s steps(1,end) infinite}
 
+/* @fork active-waiting-mark */
 /* An active strip is already filled with the contract colour. Its edge would disappear.
    Keep the name, number and selection arrow steady. With motion off, hold the inverted frame. */
 html:is([data-acid-faction],[data-acid-lab-frame]) .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-active][data-acid-ws-status=attention]>.acid-ws-mark-host::before{content:none;animation:none!important}
@@ -100,6 +101,7 @@ html:is([data-acid-faction],[data-acid-lab-frame]) [data-acid-ws-strip][data-aci
 @media(prefers-reduced-motion:no-preference){
   html:not([data-industrial-motion=off]):is([data-acid-faction]:not([data-acid-faction=cyac][data-acid-cyac-attention=steady]),[data-acid-lab-frame=blink]) [data-acid-ws-strip][data-acid-ws-active][data-acid-ws-status=attention]>.acid-ws-mark-host .acid-ws-mark-body{animation:acid-mk-invert 1s steps(1,end) infinite}
 }
+/* @endfork */
 
 /* on paper a mark in its own pale tone disappears: ink it */
 html[data-acid-chrome=marathon][data-industrial-acid][data-acid-faction=nucal] .mP3x-q_sidebarCol .GAkraW_groupSection[data-acid-ws-strip][data-acid-ws-status]:not([data-acid-ws-active]) .acid-ws-mark{color:color-mix(in oklab,#120C0F 100%,var(--acid-ws-id))!important;--mk-fg:color-mix(in oklab,#120C0F 100%,var(--acid-ws-id))!important;--mk-bg:#fff!important}

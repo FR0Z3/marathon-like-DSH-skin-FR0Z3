@@ -550,6 +550,30 @@ const FORK_FEATURES = [
     summary: '拼搭的六类选材允许借用 DpSk，不把隐藏合约加入选项',
   },
   {
+    id: 'echo-spectrum', file: 'src/dpsk-echo.js', marker: 'class="mk-echo-bin"', upstream: 'no', restore: '3e43340',
+    summary: 'DpSk 雷达下方按工作区生成五、六或八柱回波图',
+  },
+  {
+    id: 'echo-phase', file: 'src/dpsk.css', marker: 'animation-delay:calc(var(--echo-phase) * var(--echo-period))', upstream: 'no', restore: '3e43340',
+    summary: '回波柱和指针共用周期，按指针初始角度校准峰值',
+  },
+  {
+    id: 'echo-workspace-seed', file: 'src/sidebar-next.js', marker: 'workspaceSeed:markSeed(id)', upstream: 'no', restore: '3e43340',
+    summary: '手选同款自订图标的工作区在 DpSk 下仍有各自的雷达图',
+  },
+  {
+    id: 'active-waiting-mark', file: 'src/faction-house.css', marker: '.acid-ws-mark-body{animation:acid-mk-invert', upstream: 'no', restore: '3e43340',
+    summary: '待干预的激活色卡仅反色图标，保留常亮和减少动效设置',
+  },
+  {
+    id: 'echo-waiting', file: 'src/dpsk.css', marker: '[data-acid-ws-status=attention]:not([data-acid-ws-active])', upstream: 'no', restore: '3e43340',
+    summary: 'DpSk 未激活色卡闪边框，日间图标加深',
+  },
+  {
+    id: 'dpsk-credit', file: 'src/faction.js', marker: 'FORK (FR0Z3)', upstream: 'no', restore: '3e43340',
+    summary: 'DpSk 合约卡署名，保留日夜标签',
+  },
+  {
     id: 'echo-materials', file: 'src/dpsk-echo.js', marker: 'GROUND_SCENES.dpsk=c=>', upstream: 'no', restore: '44e136c',
     summary: '借用现有控制器绘制等深线、工作区标记、点阵、速率表和转场切口',
   },
