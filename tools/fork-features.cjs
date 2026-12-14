@@ -468,6 +468,75 @@ const FORK_FEATURES = [
     id: 'material-lab-build', file: 'tools/build.cjs', marker: "fs.readFileSync(path.join(root,'src/material-lab.js'),'utf8')", upstream: 'no', restore: 'ebc7e1f',
     summary: '构建时将素材拼搭逻辑插入客户端占位符',
   },
+  // ── DpSk contract and the shared return to Custom ────────────────────────────────────────────
+  {
+    id: 'dpsk-identity', file: 'src/dpsk.js', marker: 'const DPSK = {', upstream: 'no', restore: '44e136c',
+    summary: 'DpSk 身份、原像素鲸、双语文案和日夜色板的共同来源',
+  },
+  {
+    id: 'dpsk-board', file: 'src/faction.js', marker: 'FACTION_ORDER.concat(FACTION_FORK).map', upstream: 'no', restore: '44e136c',
+    summary: '六张原卡下方独立展示 DpSk，不改变 UESC 解锁条件',
+  },
+  {
+    id: 'dpsk-canvas', file: 'src/client.js', marker: "preferences.faction==='dpsk' ? preferences.dpskCanvas", upstream: 'no', restore: '44e136c',
+    summary: '合约单独解析白天、黑天或跟随系统，不写入自订画布',
+  },
+  {
+    id: 'echo-picker', file: 'src/shell.js', marker: 'dpskModePicker(props.t,appearance.dpskCanvas,props.updateAppearance)', upstream: 'no', restore: '44e136c',
+    summary: '配色盘两页都能切换 DpSk 明暗，无需解约',
+  },
+  {
+    id: 'dpsk-chrome', file: 'src/dpsk.css', marker: 'html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-mode=day]', upstream: 'no', restore: '44e136c',
+    summary: '横卡及 DpSk 明暗主题，只覆盖对应合约',
+  },
+  {
+    id: 'dpsk-echo', file: 'src/dpsk-echo.js', marker: 'HOUSE_FILMS.dpsk={', upstream: 'no', restore: '44e136c',
+    summary: '签入专片 ECHO 与横卡共用等深线、回波和像素鲸',
+  },
+  {
+    id: 'material-house-key', file: 'src/faction-house.js', marker: 'FACTION_ORDER.includes(key)||FACTION_FORK.includes(key)', upstream: 'no', restore: '44e136c',
+    summary: '按部件解析借用素材；包括 DpSk，真实合约始终优先',
+  },
+  {
+    id: 'echo-ops', file: 'src/faction-house.js', marker: 'dpsk:DPSK.ops', upstream: 'no', restore: '44e136c',
+    summary: '将 DpSk 专属词接到 OPS 与转场确认字样',
+  },
+  {
+    id: 'echo-pipe', file: 'src/house-line.js', marker: 'speed:260,pulses:2,gap:.16', upstream: 'no', restore: '44e136c',
+    summary: 'DpSk 环形合约线与双脉冲，不改变其他合约走线',
+  },
+  {
+    id: 'echo-lab', file: 'src/material-lab.js', marker: '...FACTION_ORDER, ...FACTION_FORK', upstream: 'no', restore: '44e136c',
+    summary: '拼搭的六类选材允许借用 DpSk，不把隐藏合约加入选项',
+  },
+  {
+    id: 'echo-materials', file: 'src/dpsk-echo.js', marker: 'GROUND_SCENES.dpsk=c=>', upstream: 'no', restore: '44e136c',
+    summary: '借用现有控制器绘制等深线、工作区标记、点阵、速率表和转场切口',
+  },
+  {
+    id: 'dpsk-materials', file: 'src/dpsk.css', marker: 'animation:acid-hf-dpsk ', upstream: 'no', restore: '44e136c',
+    summary: 'DpSk 局部素材样式；淡入模式不播放悬停卡逐行动效',
+  },
+  {
+    id: 'return-film', file: 'src/return-film.js', marker: 'function readyLeaves(c,W,H,t,S)', upstream: 'no', restore: '44e136c',
+    summary: '03E 通用归还、持续起伏的终端波形和 READY 奇上偶下四片退场',
+  },
+  {
+    id: 'link-player', file: 'src/house-link.js', marker: 'const draw=returning?returnFrame:linkFrame;', upstream: 'partial', restore: '44e136c',
+    summary: '签入和归还共用单一可取消播放器，停止时完成切换，卸载时撤回',
+  },
+  {
+    id: 'release-handoff', file: 'src/client.js', marker: 'playFactionLink(null,{getMotion,lang,onSwap:()=>commitAppearance(next)})', upstream: 'no', restore: '44e136c',
+    summary: '只有本地主动解约走归还片，改签和跨窗口同步不插播',
+  },
+  {
+    id: 'release-surface', file: 'src/shell.js', marker: 'setPaletteOpen(false);setPicker(false);setColorTarget(null);setContractPick(null);', upstream: 'no', restore: '44e136c',
+    summary: '解约先关配色盘和浮层，归还后露出原工作台',
+  },
+  {
+    id: 'echo-build', file: 'tools/build.cjs', marker: "'ground-scenes', 'dpsk-echo', 'return-film'", upstream: 'no', restore: '44e136c',
+    summary: '按依赖顺序内嵌 DpSk、ECHO、通用归还和配套样式',
+  },
   // ── build ────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'atomic-bundle',
