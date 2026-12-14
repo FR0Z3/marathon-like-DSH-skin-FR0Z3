@@ -56,13 +56,13 @@ Object.assign(dictionaries.zh, {
   'lab.description':'在自订外观上自由搭配六家及 DpSk 素材。初次开启只借用 CyAc 待干预框，不更改配色。',
   'lab.paused':'合约生效中，拼搭已暂停。选材已保留，解约后可用。',
   labFrame:'待干预框 · CyAc', 'lab.blink':'闪烁', 'lab.steady':'常亮',
-  'lab.frameHint':'新版色条等待确认时显示外框，不改变卡片里的会话灯。',
-  'lab.classic':'请切换到「新版色条」并展开侧栏查看。', 'lab.still':'动效已停止或系统减少动态效果，外框保持静止。',
+  'lab.frameHint':'待干预时，当前工作区图标反色，其他工作区显示外框。不改变会话灯。',
+  'lab.classic':'请切换到「新版色条」并展开侧栏查看。', 'lab.still':'动效已停止或系统减少动态效果，干预提示保持静止。',
   labMark:'自动工作区图标', 'lab.markHint':'手选图标优先。选择 AUTO 后使用这里的图案。',
   labHud:'顶部 OPS 状态词', labFlyout:'悬停卡片抬头与入场', 'lab.fade':'已选淡入，只借用抬头，不叠加逐行入场。',
   labTransition:'工作区转场', 'lab.down-up':'纵向落幕', 'lab.left-right':'从左向右', 'lab.right-left':'从右向左',
   labDots:'点阵波纹与速率表', labGround:'画布背景', 'lab.groundHint':'低透明度叠加现有场景。动态背景会额外占用渲染资源。',
-  cyacAttention:'CyAc 合约 · 待干预框', 'lab.contractHint':'只调整当前合约的新版色条外框，与自订拼搭分开保存。',
+  cyacAttention:'CyAc 合约 · 待干预框', 'lab.contractHint':'待干预时，当前工作区图标反色，其他工作区显示外框。与自订拼搭分开保存。',
   'lab.reset':'重置拼搭选材', 'return.title':'回到自订 · 转场试片', 'return.note':'点选重播。仅在下方预览，不签约、不解约。',
   'return.collapse':'02 四柱收束', 'return.decode':'03 通用解码归还', 'return.decodeHint':'LNK_RESTORE → WELCOME HOME, USER → HOME；不绑定任一 faction。', 'return.off':'动效已停止或系统减少动态效果，仅显示结束画面。'
 });
@@ -71,13 +71,13 @@ Object.assign(dictionaries.en, {
   'lab.description':'Mix six houses and DpSk into Custom. Starts with only the CyAc needs-input frame. Your colors stay yours.',
   'lab.paused':'A contract is active. Your selections are paused and will resume on release.',
   labFrame:'Needs-input frame · CyAc', 'lab.blink':'Blink', 'lab.steady':'Steady',
-  'lab.frameHint':'Frames waiting color strips. Does not change session lights in the card.',
-  'lab.classic':'Choose Color strips and expand the sidebar to see this.', 'lab.still':'Motion is off or reduced. The frame stays still.',
+  'lab.frameHint':'Inverts the active mark and frames other waiting strips. Session lights stay unchanged.',
+  'lab.classic':'Choose Color strips and expand the sidebar to see this.', 'lab.still':'Motion is off or reduced. The indicator stays still.',
   labMark:'Automatic workspace marks', 'lab.markHint':'Hand-picked marks win. Select AUTO to use this pattern.',
   labHud:'OPS status wording', labFlyout:'Card header and entrance', 'lab.fade':'Fade keeps the header but skips the row entrance.',
   labTransition:'Workspace transition', 'lab.down-up':'Vertical shutter', 'lab.left-right':'Left to right', 'lab.right-left':'Right to left',
   labDots:'Dot waves and rate meter', labGround:'Canvas background', 'lab.groundHint':'Layers a scene at low opacity. Animated backgrounds use extra rendering resources.',
-  cyacAttention:'CyAc contract · Needs-input frame', 'lab.contractHint':'Only affects the current contract’s color strips. Saved separately from Custom.',
+  cyacAttention:'CyAc contract · Needs-input frame', 'lab.contractHint':'Inverts the active mark and frames other waiting strips. Saved separately from Custom.',
   'lab.reset':'Reset materials', 'return.title':'Back to Custom · Motion studies', 'return.note':'Choose either to replay below. Does not sign or release a contract.',
   'return.collapse':'02 Collapse', 'return.decode':'03 Universal decode return', 'return.decodeHint':'LNK_RESTORE → WELCOME HOME, USER → HOME; neutral to every faction.', 'return.off':'Motion is off or reduced. Showing the final frame only.'
 });

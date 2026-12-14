@@ -14,7 +14,7 @@ html[data-acid-faction] .WOwLGG_headline + [class$=_body]::before{
 
 /* ── marks ─────────────────────────────────────────────────────────────────────────────────── */
 .acid-ws-mark[data-house]>.acid-ws-mark-scan{display:none}
-/* the waiting edge already blinks: the drawing itself stays readable */
+/* Inactive strips signal on the edge; the active strip inverts only its inner drawing below. */
 html[data-acid-faction] .acid-ws-mark[data-house][data-state=attention]{animation:none!important;outline:0;background:none!important;color:inherit}
 :is(.acid-ws-mark[data-state=working],[data-acid-ws-strip]:hover .acid-ws-mark:not([data-state=attention]))[data-house=cyac] .mk-cell{animation:acid-hm-cell 1.5s steps(1,end) infinite}
 :is(.acid-ws-mark[data-state=working],[data-acid-ws-strip]:hover .acid-ws-mark:not([data-state=attention]))[data-house=traxus] .mk-needle{transform-origin:17px 19px;animation:acid-hm-needle 1.5s cubic-bezier(.4,0,.2,1) infinite}
@@ -92,6 +92,14 @@ html[data-acid-chrome=marathon][data-acid-faction=uesc] .mP3x-q_sidebarCol [data
 html:not([data-industrial-motion=off])[data-acid-chrome=marathon][data-acid-faction=uesc] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=working]>.acid-ws-mark-host::before{animation:acid-hs-sight 3.6s cubic-bezier(.7,0,.2,1) infinite}
 @keyframes acid-hs-sight{0%,12%{transform:none}30%,46%{transform:translateY(118px)}62%,78%{transform:translateY(40px) scale(.8)}100%{transform:none}}
 html:not([data-industrial-motion=off])[data-acid-chrome=marathon][data-acid-faction=uesc] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=attention]>.acid-ws-mark-host::before{animation:acid-mk-dot 1.4s steps(1,end) infinite}
+
+/* An active strip is already filled with the contract colour. Its edge would disappear.
+   Keep the name, number and selection arrow steady. With motion off, hold the inverted frame. */
+html:is([data-acid-faction],[data-acid-lab-frame]) .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-active][data-acid-ws-status=attention]>.acid-ws-mark-host::before{content:none;animation:none!important}
+html:is([data-acid-faction],[data-acid-lab-frame]) [data-acid-ws-strip][data-acid-ws-active][data-acid-ws-status=attention]>.acid-ws-mark-host .acid-ws-mark-body{background:var(--mk-fg);color:var(--mk-bg)}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-industrial-motion=off]):is([data-acid-faction]:not([data-acid-faction=cyac][data-acid-cyac-attention=steady]),[data-acid-lab-frame=blink]) [data-acid-ws-strip][data-acid-ws-active][data-acid-ws-status=attention]>.acid-ws-mark-host .acid-ws-mark-body{animation:acid-mk-invert 1s steps(1,end) infinite}
+}
 
 /* on paper a mark in its own pale tone disappears: ink it */
 html[data-acid-chrome=marathon][data-industrial-acid][data-acid-faction=nucal] .mP3x-q_sidebarCol .GAkraW_groupSection[data-acid-ws-strip][data-acid-ws-status]:not([data-acid-ws-active]) .acid-ws-mark{color:color-mix(in oklab,#120C0F 100%,var(--acid-ws-id))!important;--mk-fg:color-mix(in oklab,#120C0F 100%,var(--acid-ws-id))!important;--mk-bg:#fff!important}

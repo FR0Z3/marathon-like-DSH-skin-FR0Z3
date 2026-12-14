@@ -149,8 +149,17 @@ GROUND_SCENES.dpsk=c=>{
   return {desk:(w,h,t)=>paint(w,h,t,false),talk:(w,h,t)=>paint(w,h,t,true),dpr:1.25};
 };
 HOUSE_MARKS.dpsk=random=>{
-  const turn=Math.floor(random()*12)*30,blips=Array.from({length:4},(_,i)=>`<rect x="${3+Math.floor(random()*25)}" y="${6+i*8}" width="3" height="3"/>`).join('');
-  return `<g stroke="currentColor" stroke-width="1.6"><circle cx="17" cy="20" r="14"/><circle cx="17" cy="20" r="8" stroke-dasharray="3 2"/><g transform="rotate(${turn} 17 20)"><path class="mk-echo" d="M17 20V6" stroke-width="3"/></g></g><g fill="currentColor">${blips}</g>`;
+  const turn=Math.floor(random()*12)*30;
+  const blips=Array.from({length:4},(_,i)=>`<rect x="${4+Math.floor(random()*24)}" y="${3+i*6}" width="3" height="3"/>`).join('');
+  // A workspace keeps its own spectrum. Read clockwise from noon, one bin per sector.
+  const count=[5,6,8][Math.floor(random()*3)],pitch=Math.floor(32/count),peak=Math.floor(random()*count);
+  const bars=Array.from({length:count},(_,i)=>{
+    const height=i===peak?9:3+Math.floor(random()*5),x=(34-count*pitch)/2+i*pitch;
+    // Start already in phase, even when the needle starts partway through a revolution.
+    const phase=(i/count-turn/360-1).toFixed(5);
+    return `<rect class="mk-echo-bin" x="${x}" y="${39-height}" width="${pitch-1}" height="${height}" style="--echo-phase:${phase}"/>`;
+  }).join('');
+  return `<g stroke="currentColor" stroke-width="1.6"><circle cx="17" cy="14" r="12.5"/><circle cx="17" cy="14" r="7" stroke-dasharray="3 2"/><g transform="rotate(${turn} 17 14)"><path class="mk-echo" d="M17 14V1.5" stroke-width="3"/></g></g><g fill="currentColor">${blips}</g><g fill="currentColor">${bars}</g>`;
 };
 HOUSE_WAVES.dpsk={tint:[77,107,254],span:Math.hypot,lit:(x,y,k)=>k*(.76+.24*Math.cos((x-y)*.65)),dot(c,x,y,v){
   c.fillRect(x-1,y-3*v,2,2+6*v);if(v>.5)c.fillRect(x-3,y,6,1);

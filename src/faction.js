@@ -160,7 +160,7 @@ function ContractPanel({t,current,selected,onSelect,onLink,onRelease,revealed,on
         style:{'--fl':f.palette.accent,'--fl-ink':foreground(f.palette.accent)},onClick:()=>onSelect(key),onDoubleClick:()=>onLink(key)},
         h('canvas',{className:'acid-contract-fx','aria-hidden':true}),h(FactionLogo,{id:key,className:'acid-contract-logo'}),
         h('span',{className:'acid-contract-name'},key==='dpsk'?`${f.short} / ${f.name}`:f.name),
-        h('span',{className:'acid-contract-meta'},h('span',null,`LIAISON · ${f.handler}`),h('span',null,key==='dpsk'?`FORK · ${t('paper')} / ${t('night')}`:t(f.mode==='day'?'paper':'night'))),
+        h('span',{className:'acid-contract-meta'},h('span',null,`LIAISON · ${f.handler}`),h('span',null,key==='dpsk'?`FORK (FR0Z3) · ${t('paper')} / ${t('night')}`:t(f.mode==='day'?'paper':'night'))),
         current===key?h('span',{className:'acid-contract-current'},t('contract.current')):null);
     // @endfork
     }),open?h('button',{key:'uesc',type:'button',role:'option',className:'acid-contract-card is-dossier','data-faction':'uesc','aria-selected':selected==='uesc','data-current':current==='uesc'?'':undefined,

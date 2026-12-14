@@ -436,6 +436,49 @@ test('the strips scroll up again under the DSH 0.2.2-rc.5 sidebar wheel handoff'
   assert.equal(grid.listeners.length,0,'the listener goes with the strips');
 });
 
+test('DpSk keeps a stable spectrum per workspace, with each bar peaking at its radar bearing',()=>{
+  const api=loadWith(['setIdentitySet','workspaceMarks','WorkspaceMark']);
+  const draw=(mark,state='working',plain=false)=>api.WorkspaceMark({mark,state,plain})[1].dangerouslySetInnerHTML.__html;
+  const ids=Array.from({length:96},(_,i)=>`workspace-${i}`),picks={[ids[0]]:'hazard:7',[ids[1]]:'hazard:7'};
+  const marks=api.workspaceMarks(ids,{},picks),custom=draw(marks[ids[0]]);
+  assert.equal(custom,draw(marks[ids[1]]));
+  api.setIdentitySet('neon',api.factionRamp('dpsk'),'dpsk');
+  const reordered=api.workspaceMarks([...ids].reverse(),{},{}),counts=new Set();
+  assert.notEqual(draw(marks[ids[0]]),draw(marks[ids[1]]));
+  assert.equal(draw(marks[ids[0]],'working',true),custom);
+  for(const id of ids){
+    const html=draw(marks[id]), turn=Number(html.match(/rotate\((\d+) 17 14\)/)[1]);
+    assert.equal(html,draw(reordered[id]));
+    const bars=markup=>[...markup.matchAll(/class="mk-echo-bin" x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" style="--echo-phase:([-\d.]+)"/g)].map(m=>m.slice(1).map(Number));
+    const bins=bars(html);counts.add(bins.length);
+    assert.deepEqual(bins,bars(draw(marks[id],'attention')));
+    assert.equal(Math.max(...bins.map(b=>b[3])),9);
+    bins.forEach(([x,y,w,h,phase],i)=>{
+      assert.ok(x>=0 && x+w<=34 && y>=30 && y+h===39 && phase<=0);
+      if(i)assert.ok(x>bins[i-1][0]+bins[i-1][2]);
+      // A negative animation delay advances the column, including the initial sweep offset.
+      assert.ok(Math.abs(turn/360+phase+1-i/bins.length)<.00001);
+    });
+  }
+  assert.deepEqual([...counts].sort(),[5,6,8]);
+  api.setIdentitySet('neon',api.factionRamp('uesc'),'uesc');
+  assert.doesNotMatch(draw(marks[ids[0]]),/mk-echo-bin/);
+  api.setIdentitySet('neon');assert.equal(draw(marks[ids[0]]),custom);
+});
+
+test('the spectrum shares the working sweep clock; waiting inverts only the active strip mark',()=>{
+  const {CSS:css}=loadWith(['CSS']);
+  assert.match(css,/\[data-industrial-motion=full\] .acid-ws-mark\[data-house=dpsk\]\[data-state=working\] :is\(\.mk-echo,\.mk-echo-bin\)\{[^}]*animation:acid-echo-sweep var\(--echo-period\)/);
+  assert.match(css,/\.mk-echo-bin\{[^}]*animation-name:acid-echo-return;animation-delay:calc\(var\(--echo-phase\) \* var\(--echo-period\)\);transform-origin:0 39px/);
+  const waiting='[data-acid-ws-strip][data-acid-ws-active][data-acid-ws-status=attention]>.acid-ws-mark-host';
+  assert.ok(css.includes(waiting+'::before{content:none;animation:none!important}'));
+  assert.ok(css.includes(waiting+' .acid-ws-mark-body{background:var(--mk-fg);color:var(--mk-bg)}'));
+  const blink=css.split('\n').find(line=>line.includes(waiting+' .acid-ws-mark-body{animation:acid-mk-invert'));
+  for(const gate of [':not([data-industrial-motion=off])',':not([data-acid-faction=cyac][data-acid-cyac-attention=steady])','[data-acid-lab-frame=blink]'])assert.ok(blink.includes(gate));
+  assert.ok(css.includes('@media(prefers-reduced-motion:no-preference){\n'+blink));
+  assert.match(css,/\[data-acid-faction=dpsk\][^{}]+\[data-acid-ws-status=attention\]:not\(\[data-acid-ws-active\]\)>.acid-ws-mark-host::before\{animation:acid-mk-dot/);
+});
+
 test('a contract never animates the working mark on hover over a waiting workspace',()=>{
   const rules=fs.readFileSync(path.join(__dirname,'../src/faction-house.css'),'utf8').split(/\r?\n/)
     .filter(line=>line.includes('[data-acid-ws-strip]:hover .acid-ws-mark'));

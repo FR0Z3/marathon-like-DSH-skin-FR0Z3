@@ -1,7 +1,7 @@
 /* @fork dpsk-chrome — no global colour overrides when DpSk is not signed. */
 .acid-contract-grid .acid-contract-card[data-faction=dpsk]{grid-column:1/-1;min-height:72px;grid-template-columns:52px minmax(0,1fr);background-image:repeating-radial-gradient(ellipse 280px 86px at 80% 90%,transparent 0 10px,#4d6bfe44 11px,transparent 12px)}
 .acid-contract-card[data-faction=dpsk] .acid-contract-logo{width:44px;height:44px}
-.acid-contract-card[data-faction=dpsk] .acid-contract-meta{flex-wrap:wrap}
+.acid-contract-card[data-faction=dpsk] .acid-contract-meta{flex-wrap:wrap;row-gap:3px;text-wrap:balance}
 .acid-dpsk-mode{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 0 14px;font:12px var(--acid-mono)}
 .acid-dpsk-mode .acid-cs-seg{flex:1;min-width:min(240px,100%)}
 html[data-acid-chrome=marathon][data-acid-faction=dpsk]{
@@ -22,14 +22,27 @@ html[data-acid-faction=dpsk][data-industrial-mode=day] .acid-token-activity{back
 html[data-acid-faction=dpsk] .acid-line .l-go::before{left:-4px;top:-4px;width:6px;height:6px;border:1px solid var(--line);border-radius:50%;background:var(--line-2)}
 html[data-acid-faction=dpsk] .acid-house::after{color:var(--line);background:repeating-radial-gradient(ellipse at 52% 66%,transparent 0 12px,#4D6BFE22 13px,transparent 15px),var(--mf-ground)}
 html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-acid] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-active]{--acid-ws-id:var(--line)!important;--acid-ws-id-fore:var(--line-ink)!important}
+/* Keep the fine bars legible on the tinted paper of inactive strips. */
+html[data-acid-chrome=marathon][data-industrial-mode=day][data-acid-faction=dpsk] .mP3x-q_sidebarCol .GAkraW_groupSection[data-acid-ws-strip][data-acid-ws-status]:not([data-acid-ws-active]) .acid-ws-mark{color:color-mix(in oklab,var(--acid-ws-id) 25%,var(--line))!important}
+@media(prefers-reduced-motion:no-preference){
+  html[data-acid-faction=dpsk]:not([data-industrial-motion=off]) .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-status=attention]:not([data-acid-ws-active])>.acid-ws-mark-host::before{animation:acid-mk-dot 1s steps(1,end) infinite}
+}
 html[data-acid-faction=dpsk] .acid-ground[data-scene=talk]{opacity:.48}
 html[data-acid-faction=dpsk][data-industrial-mode=day] .acid-ground{opacity:.55}
 html[data-acid-faction=dpsk][data-industrial-mode=day] .acid-ground[data-scene=talk]{opacity:.25}
 /* @endfork */
 
 /* @fork dpsk-materials — only the requested part is active in Custom. */
-html[data-industrial-motion=full] .acid-ws-mark[data-house=dpsk][data-state=working] .mk-echo{animation:acid-echo-sweep 1.65s linear infinite;transform-origin:17px 20px}
+/* Keep the display inside the shared 34 × 40 mark. Both tracks use the same clock. */
+html[data-industrial-motion=full] .acid-ws-mark[data-house=dpsk][data-state=working] :is(.mk-echo,.mk-echo-bin){
+  --echo-period:1.65s;
+  animation:acid-echo-sweep var(--echo-period) linear infinite;transform-origin:17px 14px;
+}
+html[data-industrial-motion=full] .acid-ws-mark[data-house=dpsk][data-state=working] .mk-echo-bin{
+  animation-name:acid-echo-return;animation-delay:calc(var(--echo-phase) * var(--echo-period));transform-origin:0 39px;
+}
 @keyframes acid-echo-sweep{to{transform:rotate(360deg)}}
+@keyframes acid-echo-return{0%,100%{transform:scaleY(1)}12%{transform:scaleY(.7)}36%,88%{transform:scaleY(.38)}}
 html[data-acid-chrome=marathon]:is([data-acid-faction=dpsk],[data-acid-lab-flyout=dpsk]) .acid-ws-fly-head{background-image:repeating-radial-gradient(ellipse at 86% 68%,transparent 0 7px,#16245140 8px,transparent 9px)!important;background-size:100% 100%!important}
 html[data-industrial-motion=full][data-acid-chrome=marathon]:is([data-acid-faction=dpsk],[data-acid-lab-flyout=dpsk]):not([data-acid-flyout=fade]) .acid-ws-fly-row{animation:acid-hf-dpsk .26s cubic-bezier(.15,.8,.16,1) both}
 @keyframes acid-hf-dpsk{from{opacity:.3;clip-path:inset(0 50%);transform:translateY(6px)}to{opacity:1;clip-path:inset(0);transform:none}}

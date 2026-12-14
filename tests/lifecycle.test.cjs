@@ -712,7 +712,9 @@ test('the fork card sits below the six; clearance remains separate and the canva
   const panel=board(false);
   assert.deepEqual(cards(panel),[...api.FACTION_ORDER,'dpsk']);
   assert.deepEqual(cards(board(true)),[...api.FACTION_ORDER,'dpsk','uesc']);
-  find(panel,n=>n[1]?.['data-faction']==='dpsk')[1].onClick();
+  const card=find(panel,n=>n[1]?.['data-faction']==='dpsk');
+  assert.equal(find(card,n=>n[1]?.className==='acid-contract-meta')[3][2],'FORK (FR0Z3) · paper / night');
+  card[1].onClick();
   const link=find(panel,n=>n[1]?.className==='acid-contract-link');assert.equal(link[1].disabled,false);link[1].onClick();
   assert.deepEqual(events,[['select','dpsk'],['sign','dpsk']]);
   const picker=api.dpskModePicker(key=>key,'night',change=>events.push(Object.entries(change)));
