@@ -54,6 +54,15 @@ html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .acid-menus button
 /* The primary action is the Marathon-green block. */
 html[data-acid-chrome=marathon] .GRgSLq_card .GRgSLq_primary{background:var(--mf-send)!important;color:var(--mf-ink)!important;border-color:var(--mf-send)!important}
 html[data-acid-chrome=marathon] .GRgSLq_card .GRgSLq_primary:hover{background:var(--mf-send-hot)!important;border-color:var(--mf-send-hot)!important}
+/* @fork send-tone-css — the submit/stop key colour choice. `contract` is the default and adds
+   nothing here: the per-contract rules keep the key, the Marathon green is only the fallback. The
+   pinned tones carry one extra attribute so they outrank those contract rules whichever file the
+   build orders first. */
+html[data-acid-chrome=marathon][data-industrial-acid][data-acid-send-tone=marathon] .GRgSLq_card .GRgSLq_primary{background:var(--mf-send)!important;color:var(--mf-ink)!important;border-color:var(--mf-send)!important}
+html[data-acid-chrome=marathon][data-industrial-acid][data-acid-send-tone=marathon] .GRgSLq_card .GRgSLq_primary:hover{background:var(--mf-send-hot)!important;border-color:var(--mf-send-hot)!important}
+html[data-acid-chrome=marathon][data-industrial-acid][data-acid-send-tone=paper] .GRgSLq_card .GRgSLq_primary{background:var(--mf-paper)!important;color:var(--mf-ink)!important;border-color:var(--mf-paper)!important}
+html[data-acid-chrome=marathon][data-industrial-acid][data-acid-send-tone=paper] .GRgSLq_card .GRgSLq_primary:hover{background:#fff!important;border-color:#fff!important}
+/* @endfork */
 /* "ACTIVE WORKSPACE" becomes the status tag: a dark icon square, then the label on the workspace colour. */
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .workspace-detail .acid-meta{display:inline-flex!important;align-items:center;align-self:flex-start;gap:5px;padding:2px 6px 2px 2px;border-radius:3px;background:var(--mf-ws);color:var(--mf-ws-fore)!important;font-size:8px!important;letter-spacing:.04em!important;white-space:nowrap}
 html[data-acid-chrome=marathon] .acid-masthead[data-acid-hud] .workspace-detail .acid-meta:before{content:'✓';display:grid;place-items:center;width:13px;height:13px;border-radius:2px;background:var(--mf-ink);color:var(--mf-ws);font:700 9px/1 var(--dsw-font-family,sans-serif)}

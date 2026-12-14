@@ -126,7 +126,7 @@ test('after eleven seconds a frame leaves the screen clear', () => {
 });
 
 test('the opening sequence is the zone intro, and the old lime wipe is gone', () => {
-  assert.match(source, /ctx\.effect\(\(\)=>playZoneIntro\(\{getMotion,sound:skinSound\}\),`\$\{ID\}: opening sequence`\)/);
+  assert.match(source, /ctx\.effect\(\(\)=>playZoneIntro\(\{getMotion,sound:skinSound,getPalette:\(\)=>preferences\.introPalette\}\),`\$\{ID\}: opening sequence`\)/);
   assert.doesNotMatch(css, /\.acid-intro\b/);
   assert.match(css, /\.acid-zone-intro\{position:fixed/);
   assert.match(css, /html\[data-industrial-motion=off\] \.acid-fx,html\[data-industrial-motion=off\] \.acid-zone-intro\{display:none\}/);

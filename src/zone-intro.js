@@ -332,11 +332,15 @@ function zoneRead(){
   return {name:name||'HARNESS',ordinal:ordinal||1,mode:document.documentElement.getAttribute('data-industrial-mode'),faction:document.documentElement.getAttribute('data-acid-faction')||null,talk};
 }
 // Plays once over the app. A click or a key skips ahead to the break; quiet motion plays only the colour and the break.
-function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null}={}){
+function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalette=()=> 'contract'}={}){
   const motion=getMotion();if(motion==='off'||document.hidden)return ()=>{};
   const c=document.createElement('canvas'),g=c.getContext?.('2d');if(!g)return ()=>{};
   c.className='acid-zone-intro';c.setAttribute('aria-hidden','true');document.body.append(c);
-  let dpr=1,S=zoneIntroSet({...read(),dpr}),locked=false,placed=false,raf=0,disposed=false,caption=null;
+  // @fork intro-palette-zone — 'classic' pins the ultramarine field, so the contract is dropped before
+  // the palette resolves; 'contract' keeps the intro following the active contract.
+  const readIntro=()=>{const info=read();return getPalette()==='classic'?{...info,faction:null}:info;};
+  // @endfork
+  let dpr=1,S=zoneIntroSet({...readIntro(),dpr}),locked=false,placed=false,raf=0,disposed=false,caption=null;
   const titlebar=document.documentElement.hasAttribute('data-windows-titlebar');
   const setCaption=color=>{
     if(!titlebar||color===caption)return;caption=color;let style=document.head.querySelector('style[data-acid-zone-caption]');
@@ -366,7 +370,7 @@ function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null}={}){
     lastDraw=stamp;
     const t=now();
     // The masthead may fill in a moment after the app starts: follow it until the map is drawn.
-    if(!locked){if(t>=ZONE.map)locked=true;else{const info=read(),next=zoneIntroSet({...info,dpr});if(next.seed!==S.seed||next.faction!==S.faction||next.mode!==S.mode)S=next;}}
+    if(!locked){if(t>=ZONE.map)locked=true;else{const info=readIntro(),next=zoneIntroSet({...info,dpr});if(next.seed!==S.seed||next.faction!==S.faction||next.mode!==S.mode)S=next;}}
     // The app has settled by the time the card fades: take the conversation's place once more for the two tones.
     if(!placed&&t>=ZONE.hide-.3){placed=true;const talk=zoneTalkRects(read().talk);if(talk.join(';')!==S.talk.join(';'))S.talk=talk;}
     c.style.pointerEvents=t<ZONE.reveal?'auto':'none';
