@@ -1,4 +1,4 @@
-// Signing a contract: how the seven short films (house-films.js) are drawn and played.
+// Signing a contract: the original seven films (house-films.js) and DpSk (dpsk-echo.js).
 //   arrive   the company walks in over the screen as it stands
 //   cards    a second of hard cuts: one flat picture after another, broken at every cut
 //   stage    its mark is made the way it makes things, and its liaison says one line
@@ -19,7 +19,7 @@ const linkHash=(a,b=0)=>{let h=a*374761393+b*668265263|0;h=Math.imul(h^h>>>13,12
 const linkKnock=(t,at,force)=>t<at?0:force*Math.exp((at-t)/85)*Math.cos((t-at)/17);
 
 /* ───────── marks and type ───────── */
-function linkLogo(c,S,x,y,size,fill){c.save();c.translate(x,y);c.scale(size/128,size/128);c.translate(-64,-64);c.fillStyle=fill;c.fill(S.logo);c.restore();}
+function linkLogo(c,S,x,y,size,fill){if(S.key==='dpsk')return echoWhale(c,S,x,y,size,fill);c.save();c.translate(x,y);c.scale(size/128,size/128);c.translate(-64,-64);c.fillStyle=fill;c.fill(S.logo);c.restore();}
 function linkLogoLine(c,S,x,y,size,color,width=1){c.save();c.translate(x,y);c.scale(size/128,size/128);c.translate(-64,-64);c.strokeStyle=color;c.lineWidth=width*128/size;c.stroke(S.logo);c.restore();}
 // Run `draw` inside the mark, in the mark's own 128-unit space.
 function linkInLogo(c,S,x,y,size,draw){c.save();c.translate(x,y);c.scale(size/128,size/128);c.translate(-64,-64);c.clip(S.logo);draw();c.restore();}
@@ -181,37 +181,50 @@ function linkFrame(c,W,H,t,S){
   }
 }
 
-// Play it. A click or Escape jumps to the seal; with motion off the change is immediate; quiet
-// motion starts with the mark already standing and breaks nothing. Returns the skip.
-let linkPlaying=null;
+// @fork link-player — entry and release share one overlay and only one pending swap.
+let linkPlaying=null,linkParcel=0;
+function stopLink(commit=false){
+  clearTimeout(linkParcel);linkParcel=0;
+  linkPlaying?.(commit);
+}
 function playFactionLink(key,{getMotion,onSwap,lang='zh'}={}){
-  const motion=getMotion?.()??'full',ready=FACTIONS[key]&&HOUSE_FILMS[key]&&typeof document!=='undefined'&&motion!=='off';
-  linkPlaying?.();linkPlaying=null;
+  stopLink();
+  const returning=key===null,motion=getMotion?.()??'full',calm=motion==='quiet';
+  const timeline=returning?(calm?RETURN_QUIET:RETURN_LINK):LINK;
+  const ready=(returning||FACTIONS[key]&&HOUSE_FILMS[key])&&typeof document!=='undefined'&&motion!=='off';
   const canvas=ready?document.createElement('canvas'):null,c=canvas?.getContext?.('2d');
   if(!c||typeof Path2D!=='function'||typeof requestAnimationFrame!=='function'){onSwap?.();return()=>{};}
-  const ov=document.createElement('div');ov.className='acid-link';ov.setAttribute('aria-hidden','true');ov.dataset.faction=key;ov.dataset.acidMotionOwned='';
+  const ov=document.createElement('div');ov.className='acid-link';ov.setAttribute('aria-hidden','true');ov.dataset.faction=key??'custom';ov.dataset.acidMotionOwned='';
   const hint=document.createElement('div');hint.className='acid-link-skip';hint.innerHTML=`<kbd>Esc</kbd> ${lang==='en'?'Skip':'跳过'}`;ov.append(canvas,hint);
-  const S=linkSet(key,lang);S.calm=motion==='quiet';let W=0,H=0,t=S.calm?LINK.said-200:0,last=0,frame=0,swapped=false,over=false;
-  const size=()=>{W=innerWidth;H=innerHeight;S.dpr=Math.min(devicePixelRatio||1,1.5,2200/W);canvas.width=Math.round(W*S.dpr);canvas.height=Math.round(H*S.dpr);};
+  const S=returning?{display:'"Industrial GRID",sans-serif',mono:'"Industrial SIGNAL",monospace'}:linkSet(key,lang);
+  S.calm=calm;
+  const draw=returning?returnFrame:linkFrame;
+  let W,H,t=calm&&!returning?LINK.said-200:0,last=0,frame=0,swapped=false,over=false;
+  const size=()=>{W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);S.dpr=Math.min(devicePixelRatio||1,1.5,2200/W);canvas.width=Math.round(W*S.dpr);canvas.height=Math.round(H*S.dpr);};
   const swap=()=>{if(swapped)return;swapped=true;ov.classList.add('is-open');onSwap?.();};
-  const end=()=>{if(over)return;over=true;cancelAnimationFrame(frame);clearTimeout(guard);removeEventListener('keydown',onKey,true);removeEventListener('resize',size);swap();ov.remove();if(linkPlaying===end)linkPlaying=null;
-    // and the first parcel goes down the company's own line
-    if(activeHouseLine)setTimeout(()=>activeHouseLine?.send(),700);};
-  const skip=()=>{if(t<LINK.seal)t=LINK.seal;};
+  const end=(commit=true)=>{
+    if(over)return;
+    over=true;cancelAnimationFrame(frame);clearTimeout(guard);
+    removeEventListener('keydown',onKey,true);removeEventListener('resize',size);ov.removeEventListener?.('click',skip);
+    if(linkPlaying===end)linkPlaying=null;
+    try{if(commit)swap();}finally{ov.remove();}
+    if(commit&&!returning&&activeHouseLine&&getMotion?.()!=='off')linkParcel=setTimeout(()=>activeHouseLine?.send(),700);
+  };
+  const skip=()=>{if(returning)end();else if(t<LINK.seal)t=LINK.seal;};
   const onKey=event=>{if(event.key==='Escape'&&!swapped){event.preventDefault();event.stopPropagation();skip();}};
   const tick=now=>{
     if(over)return;
-    // A late frame holds the film, it does not cut it: the change of skin itself is one long frame.
+    if(getMotion?.()==='off'){end();return;}
     t+=Math.min(48,last?now-last:16);last=now;
-    try{linkFrame(c,W,H,t,S);}catch{end();return;}
-    if(t>=LINK.swap)swap();
-    if(t>=LINK.end){end();return;}
-    frame=requestAnimationFrame(tick);
+    try{draw(c,W,H,t,S);}catch{end();return;}
+    if(t>=timeline.swap)swap();
+    if(t>=timeline.end){end();return;}
+    if(!over)frame=requestAnimationFrame(tick);
   };
   size();document.body.append(ov);linkPlaying=end;
   ov.addEventListener('click',skip);addEventListener('keydown',onKey,true);addEventListener('resize',size);
-  // a hidden window draws nothing; the contract is signed all the same
   const guard=setTimeout(end,12000);
   frame=requestAnimationFrame(tick);
   return skip;
 }
+// @endfork

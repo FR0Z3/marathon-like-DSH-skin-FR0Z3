@@ -24,7 +24,7 @@ test('six contracts, in the order of the game, each with a mark, a handler and a
   assert.deepEqual([...api.FACTION_ORDER.filter(key => api.factionMode(key) === 'day')], ['nucal', 'seki'], 'only the printed factions are day');
 });
 
-test('a contract is either one of the six or nothing', () => {
+test('the original six remain valid and unknown contracts normalize to null', () => {
   for (const key of api.FACTION_ORDER) assert.equal(api.normalizeFaction(key), key);
   for (const value of [null, undefined, '', 'custom', 'toString', '__proto__', 'CYAC']) assert.equal(api.normalizeFaction(value), null);
 });
@@ -69,7 +69,7 @@ test('every company lays a line from the workspace to the chat box, wherever the
     { from: [18, 600], seam: 18, to: [160, 300], top: 240, bottom: 360 }, // a folded rail, upwards
     { from: [62, 500], seam: 113, to: [130, 502], top: 440, bottom: 560 }, // hardly any room
   ];
-  for (const key of [...api.FACTION_ORDER, ...api.FACTION_HIDDEN]) for (const place of places) {
+  for (const key of [...api.FACTION_ORDER, ...api.FACTION_HIDDEN, ...api.FACTION_FORK]) for (const place of places) {
     const { run, markup } = api.houseRoute(key, place), [sx, sy] = run[0], [ex] = run.at(-1);
     assert.deepEqual([sx, sy], [...place.from], `${key} starts at the workspace`);
     assert.ok(place.to[0] - ex <= 10 && ex <= place.to[0] + .01, `${key} ends at the box`);
@@ -81,7 +81,7 @@ test('every company lays a line from the workspace to the chat box, wherever the
 
 test('a company names the state of a workspace in its own words, and the skin keeps its own', () => {
   for (const state of ['attention', 'working', 'done', 'quiet']) {
-    const words = [null, ...api.FACTION_ORDER, ...api.FACTION_HIDDEN].map(key => api.hudOpLabel(state, key));
+    const words = [null, ...api.FACTION_ORDER, ...api.FACTION_HIDDEN, ...api.FACTION_FORK].map(key => api.hudOpLabel(state, key));
     assert.equal(new Set(words).size, words.length, `${state}: ${words}`);
   }
   assert.equal(api.hudOpLabel('working', null), 'RUNNING');
@@ -90,7 +90,7 @@ test('a company names the state of a workspace in its own words, and the skin ke
 // A drawing context that accepts anything but a number that is not one.
 function drawingApi() {
   const calls = { count: 0 };
-  const context = new Proxy({ canvas: { width: 100, height: 100 } }, {
+  const context = new Proxy({ globalAlpha: 1, canvas: { width: 100, height: 100 } }, {
     get: (target, name) => name in target ? target[name] : (...args) => {
       calls.count++;
       for (const value of args) if (typeof value === 'number') assert.ok(Number.isFinite(value), `${String(name)}(${args})`);
@@ -102,11 +102,11 @@ function drawingApi() {
     set: (target, name, value) => { if (typeof value === 'number') assert.ok(Number.isFinite(value), `${String(name)} = ${value}`); target[name] = value; return true; },
   });
   const frames = [], listeners = {}, body = [];
-  const element = tag => ({ tag, style: {}, dataset: {}, classList: { add() {} }, setAttribute() {}, append() {}, addEventListener() {}, remove() { body.splice(body.indexOf(this), 1); }, getContext: () => context });
+  const element = tag => ({ tag, style: {}, dataset: {}, classList: { add() {} }, setAttribute() {}, append() {}, addEventListener(key,fn){this[key]=fn;}, removeEventListener(key){delete this[key];}, remove() { body.splice(body.indexOf(this), 1); }, getContext: () => context });
   let exported;
   const world = { window: { __ModuleLoader__: { load: module => { exported = module.factory(() => ({})); } } }, setTimeout: () => 0, clearTimeout() {}, performance };
-  vm.createContext(world); vm.runInContext(source, world);
-  Object.assign(world, { Path2D: class {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, getComputedStyle: () => ({ getPropertyValue: () => '' }), document: { createElement: element, documentElement: {}, body: { append: node => body.push(node) } }, requestAnimationFrame: fn => frames.push(fn), cancelAnimationFrame() {}, addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener: name => { delete listeners[name]; } });
+  vm.createContext(world); vm.runInContext(source.replace("return { inject: ['slots'", "return { stopLink, returnFrame, RETURN_LINK, GROUND_SCENES, inject: ['slots'"), world);
+  Object.assign(world, { Path2D: class { moveTo(){} lineTo(){} }, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, getComputedStyle: () => ({ getPropertyValue: () => '' }), document: { createElement: element, documentElement: {}, body: { append: node => body.push(node) } }, requestAnimationFrame: fn => frames.push(fn), cancelAnimationFrame() {}, addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener: name => { delete listeners[name]; } });
   let clock = 0;
   return { api: exported, context, calls, listeners, body, run(ms) { for (const end = clock + ms; clock < end && frames.length;) { clock += 16; frames.shift()(clock); } } };
 }
@@ -133,18 +133,17 @@ test('OPS distinguishes a workspace number, pending turns and child-only activit
 });
 
 test('contract flyout entrance motion yields to the fork fade mode', () => {
-  const css = fs.readFileSync(path.join(root, 'src', 'faction-house.css'), 'utf8');
-  for (const key of [...api.FACTION_ORDER,...api.FACTION_HIDDEN]) {
+  for (const key of [...api.FACTION_ORDER,...api.FACTION_HIDDEN,...api.FACTION_FORK]) {
     const entry=css.split('\n').find(line=>line.includes(`animation:acid-hf-${key} `));
     assert.ok(entry.includes(`[data-acid-faction=${key}]`));
     assert.ok(entry.includes(':not([data-acid-flyout=fade]) .acid-ws-fly-row'));
-    if (api.FACTION_ORDER.includes(key)) assert.ok(entry.includes(`[data-acid-lab-flyout=${key}]`));
+    if (!api.FACTION_HIDDEN.includes(key)) assert.ok(entry.includes(`[data-acid-lab-flyout=${key}]`));
   }
 });
 
 test('every company has its own film and its own way to fill a card, drawable at any moment and size', () => {
   const { api: own, context, calls } = drawingApi();
-  const keys = [...own.FACTION_ORDER, ...own.FACTION_HIDDEN];
+  const keys = [...own.FACTION_ORDER, ...own.FACTION_HIDDEN, ...own.FACTION_FORK];
   assert.deepEqual(Object.keys(own.HOUSE_FILMS), keys); assert.deepEqual(Object.keys(own.HOUSE_CARDS), keys);
   for (const key of keys) {
     const set = own.linkSet(key, 'zh');
@@ -166,4 +165,63 @@ test('signing changes the skin once, behind the closed seal, and leaves nothing 
   const { api: own, body } = drawingApi(); let swaps = 0;
   own.playFactionLink('mida', { getMotion: () => 'off', onSwap: () => swaps++ });
   assert.equal(swaps, 1, 'without motion it is immediate'); assert.equal(body.length, 0);
+});
+
+test('DpSk is an independent fork identity with two legible palettes and the existing whale',()=>{
+  assert.deepEqual([...api.FACTION_FORK],['dpsk']);
+  assert.equal(api.normalizeFaction('dpsk'),'dpsk');
+  const f=api.FACTIONS.dpsk;
+  assert.equal(f.logo,Array.from(fs.readFileSync(path.join(root,'assets/symbol.svg'),'utf8').matchAll(/<path d="([^"]+)"/g),m=>m[1]).join(' '));
+  assert.equal(f.view,'0 0 96 96');assert.ok(f.handler&&f.lock);
+  for(const state of ['attention','working','done','quiet'])assert.equal(api.hudOpLabel(state,'dpsk'),f.ops[state]);
+  assert.ok(css.includes('.acid-contract-card[data-faction=dpsk]{grid-column:1/-1;'));
+  for(const lang of ['zh','en'])assert.ok(f.slogan[lang]&&f.line[lang]);
+  assert.notEqual(api.factionPalettes('dpsk').day,api.factionPalettes('dpsk').night);
+  for(const mode of ['night','day'])assert.ok(api.makeScheme(mode,api.factionPalettes('dpsk')[mode]).contrast>=4.5);
+  const {api:own,context}=drawingApi();const scene=own.GROUND_SCENES.dpsk(context);
+  for(const key of ['desk','talk'])scene[key](1470,800,45);
+});
+
+test('release swaps once under READY, then lifts odd strips and drops even ones, at any size',()=>{
+  const {api:own,context,body,listeners,run}=drawingApi();
+  const {swap,end}=own.RETURN_LINK;
+  let count=0;own.playFactionLink(null,{onSwap:()=>count++});run(swap-48);
+  assert.equal(count,0);assert.equal(body.length,1);run(80);assert.equal(count,1);assert.equal(body.length,1);
+  run(end-swap);assert.equal(count,1);assert.equal(body.length,0);assert.deepEqual(Object.keys(listeners),[]);
+  const texts=[],shifts=[],S={dpr:1.25,display:'grid',mono:'mono'};
+  context.translate=(x,y)=>shifts.push(y);context.fillText=text=>texts.push(text);
+  for(const [w,h] of [[1280,720],[344,840],[2610,950]]){
+    shifts.length=0;texts.length=0;own.returnFrame(context,w,h,3340,S);
+    assert.deepEqual(shifts.map(Math.sign),[-1,1,-1,1]);assert.equal(texts.filter(x=>x==='READY').length,4);
+    shifts.length=0;own.returnFrame(context,w,h,3460,S);assert.deepEqual(shifts,[-h,h,-h,h]);
+  }
+});
+
+test('the signal keeps travelling for the two blinks; quiet has HOME only',()=>{
+  const {api:own,context}=drawingApi(),S={dpr:1,display:'grid',mono:'mono'};
+  const cursor=[],trace=[],words=[];let visible=false,points=[];
+  context.fillText=value=>words.push(value);context.lineTo=(x,y)=>points.push(y);
+  context.fillRect=(x,y,w,h)=>{if(y===309&&w===12&&h===22)visible=true;};
+  for(let t=2300;t<3100;t+=20){
+    visible=false;points=[];own.returnFrame(context,1600,720,t,S);cursor.push(visible);trace.push(points[1797]);
+  }
+  assert.equal(new Set(trace).size,40);assert.deepEqual(cursor,Array.from({length:40},(_,i)=>Math.floor(i/8)%2===0));
+  words.length=0;own.returnFrame(context,740,920,1550,{...S,calm:true});
+  assert.equal(words.filter(x=>x.length===1).join(''),'HOME');assert.ok(!words.includes('DSH   /   LOCAL'));
+});
+
+test('release click, Escape, off, withdrawal, replacement and reduced motion never leave an overlay',()=>{
+  for(const how of ['click','escape','off','withdraw','replace','reduce','quiet']){
+    const {api:own,body,listeners,run}=drawingApi();let count=0,motion=['quiet','off'].includes(how)?how:'full';
+    own.playFactionLink(null,{getMotion:()=>motion,onSwap:()=>count++});
+    if(how==='off')assert.equal(count,1);else{run(160);assert.equal(count,0);}
+    if(how==='click')body[0].click();
+    if(how==='escape')listeners.keydown({key:'Escape',preventDefault(){},stopPropagation(){}});
+    if(how==='withdraw')own.stopLink();
+    if(how==='replace')own.playFactionLink('dpsk',{getMotion:()=>'off'});
+    if(how==='reduce')motion='off';
+    if(how==='quiet'){run(1296);assert.equal(count,0);run(80);assert.equal(count,1);assert.equal(body.length,1);}
+    run(400);assert.equal(body.length,0,how);assert.deepEqual(Object.keys(listeners),[]);
+    assert.equal(count,['withdraw','replace'].includes(how)?0:1,how);
+  }
 });

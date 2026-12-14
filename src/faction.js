@@ -63,7 +63,11 @@ const FACTIONS={
     slogan:{zh:'为了全人类的秩序与安全',en:'Order and safety, for all humankind.'},
     line:{zh:'本终端已依地球统一太空委员会令列入管辖。请保持连线，配合审查。感谢您的合作。',en:'By order of the Unified Earth Space Council, this terminal is now under jurisdiction. Stay connected and comply with review. Thank you for your cooperation.'}}
 };
-const FACTION_HIDDEN=['uesc'],FACTION_ALL=[...FACTION_ORDER,...FACTION_HIDDEN];
+// @fork dpsk-board — keep the original six and the clearance gate independent.
+const FACTION_HIDDEN=['uesc'],FACTION_FORK=['dpsk'];
+FACTIONS.dpsk=DPSK;
+const FACTION_ALL=[...FACTION_ORDER,...FACTION_HIDDEN,...FACTION_FORK];
+// @endfork
 // Clearance for the hidden file is remembered per machine; typing the council's initials on the
 // contract board grants it.
 const CLEARANCE_PREF='acid-skin:clearance';
@@ -78,7 +82,7 @@ function listenForClearance(onGrant){
 }
 function normalizeFaction(value){return Object.prototype.hasOwnProperty.call(FACTIONS,value)?value:null;}
 // One frozen object per faction, so the appearance store only notices a real change.
-const FACTION_PALETTES=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze({day:FACTIONS[key].palette,night:FACTIONS[key].palette})]));
+const FACTION_PALETTES=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze({day:FACTIONS[key].paper??FACTIONS[key].palette,night:FACTIONS[key].palette})]));
 function factionPalettes(key){return FACTION_PALETTES[key]||null;}
 function factionMode(key){return FACTIONS[key]?.mode||null;}
 // The hero headline under contract: one dictionary entry per faction and language (our own lines).
@@ -86,8 +90,8 @@ const FACTION_SLOGANS={zh:Object.fromEntries(FACTION_ALL.map(key=>[`slogan.${key
 // Under contract every workspace is dealt from the faction's own ten tones, custom colours paused.
 const FACTION_RAMPS=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze([...FACTIONS[key].ramp])]));
 function factionRamp(key){return FACTION_RAMPS[key]||null;}
-function factionLogoSvg(key,className=''){const f=FACTIONS[key];return f?`<svg class="${className}" viewBox="${f.view||'0 0 128 128'}" aria-hidden="true"><path d="${f.logo}"/></svg>`:'';}
-function FactionLogo({id,className=''}){const f=FACTIONS[id];return f?h('svg',{className:`acid-faction-logo ${className}`.trim(),viewBox:f.view||'0 0 128 128','aria-hidden':true},h('path',{d:f.logo})):null;}
+function factionLogoSvg(key,className=''){const f=FACTIONS[key];return f?`<svg class="${className}" viewBox="${f.view||'0 0 128 128'}" aria-hidden="true"><path${key==='dpsk'?' fill-rule="evenodd"':''} d="${f.logo}"/></svg>`:'';}
+function FactionLogo({id,className=''}){const f=FACTIONS[id];return f?h('svg',{className:`acid-faction-logo ${className}`.trim(),viewBox:f.view||'0 0 128 128','aria-hidden':true},h('path',{d:f.logo,fillRule:id==='dpsk'?'evenodd':undefined})):null;}
 
 // The house layer: one fixed, inert overlay per contract (shell.js HouseLayer renders it; the
 // documentation host injects the same string). It carries the black faction tab of the game's
@@ -125,20 +129,22 @@ function installFactionPulse({getMotion}={}){
   return()=>{document.removeEventListener('click',onClick,true);document.removeEventListener('keydown',onKey,true);};
 }
 
-// The contract board: six cards like the game's, the picked one filled in its company's own way
+// The contract board: six original cards and the independent fork row, each filled its own way
 // (house-board.js), and the link button. Stateless so the documentation host can render it with its DOM adapter too.
 function ContractPanel({t,current,selected,onSelect,onLink,onRelease,revealed,onReveal}){
   const open=revealed||current==='uesc';
   const pick=selected&&FACTIONS[selected];
   return h('div',{className:'acid-contract',ref:contractBoard},
     h('p',{className:'acid-contract-note'},t('contract.note')),
-    h('div',{className:'acid-contract-grid',role:'listbox','aria-label':t('contract')},...FACTION_ORDER.map(key=>{const f=FACTIONS[key];
+    // @fork dpsk-board
+    h('div',{className:'acid-contract-grid',role:'listbox','aria-label':t('contract')},...FACTION_ORDER.concat(FACTION_FORK).map(key=>{const f=FACTIONS[key];
       return h('button',{key,type:'button',role:'option',className:'acid-contract-card','data-faction':key,'aria-selected':selected===key,'data-current':current===key?'':undefined,
         style:{'--fl':f.palette.accent,'--fl-ink':foreground(f.palette.accent)},onClick:()=>onSelect(key),onDoubleClick:()=>onLink(key)},
         h('canvas',{className:'acid-contract-fx','aria-hidden':true}),h(FactionLogo,{id:key,className:'acid-contract-logo'}),
-        h('span',{className:'acid-contract-name'},f.name),
-        h('span',{className:'acid-contract-meta'},h('span',null,`LIAISON · ${f.handler}`),h('span',null,t(f.mode==='day'?'paper':'night'))),
+        h('span',{className:'acid-contract-name'},key==='dpsk'?`${f.short} / ${f.name}`:f.name),
+        h('span',{className:'acid-contract-meta'},h('span',null,`LIAISON · ${f.handler}`),h('span',null,key==='dpsk'?`FORK · ${t('paper')} / ${t('night')}`:t(f.mode==='day'?'paper':'night'))),
         current===key?h('span',{className:'acid-contract-current'},t('contract.current')):null);
+    // @endfork
     }),open?h('button',{key:'uesc',type:'button',role:'option',className:'acid-contract-card is-dossier','data-faction':'uesc','aria-selected':selected==='uesc','data-current':current==='uesc'?'':undefined,
         style:{'--fl':FACTIONS.uesc.palette.accent,'--fl-ink':'#FFFFFF'},onClick:()=>onSelect('uesc'),onDoubleClick:()=>onLink('uesc')},
         h('canvas',{className:'acid-contract-fx','aria-hidden':true}),h(FactionLogo,{id:'uesc',className:'acid-contract-logo'}),

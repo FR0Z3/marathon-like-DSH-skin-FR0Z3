@@ -1,0 +1,34 @@
+/* @fork dpsk-chrome — no global colour overrides when DpSk is not signed. */
+.acid-contract-grid .acid-contract-card[data-faction=dpsk]{grid-column:1/-1;min-height:72px;grid-template-columns:52px minmax(0,1fr);background-image:repeating-radial-gradient(ellipse 280px 86px at 80% 90%,transparent 0 10px,#4d6bfe44 11px,transparent 12px)}
+.acid-contract-card[data-faction=dpsk] .acid-contract-logo{width:44px;height:44px}
+.acid-contract-card[data-faction=dpsk] .acid-contract-meta{flex-wrap:wrap}
+.acid-dpsk-mode{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 0 14px;font:12px var(--acid-mono)}
+.acid-dpsk-mode .acid-cs-seg{flex:1;min-width:min(240px,100%)}
+html[data-acid-chrome=marathon][data-acid-faction=dpsk]{
+  --line:#78E4FF;--line-2:#4D6BFE;--line-ink:#070F22;
+  --mf-ground:#070F22;--mf-panel:#0C1933;--mf-raised:#112343;--mf-deep:#040918;--mf-card:#0C1933;
+  --mf-line:#203965;--mf-line-2:#35598C;--mf-text:#EDF5FF;--mf-muted:#A5BDE7;--mf-ink:#070F22;--mf-paper:#EDF5FF;
+  --mf-hatch:repeating-linear-gradient(-45deg,#4D6BFE22 0 1px,transparent 1px 8px);
+}
+html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-mode=day]{
+  --line:#304FCD;--line-2:#7892E7;--line-ink:#FFF;
+  --mf-ground:#F2F6FF;--mf-panel:#E9EFFF;--mf-raised:#E1EAFF;--mf-deep:#CAD8F9;--mf-card:#F9FCFF;
+  --mf-line:#B6C9F4;--mf-line-2:#88A5E2;--mf-text:#0B1A39;--mf-muted:#405B91;--mf-ink:#F2F6FF;--mf-paper:#0B1A39;
+}
+html[data-acid-faction=dpsk] .acid-line .l-go::before{left:-4px;top:-4px;width:6px;height:6px;border:1px solid var(--line);border-radius:50%;background:var(--line-2)}
+html[data-acid-faction=dpsk] .acid-house::after{color:var(--line);background:repeating-radial-gradient(ellipse at 52% 66%,transparent 0 12px,#4D6BFE22 13px,transparent 15px),var(--mf-ground)}
+html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-acid] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-active]{--acid-ws-id:var(--line)!important;--acid-ws-id-fore:var(--line-ink)!important}
+html[data-acid-faction=dpsk] .acid-ground[data-scene=talk]{opacity:.48}
+html[data-acid-faction=dpsk][data-industrial-mode=day] .acid-ground{opacity:.55}
+html[data-acid-faction=dpsk][data-industrial-mode=day] .acid-ground[data-scene=talk]{opacity:.25}
+/* @endfork */
+
+/* @fork dpsk-materials — only the requested part is active in Custom. */
+html[data-industrial-motion=full] .acid-ws-mark[data-house=dpsk][data-state=working] .mk-echo{animation:acid-echo-sweep 1.65s linear infinite;transform-origin:17px 20px}
+@keyframes acid-echo-sweep{to{transform:rotate(360deg)}}
+html[data-acid-chrome=marathon]:is([data-acid-faction=dpsk],[data-acid-lab-flyout=dpsk]) .acid-ws-fly-head{background-image:repeating-radial-gradient(ellipse at 86% 68%,transparent 0 7px,#16245140 8px,transparent 9px)!important;background-size:100% 100%!important}
+html[data-industrial-motion=full][data-acid-chrome=marathon]:is([data-acid-faction=dpsk],[data-acid-lab-flyout=dpsk]):not([data-acid-flyout=fade]) .acid-ws-fly-row{animation:acid-hf-dpsk .26s cubic-bezier(.15,.8,.16,1) both}
+@keyframes acid-hf-dpsk{from{opacity:.3;clip-path:inset(0 50%);transform:translateY(6px)}to{opacity:1;clip-path:inset(0);transform:none}}
+html[data-acid-chrome=marathon]:is([data-acid-faction=dpsk],[data-acid-lab-transition=dpsk]) .acid-approved-mask[data-kind=workspace] .acid-mask-col[data-face=dither]{background:repeating-radial-gradient(ellipse at 20% 30%,transparent 0 16px,#4D6BFE 17px,transparent 18px),#0C1933}
+html[data-acid-chrome=marathon]:is([data-acid-faction=dpsk],[data-acid-lab-transition=dpsk]) .acid-approved-mask[data-kind=workspace] .acid-mask-col[data-face=mark]{background:#304FCD;--mask-ink:#EAF1FF}
+/* @endfork */

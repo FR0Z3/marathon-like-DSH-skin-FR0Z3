@@ -4,9 +4,12 @@
 //   SHUTTER the edge the print slab tears, cuts or sews its way across the page with
 //   WAVES   the shape a message, a finished session and arriving text leave in the dot field
 // faction-house.css dresses the rail itself and animates the mk-* parts drawn here.
-const HOUSE_LOCKS=Object.freeze({cyac:'LINKED',traxus:'DELIVERED',nucal:'SERVED',mida:'HIJACKED',arachne:'REBORN',seki:'GROWN',uesc:'FILED'});
+// @fork echo-ops
+const HOUSE_LOCKS=Object.freeze({dpsk:DPSK.lock,cyac:'LINKED',traxus:'DELIVERED',nucal:'SERVED',mida:'HIJACKED',arachne:'REBORN',seki:'GROWN',uesc:'FILED'});
 // what a workspace is doing, as the masthead's ops wall puts it
 const HOUSE_OPS=Object.freeze({
+  dpsk:DPSK.ops,
+  // @endfork
   cyac:{attention:'NEEDS INPUT',working:'SYNCING',done:'SYNCED',quiet:'ALL LINKED'},
   traxus:{attention:'VALVE HELD',working:'PUMPING',done:'SHIPPED',quiet:'PRESSURE OK'},
   nucal:{attention:'FEED ME',working:'GROWING',done:'RIPE',quiet:'ALL FED'},
@@ -21,7 +24,7 @@ function houseKey(part){
   const contract=markHouse??root?.dataset?.acidFaction;
   if(contract)return Object.hasOwn(HOUSE_LOCKS,contract)?contract:null;
   const key=part&&root?.getAttribute?.('data-acid-lab-'+part);
-  return FACTION_ORDER.includes(key)?key:null;
+  return FACTION_ORDER.includes(key)||FACTION_FORK.includes(key)?key:null;
 }
 // @endfork
 const houseInk='currentColor',houseAttr=`stroke="${houseInk}" fill="none"`;

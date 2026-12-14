@@ -1,7 +1,9 @@
 // @fork material-lab-mode
 // One key per part: two windows can adjust different parts before storage events arrive.
 // Defaults are deliberately neutral except for the requested CyAc waiting edge.
-const LAB_HOUSES = ['default', ...FACTION_ORDER];
+// @fork echo-lab
+const LAB_HOUSES = ['default', ...FACTION_ORDER, ...FACTION_FORK];
+// @endfork
 const LAB_FIELDS = {
   materialLab: ['off','on'],
   labFrame: ['blink','steady','default'],
@@ -35,7 +37,7 @@ function activeMaterial(state,field) {
 function materialDirection(state,direction) {
   const choice=activeMaterial(state,'labTransition');
   // The company's existing serrated edge is defined for a falling shutter only.
-  return FACTION_ORDER.includes(choice) ? 'down-up' : choice || direction;
+  return choice && LAB_HOUSES.includes(choice) ? 'down-up' : choice || direction;
 }
 function syncLab(root,state) {
   const enabled=!state.faction && state.materialLab==='on';
@@ -51,7 +53,7 @@ function syncLab(root,state) {
 // @fork material-lab-options
 Object.assign(dictionaries.zh, {
   materialLab:'素材拼搭', 'lab.on':'开启', 'lab.off':'关闭', 'lab.default':'沿用自订',
-  'lab.description':'在自订外观上自由搭配六家素材。初次开启只借用 CyAc 待干预框，不更改配色。',
+  'lab.description':'在自订外观上自由搭配六家及 DpSk 素材。初次开启只借用 CyAc 待干预框，不更改配色。',
   'lab.paused':'合约生效中，拼搭已暂停。选材已保留，解约后可用。',
   labFrame:'待干预框 · CyAc', 'lab.blink':'闪烁', 'lab.steady':'常亮',
   'lab.frameHint':'新版色条等待确认时显示外框，不改变卡片里的会话灯。',
@@ -66,7 +68,7 @@ Object.assign(dictionaries.zh, {
 });
 Object.assign(dictionaries.en, {
   materialLab:'Material Lab', 'lab.on':'On', 'lab.off':'Off', 'lab.default':'Use custom',
-  'lab.description':'Mix six houses into Custom. Starts with only the CyAc needs-input frame. Your colors stay yours.',
+  'lab.description':'Mix six houses and DpSk into Custom. Starts with only the CyAc needs-input frame. Your colors stay yours.',
   'lab.paused':'A contract is active. Your selections are paused and will resume on release.',
   labFrame:'Needs-input frame · CyAc', 'lab.blink':'Blink', 'lab.steady':'Steady',
   'lab.frameHint':'Frames waiting color strips. Does not change session lights in the card.',
@@ -86,7 +88,7 @@ function labSettings(state,prefix,t,update) {
     return h('div',{key:field,className:'acid-setting-row'},
       h('div',null,h('label',{htmlFor:id},t(field),sample),note&&h('p',{id:id+'-hint'},t(note))),
       h('select',{id,disabled,value:state[field],'aria-describedby':note?id+'-hint':undefined,onChange:e=>update({[field]:e.target.value})},
-        ...LAB_FIELDS[field].map(value=>h('option',{key:value,value},FACTIONS[value]?.name??t(`lab.${value}`)))));
+        ...LAB_FIELDS[field].map(value=>h('option',{key:value,value},value==='dpsk'?DPSK.short:FACTIONS[value]?.name??t(`lab.${value}`)))));
   };
   const frame=(field)=>row(field,classic?'lab.classic':state.effectiveMotion==='off'?'lab.still':field==='cyacAttention'?'lab.contractHint':'lab.frameHint',
     h('span',{key:state[field],className:'acid-lab-frame','aria-hidden':true,'data-frame':paused&&field==='labFrame'?'default':state[field]}));

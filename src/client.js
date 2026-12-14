@@ -131,9 +131,9 @@ window.__ModuleLoader__.load({
     Object.assign(dictionaries.zh, { 'wsAccent': '工作区配色', 'wsAccent.description': '整套皮肤跟随当前工作区的颜色；悬停其他色条时只点亮那一条。关闭后固定使用待机色。', 'wsAccent.on': '跟随工作区', 'wsAccent.off': '固定调色盘', 'ws.collapse': '收起为色线', 'ws.expand': '展开工作区' });
     Object.assign(dictionaries.en, { 'wsAccent': 'Workspace colors', 'wsAccent.description': 'The whole skin follows the current workspace color; hovering another strip lights only that strip. Off keeps the standby color.', 'wsAccent.on': 'Follow workspace', 'wsAccent.off': 'Fixed palette', 'ws.collapse': 'Collapse to lines', 'ws.expand': 'Expand workspaces' });
     Object.assign(dictionaries.zh, { 'cs.title': '配色盘', 'cs.key': '配色盘', 'cs.workspaces': '工作区色票', 'cs.sets': '色票组 · 新工作区自动分到的颜色', 'cs.neon': '霓虹', 'cs.industrial': '工业', 'cs.polar': '极地', 'cs.resetAuto': '恢复自动', 'cs.canvas': '阅读画布', 'cs.signal': '互动与待机', 'signal.description': '按钮、链接、焦点框', 'standby.description': '没有选任何工作区时（首页、设置）使用', 'cs.followNote': '固定＝全局使用待机色', 'cs.live': '改动即时生效', 'sys.label': '系统抽屉' });
-    Object.assign(dictionaries.zh, { ...FACTION_SLOGANS.zh, 'contract': '合约', 'contract.pick': '选择合约', 'cs.custom': '自订', 'contract.paused': '合约生效中：自订配色和工作区图标已暂停，解约后恢复。', 'contract.title': '合约 · 选择雇主', 'contract.note': '与「自订」二选一：签下合约后由公司决定整套外观与明暗，白天／黑天和工作区配色暂停；解约回到自订。', 'contract.release': '解约 · 回到自订', 'contract.current': '当前合约', 'contract.custom': '自订' });
+    Object.assign(dictionaries.zh, { ...FACTION_SLOGANS.zh, 'contract': '合约', 'contract.pick': '选择合约', 'cs.custom': '自订', 'contract.paused': '合约生效中：自订配色和工作区图标已暂停，解约后恢复。', 'contract.title': '合约 · 选择雇主', 'contract.note': '与「自订」二选一：签下合约后由公司决定整套外观与明暗，工作区配色暂停。DpSk 可单独切换明暗；解约回到自订。', 'contract.release': '解约 · 回到自订', 'contract.current': '当前合约', 'contract.custom': '自订' });
     Object.assign(dictionaries.en, { 'cs.title': 'Palette', 'cs.key': 'Palette', 'cs.workspaces': 'Workspace colors', 'cs.sets': 'Color set · colors new workspaces are dealt', 'cs.neon': 'Neon', 'cs.industrial': 'Industrial', 'cs.polar': 'Polar', 'cs.resetAuto': 'Back to auto', 'cs.canvas': 'Reading canvas', 'cs.signal': 'Signal & standby', 'signal.description': 'Buttons, links, focus rings', 'standby.description': 'Used when no workspace is open (home, settings)', 'cs.followNote': 'Fixed = the standby color everywhere', 'cs.live': 'Changes apply immediately', 'sys.label': 'System drawer' });
-    Object.assign(dictionaries.en, { ...FACTION_SLOGANS.en, 'contract': 'Contract', 'contract.pick': 'Choose contract', 'cs.custom': 'Custom', 'contract.paused': 'Under contract: custom colours and workspace icons are paused until you release it.', 'contract.title': 'Contract · choose an employer', 'contract.note': 'The alternative to Custom: under contract the faction decides the whole look and its own day or night; day/night and workspace colours pause. Release to return to Custom.', 'contract.release': 'Release · back to Custom', 'contract.current': 'Current contract', 'contract.custom': 'Custom' });
+    Object.assign(dictionaries.en, { ...FACTION_SLOGANS.en, 'contract': 'Contract', 'contract.pick': 'Choose contract', 'cs.custom': 'Custom', 'contract.paused': 'Under contract: custom colours and workspace icons are paused until you release it.', 'contract.title': 'Contract · choose an employer', 'contract.note': 'The alternative to Custom: under contract the faction decides the whole look and its own day or night; workspace colours pause. DpSk has its own day/night switch. Release to return to Custom.', 'contract.release': 'Release · back to Custom', 'contract.current': 'Current contract', 'contract.custom': 'Custom' });
     Object.assign(dictionaries.zh, { 'ws.color': '工作区颜色', 'ws.color.reset': '恢复默认', 'ws.working': '工作中', 'ws.done': '完成未读', 'ws.attention': '等待确认', 'sidebarStyle': '工作区样式', 'sidebarStyle.description': '切换后立即生效，并保留现有工作区和会话。', 'sidebarStyle.next': '新版色条', 'sidebarStyle.classic': '经典工作区' });
     Object.assign(dictionaries.en, { 'ws.color': 'Workspace color', 'ws.color.reset': 'Reset color', 'ws.working': 'Working', 'ws.done': 'Unread completion', 'ws.attention': 'Needs input', 'sidebarStyle': 'Workspace style', 'sidebarStyle.description': 'Applies immediately and keeps existing workspaces and conversations.', 'sidebarStyle.next': 'Color strips', 'sidebarStyle.classic': 'Classic workspaces' });
 
@@ -160,7 +160,7 @@ window.__ModuleLoader__.load({
     /*__MATERIAL_LAB__*/
     // @fork prefs-reader — one key map for storage notifications and sparse writes.
     const preferenceKeys = {
-      canvas:PREF, palettes:PALETTE_PREF, motion:MOTION_PREF, sidebarStyle:SIDEBAR_PREF,
+      canvas:PREF, dpskCanvas:'dsh-industrial-acid-skin:dpsk-canvas', palettes:PALETTE_PREF, motion:MOTION_PREF, sidebarStyle:SIDEBAR_PREF,
       workspaceColors:WORKSPACE_COLORS_PREF, workspaceMarks:WORKSPACE_MARKS_PREF,
       workspaceAccent:WORKSPACE_ACCENT_PREF, colorSet:COLOR_SET_PREF, faction:FACTION_PREF,
       question:QUESTION_PREF, tokensAlert:TOKENS_ALERT_PREF, markMotion:MARK_MOTION_PREF,
@@ -196,12 +196,13 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off', ...readLab() };
+      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off', ...readLab() };
 
       try {
         const stored = localStorage.getItem(PREF);
         if (['paper', 'night', 'adaptive'].includes(stored)) preferences.canvas = stored;
       } catch { /* Storage can be unavailable in a private browser context. */ }
+      try { preferences.dpskCanvas=dpskCanvas(localStorage.getItem(preferenceKeys.dpskCanvas)); } catch {}
       try { preferences.palettes = normalizePalettes(JSON.parse(localStorage.getItem(PALETTE_PREF))); } catch { if (base?.palettes) preferences.palettes = base.palettes; /* A malformed palette keeps the last good one. */ }
       try { const storedMotion=localStorage.getItem(MOTION_PREF);if(['full','quiet','off'].includes(storedMotion))preferences.motion=storedMotion; } catch {}
       try { preferences.sidebarStyle = normalizeSidebar(localStorage.getItem(SIDEBAR_PREF)); } catch {}
@@ -270,8 +271,10 @@ window.__ModuleLoader__.load({
       const listeners = new Set();
       const themeSnapshot = () => ctx.theme.getTheme();
       // A contract fixes its own canvas without replacing the saved custom choice.
-      const currentMode = (snapshot = themeSnapshot()) => factionMode(preferences.faction) ?? resolveMode(preferences.canvas, snapshot.active.colorScheme);
-      const tokenCanvas = () => preferences.faction ? (factionMode(preferences.faction) === 'day' ? 'paper' : 'night') : preferences.canvas;
+      // @fork dpsk-canvas — the contract never writes the custom canvas key.
+      const tokenCanvas = () => preferences.faction==='dpsk' ? preferences.dpskCanvas : preferences.faction ? (factionMode(preferences.faction) === 'day' ? 'paper' : 'night') : preferences.canvas;
+      const currentMode = (snapshot = themeSnapshot()) => resolveMode(tokenCanvas(), snapshot.active.colorScheme);
+      // @endfork
       let view = { ...preferences, effectiveMotion: getMotion(), mode: currentMode(), effectivePalettes: effectivePalettes() };
       const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener); };
       const getSnapshot = () => view;
@@ -292,7 +295,7 @@ window.__ModuleLoader__.load({
         if (ownedStyle) {
           paintStyle(ownedStyle, currentMapping().css);
           paintPalette(ownedPaletteStyle, 'html[data-industrial-acid]{' + Object.entries(scheme.variables).map(([key, value]) => `${key}:${value}`).join(';') + '}');
-          document.documentElement.setAttribute('data-industrial-canvas', preferences.canvas);
+          document.documentElement.setAttribute('data-industrial-canvas', preferences.faction==='dpsk'?preferences.dpskCanvas:preferences.canvas);
           document.documentElement.setAttribute('data-industrial-mode', mode);
           if (preferences.faction) document.documentElement.setAttribute('data-acid-faction', preferences.faction);
           else document.documentElement.removeAttribute('data-acid-faction');
@@ -314,14 +317,23 @@ window.__ModuleLoader__.load({
           // @endfork
           if(getMotion()==='off')motionController?.cancel();
         }
-        if (view.canvas !== preferences.canvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.faction !== preferences.faction || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.workingPulse !== preferences.workingPulse || view.workingPace !== preferences.workingPace || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || Object.keys(labKeys).some(key=>view[key]!==preferences[key]) || view.effectivePalettes !== palettes) {
+        if (view.canvas !== preferences.canvas || view.dpskCanvas !== preferences.dpskCanvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.faction !== preferences.faction || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.workingPulse !== preferences.workingPulse || view.workingPace !== preferences.workingPace || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || Object.keys(labKeys).some(key=>view[key]!==preferences[key]) || view.effectivePalettes !== palettes) {
           view = { ...preferences, mode, effectiveMotion: getMotion(), effectivePalettes: palettes };
           for (const listener of listeners) listener();
         }
       }
-      // @fork prefs-keep — preserve untouched options in memory and in storage.
+      // @fork release-handoff — only explicit local releases play. Do not re-enter on swap.
       function updateAppearance(next) {
-        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
+        if(next.faction===null && preferences.faction){
+          const lang=document.documentElement.lang?.startsWith('en')?'en':'zh';
+          playFactionLink(null,{getMotion,lang,onSwap:()=>commitAppearance(next)});
+        }else commitAppearance(next);
+      }
+      ctx.effect(()=>()=>stopLink(),`${ID}: contract films`);
+      // @endfork
+      // @fork prefs-keep — preserve untouched options in memory and in storage.
+      function commitAppearance(next) {
+        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), dpskCanvas:dpskCanvas(next.dpskCanvas??preferences.dpskCanvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
           workingPulse: WORKING_PULSES.includes(next.workingPulse) ? next.workingPulse : preferences.workingPulse,
           workingPace: WORKING_PACES.includes(next.workingPace) ? next.workingPace : preferences.workingPace,
           flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch, ...labValues(next,preferences) };
@@ -471,7 +483,9 @@ window.__ModuleLoader__.load({
         const onStorage = event => {
           if (event.key !== null && !appearanceKeys.has(event.key)) return;
           try {
-            preferences = event.key === null ? loadPreferences(config) : loadPreferences(config, { palettes: preferences.palettes });
+            const incoming = event.key === null ? loadPreferences(config) : loadPreferences(config, { palettes: preferences.palettes });
+            if (event.key === null || event.key === FACTION_PREF || incoming.faction !== preferences.faction) stopLink();
+            preferences = incoming;
             setIdentitySet(preferences.colorSet, factionRamp(preferences.faction), preferences.faction);
             if(event.key===SIDEBAR_PREF||event.key===null)activateSidebar(preferences.sidebarStyle);
             refreshTokens?.();
@@ -487,6 +501,9 @@ window.__ModuleLoader__.load({
           dispose();
           dispose = next;
           syncAppearance();
+          // overrideTokens can emit theme/change synchronously. Finish a pending swap only
+          // after installing its disposer, never from inside that event.
+          if(getMotion()==='off')stopLink(true);
         };
         return () => { refreshTokens = undefined; dispose(); };
       }, `${ID}: theme layer`);
@@ -518,10 +535,10 @@ window.__ModuleLoader__.load({
         // NEXT: palette, day/night and the native "More" live in a bottom drawer.
         React.useLayoutEffect(()=>{const area=drawer.current?.closest(moduleSelector('.wtg9ga_footArea'));if(!area||state.sidebarStyle!=='next'||!rail)return;area.setAttribute('data-acid-drawer',pinned?'open':'closed');if(pinned)transition.current=activeAcceptedMotion?.mask(area,{kind:'menu'});return()=>{transition.current?.finish(false);area.removeAttribute('data-acid-drawer');};},[pinned,wide,state.sidebarStyle,rail]);
         const modes=h('div', { className: `acid-mode-switch${wide ? '' : ' acid-mode-switch-rail'}`, role: 'group', 'aria-label': t('canvas') },
-            ...['paper', 'night', 'adaptive'].map(value => h('button', { key: value, type: 'button', 'data-appearance-option': value, title: t(value), 'aria-label': t(value), 'aria-pressed': !state.faction && state.canvas === value, onClick: () => updateAppearance({ canvas: value, faction: null }) }, h(ModeIcon, { value }), wide ? h('span', null, t(value)) : null)),
+            ...['paper', 'night', 'adaptive'].map(value => h('button', { key: value, type: 'button', 'data-appearance-option': value, title: t(value), 'aria-label': t(value), 'aria-pressed': state.faction==='dpsk' ? state.dpskCanvas===value : !state.faction && state.canvas === value, onClick: () => updateAppearance(state.faction==='dpsk'?{dpskCanvas:value}:{ canvas: value, faction: null }) }, h(ModeIcon, { value }), wide ? h('span', null, t(value)) : null)),
             h('button', { key: 'contract', type: 'button', 'data-appearance-option': 'contract', title: t('contract'), 'aria-label': t('contract'), 'aria-pressed': !!state.faction, 'aria-haspopup': 'dialog', onClick: () => window.dispatchEvent(new CustomEvent('acid-contract-open')) }, state.faction ? h(FactionLogo, { id: state.faction }) : h(ModeIcon, { value: 'adaptive' }), wide ? h('span', null, state.faction ? FACTIONS[state.faction].short : t('contract')) : null));
         const palette=h('button',{type:'button',className:'acid-palette-shortcut',onClick:()=>setPaletteOpen(true),'aria-label':t('palette')},h('span',{className:'acid-palette-swatch','aria-hidden':true}),wide?t('palette'):null,wide?h('span',{'aria-hidden':true},'↗'):null);
-        const dialog=paletteOpen?h(NativeDialog,{title:t('palette'),onClose:()=>setPaletteOpen(false)},h(CanvasRow,{t,prefix:'acid-dialog'})):null;
+        const dialog=paletteOpen?h(NativeDialog,{title:t('palette'),onClose:()=>setPaletteOpen(false)},h(CanvasRow,{t,prefix:'acid-dialog',onRelease:()=>setPaletteOpen(false)})):null;
         if(!wide||state.sidebarStyle==='classic'||!rail)return h('div', { className: 'acid-footer' }, h(TokenActivity, { wide, t, store: activityStore, useAppearance, updateAppearance }),modes,palette,dialog);
         return h('div', { className: 'acid-footer' }, h(TokenActivity, { wide, t, store: activityStore, useAppearance, updateAppearance }),
           h('div',{ref:drawer,className:'acid-drawer',onKeyDown:event=>{if(event.key==='Escape'){changeDrawer(false);event.currentTarget.querySelector('.acid-drawer-handle')?.focus();}}},
@@ -533,7 +550,7 @@ window.__ModuleLoader__.load({
             // Colours moved to the masthead's 01 COLOR SYSTEM; the drawer keeps system things.
             h('div',{id:bodyId,className:'acid-drawer-body'},h(DrawerTools),modes)),dialog);
       }
-      function CanvasRow({ t, prefix='acid' }) {
+      function CanvasRow({ t, prefix='acid', onRelease }) {
         const state = useAppearance(), palette = state.palettes[state.mode], scheme = makeScheme(state.mode, palette);
         const presets = useMarathon().unlocked ? { ...PALETTE_PRESETS, rampancy: MARATHON_THEME } : PALETTE_PRESETS;
         const setPalette = colors => updateAppearance({ palettes: { ...state.palettes, [state.mode]: colors } });
@@ -545,10 +562,11 @@ window.__ModuleLoader__.load({
         })();
         const hueFor = value => { let hash = 0; for (const ch of String(value ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) % 360; return `hsl(${hash} 65% 52%)`; };
         return h('section', { className: 'acid-appearance-settings', 'aria-label': t('palette') },
-          state.faction ? h(ContractPaused, { faction: state.faction, t, onRelease: () => updateAppearance({ faction: null }) }) :
+          state.faction ? h(ContractPaused, { faction: state.faction, t, onRelease: () => {onRelease?.();updateAppearance({ faction: null });} }) : null,
+          (!state.faction || state.faction==='dpsk') &&
           h('div', { className: 'acid-setting-row' },
             h('div', null, h('label', { htmlFor: `${prefix}-canvas` }, t('canvas')), h('p', null, t('canvas.description'))),
-            h('select', { id: `${prefix}-canvas`, value: state.canvas, onChange: event => updateAppearance({ canvas: event.target.value }) }, ...['paper', 'night', 'adaptive'].map(value => h('option', { key: value, value }, t(value))))),
+            h('select', { id: `${prefix}-canvas`, value: state.faction==='dpsk'?state.dpskCanvas:state.canvas, onChange: event => updateAppearance({[state.faction==='dpsk'?'dpskCanvas':'canvas']:event.target.value}) }, ...['paper', 'night', 'adaptive'].map(value => h('option', { key: value, value }, t(value))))),
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-motion`},t('motion')),h('select',{id:`${prefix}-motion`,value:state.motion,onChange:event=>updateAppearance({motion:event.target.value})},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(value))))),
           !state.faction && h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-ws-accent`},t('wsAccent')),h('p',null,t('wsAccent.description'))),h('select',{id:`${prefix}-ws-accent`,value:state.workspaceAccent,onChange:event=>updateAppearance({workspaceAccent:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`wsAccent.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sidebar-style`},t('sidebarStyle')),h('p',null,t('sidebarStyle.description'))),h('select',{id:`${prefix}-sidebar-style`,value:state.sidebarStyle,onChange:event=>updateAppearance({sidebarStyle:event.target.value})},...['next','classic'].map(value=>h('option',{key:value,value},t(`sidebarStyle.${value}`))))),
@@ -619,7 +637,7 @@ window.__ModuleLoader__.load({
         const id=setInterval(probe,250);
         return()=>{clearInterval(id);root.removeAttribute('data-acid-stall');};
       },`${ID}: stall probe`);
-      ctx.effect(()=>{motionController=installSkinMotion(getMotion);const onReduce=()=>syncAppearance();reduce?.addEventListener('change',onReduce);return()=>{reduce?.removeEventListener('change',onReduce);motionController.dispose();motionController=undefined;for(const row of document.querySelectorAll('[data-acid-ordinal],[data-acid-ws-color]')){row.removeAttribute('data-acid-ordinal');row.removeAttribute('data-acid-ws-color');row.style.removeProperty('--acid-ws-id');}};},`${ID}: retractable motion`);
+      ctx.effect(()=>{motionController=installSkinMotion(getMotion);const onReduce=()=>{if(reduce.matches)stopLink(true);syncAppearance();};reduce?.addEventListener('change',onReduce);return()=>{reduce?.removeEventListener('change',onReduce);motionController.dispose();motionController=undefined;for(const row of document.querySelectorAll('[data-acid-ordinal],[data-acid-ws-color]')){row.removeAttribute('data-acid-ordinal');row.removeAttribute('data-acid-ws-color');row.style.removeProperty('--acid-ws-id');}};},`${ID}: retractable motion`);
       // Dot-matrix motion belongs to the Marathon chrome: event-driven, idle when nothing happens.
       ctx.effect(()=>{const ground=createFactionGround({getMotion});return()=>ground.dispose();},`${ID}: contract ground`);
       ctx.effect(()=>{const line=createHouseLine({getMotion});return()=>line.dispose();},`${ID}: contract line`);
@@ -649,6 +667,6 @@ window.__ModuleLoader__.load({
       // @endfork
     }
 
-    return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, FACTIONS, FACTION_ORDER, FACTION_HIDDEN, LINK, HOUSE_FILMS, HOUSE_CARDS, linkSet, linkFrame, playFactionLink, houseRoute, lineKeyframes, hudOpLabel, normalizeFaction, factionPalettes, factionMode, factionRamp, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };
+    return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, FACTIONS, FACTION_ORDER, FACTION_HIDDEN, FACTION_FORK, LINK, HOUSE_FILMS, HOUSE_CARDS, linkSet, linkFrame, playFactionLink, houseRoute, lineKeyframes, hudOpLabel, normalizeFaction, factionPalettes, factionMode, factionRamp, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };
   }
 });

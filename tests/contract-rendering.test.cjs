@@ -26,10 +26,10 @@ function reference(energy, cols, rows, wave, radius, band, fade, house, at) {
   }
 }
 
-test('all seven contract wave fronts match the full scan, including overlapping waves and off-grid centres', () => {
+test('original and fork contract wave fronts match the full scan, including overlapping waves and off-grid centres', () => {
   const { api } = load();
   const waves = [{ x: 6, y: 6 }, { x: 216, y: 146 }, { x: 401.25, y: 492.5 }, { x: -30, y: 580 }, { x: 933, y: -48 }];
-  for (const key of [...api.FACTION_ORDER, ...api.FACTION_HIDDEN]) {
+  for (const key of [...api.FACTION_ORDER, ...api.FACTION_HIDDEN, ...api.FACTION_FORK]) {
     const house = api.HOUSE_WAVES[key];
     for (const [cols, rows] of [[1, 1], [51, 35], [88, 49]]) for (const wave of waves) {
       for (const r of [0, 1, 14, 45, 69, 70, 132, 225.85, 360, 577, 815, 1250, 2000, 2100]) {

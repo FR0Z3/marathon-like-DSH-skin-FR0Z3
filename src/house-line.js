@@ -8,6 +8,9 @@
 // The wire itself is one small still SVG, redrawn only when one of its ends moves; everything that
 // travels is moved by transform alone.
 const LINE_PIPE=Object.freeze({
+  // @fork echo-pipe
+  dpsk:{ease:'cubic-bezier(.42,0,.15,1)',speed:260,pulses:2,gap:.16},
+  // @endfork
   cyac:{ease:'steps(26,end)',speed:300,pulses:3,gap:.07},
   traxus:{ease:'cubic-bezier(.6,0,.3,1)',speed:170,pulses:1,gap:0},
   nucal:{ease:'linear',speed:130,pulses:3,gap:.333},
@@ -41,7 +44,11 @@ function houseRoute(key,{from,seam,to,top=to[1]-40,bottom=to[1]+40}){
   const lead=sx<seam-1?`<path class="l-lead" d="M${lineN(sx)} ${lineN(sy)}H${lineN(seam)}"/>`:'';
   const square=flat?[[seam,sy],[cx,sy]]:[[seam,sy],[elbow,sy],[elbow,cy],[cx,cy]],end=square[square.length-1],ey=end[1];
   let body='',run=square;
-  if(key==='cyac'){
+  // @fork echo-pipe
+  if(key==='dpsk'){
+    body=`<path class="l-a" d="${linePath(square)}"/><g class="l-end"><circle class="l-b" cx="${lineN(cx-8)}" cy="${lineN(ey)}" r="7"/><circle class="l-fill" cx="${lineN(cx-8)}" cy="${lineN(ey)}" r="3"/></g>`;
+  // @endfork
+  }else if(key==='cyac'){
     // a ribbon of three, nested round its corners, plugged into a lit connector
     const lane=d=>flat?`M${seam} ${lineN(sy+d)}H${cx}`:`M${seam} ${lineN(sy+d)}H${lineN(elbow-d*down)}V${lineN(cy+d)}H${cx}`;
     body=`<path class="l-b" d="${lane(-4)}${lane(4)}"/><path class="l-a" d="${lane(0)}"/>`;

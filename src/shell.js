@@ -167,6 +167,7 @@ function PluginConfigPage({view,t,useAppearance,updateAppearance}){
   return h('div',{className:'acid-plugin-config'},
     h('section',{className:'acid-pc-block'},h('b',null,'MOTION'),
       csSegmented([['full','FULL'],['quiet','QUIET'],['off','OFF']],appearance.motion,value=>updateAppearance({motion:value}),'motion')),
+    appearance.faction==='dpsk'?dpskModePicker(t,appearance.dpskCanvas,updateAppearance):null,
     appearance.faction?h(ContractPaused,{faction:appearance.faction,t,onRelease:()=>updateAppearance({faction:null})}):
     h('section',{className:'acid-pc-block'},h('b',null,'CANVAS'),
       csSegmented([['paper','PAPER'],['night','NIGHT'],['adaptive','ADAPTIVE']],appearance.canvas,value=>updateAppearance({canvas:value}),'canvas')),
@@ -278,13 +279,18 @@ function Masthead(props){
   // The hidden seventh contract: clearance is typed on the board (or pressed out of the redacted line).
   const [clearance,setClearance]=React.useState(hasClearance);
   React.useEffect(()=>paletteOpen==='contract'&&!clearance?listenForClearance(()=>setClearance(true)):undefined,[paletteOpen,clearance]);
-  const releaseContract=()=>{setContractPick(null);props.updateAppearance?.({faction:null});};
+  // @fork release-surface — uncover the workspace, not a modal dialog.
+  const releaseContract=()=>{
+    setPaletteOpen(false);setPicker(false);setColorTarget(null);setContractPick(null);
+    props.updateAppearance?.({faction:null});
+  };
+  // @endfork
   const establishLink=key=>{setPaletteOpen(false);setContractPick(null);playFactionLink(key,{getMotion:props.getMotion,lang:props.t('contract')==='Contract'?'en':'zh',onSwap:()=>props.updateAppearance?.({faction:key})});};
   const [,setOrderRevision]=React.useState(0);
   // The current workspace decides the skin's colour. Hovering another strip or line only lights
   // that strip or line in its own colour; the skin and the masthead stay on the current workspace.
   // Under contract the faction's colour takes the slab instead; the strips keep their own.
-  const accent=faction?FACTIONS[faction].palette.accent:identityColor??null;
+  const accent=faction?factionPalettes(faction)[appearance.mode].accent:identityColor??null;
   const statusSource=props.statusSource??idleStatusSource;
   const statuses=React.useSyncExternalStore(statusSource.subscribe,statusSource.getSnapshot,statusSource.getSnapshot);
   const activity=workspaceActivity(items,statuses);
@@ -471,7 +477,7 @@ function Masthead(props){
     }catch{}
   };
   return h(React.Fragment,null,h('div',{className:'acid-mac-native-slot','aria-hidden':true}),faction?h(HouseLayer,{faction}):null,h('header',{className:'acid-masthead','data-acid-hud':'','data-native-controls':native?'true':'false','data-acid-masthead-actions':'','data-acid-caption':winChrome?'':undefined,'aria-label':'DeepSeek Harness'},
-    h('div',{className:'acid-wordmark'},h('button',{type:'button',className:'acid-brand-home','aria-label':'DeepSeek Harness',onClick:props.goHome,onContextMenu:native?.menu?event=>{event.preventDefault();native.menu('application',event.clientX,event.clientY).catch(()=>{});}:undefined},faction?h(FactionLogo,{id:faction,className:'acid-brand-symbol acid-brand-faction'}):h(SkinSymbol,{className:'acid-brand-symbol'}),h('span',{className:'acid-wordmark-svg',dangerouslySetInnerHTML:{__html:MASTHEAD}}))),
+    h('div',{className:'acid-wordmark'},h('button',{type:'button',className:'acid-brand-home','aria-label':'DeepSeek Harness',onClick:props.goHome,onContextMenu:native?.menu?event=>{event.preventDefault();native.menu('application',event.clientX,event.clientY).catch(()=>{});}:undefined},faction&&faction!=='dpsk'?h(FactionLogo,{id:faction,className:'acid-brand-symbol acid-brand-faction'}):h(SkinSymbol,{className:'acid-brand-symbol'}),h('span',{className:'acid-wordmark-svg',dangerouslySetInnerHTML:{__html:MASTHEAD}}))),
     h('div',{className:'acid-menus'},
       h('button',{type:'button','aria-haspopup':'dialog','data-acid-contract':faction||undefined,title:faction?`${props.t('contract')} · ${FACTIONS[faction].name}`:props.t('cs.title'),onClick:()=>openPalette(faction?'contract':'custom')},h('span',{className:'acid-hud-serial','aria-hidden':true},'01'),faction?h('span',{className:'acid-hud-icon'},h(FactionLogo,{id:faction})):h('span',{className:'acid-hud-icon',dangerouslySetInnerHTML:{__html:HUD_ICONS.palette}}),h('span',{className:'acid-hud-key'},props.t(faction?'contract.pick':'cs.key'))),
       h('button',{type:'button',title:props.t('sidebarStyle'),'aria-pressed':classic,onClick:()=>props.setSidebarStyle(classic?'next':'classic')},h('span',{className:'acid-hud-serial','aria-hidden':true},'02'),h('span',{className:'acid-hud-icon',dangerouslySetInnerHTML:{__html:HUD_ICONS.workspace}}),h('span',{className:'acid-hud-key'},props.t('workspace')))),
@@ -517,7 +523,10 @@ function Masthead(props){
       h('div',{className:'acid-cs-tabs',role:'tablist','aria-label':props.t('cs.title')},
         h('button',{type:'button',role:'tab','aria-selected':paletteOpen==='custom','data-on':!faction?'':undefined,onClick:()=>setPaletteOpen('custom')},h('span',{className:'acid-hud-icon',dangerouslySetInnerHTML:{__html:HUD_ICONS.palette}}),h('b',null,props.t('cs.custom')),h('small',null,props.t('cs.title'))),
         h('button',{type:'button',role:'tab','aria-selected':paletteOpen==='contract','data-on':faction?'':undefined,onClick:()=>setPaletteOpen('contract')},faction?h('span',{className:'acid-hud-icon'},h(FactionLogo,{id:faction})):h('span',{className:'acid-hud-icon',dangerouslySetInnerHTML:{__html:HUD_ICONS.workspace}}),h('b',null,props.t('contract')),h('small',null,faction?FACTIONS[faction].name:props.t('contract.pick')))),
-      paletteOpen==='contract'?h(ContractPanel,{t:props.t,current:faction,selected:contractPick??faction,onSelect:setContractPick,onLink:establishLink,revealed:clearance,onReveal:()=>setClearance(true),onRelease:()=>{releaseContract();setPaletteOpen('custom');}})
+      // @fork echo-picker
+      faction==='dpsk'?dpskModePicker(props.t,appearance.dpskCanvas,props.updateAppearance):null,
+      // @endfork
+      paletteOpen==='contract'?h(ContractPanel,{t:props.t,current:faction,selected:contractPick??faction,onSelect:setContractPick,onLink:establishLink,revealed:clearance,onReveal:()=>setClearance(true),onRelease:releaseContract})
         :h(React.Fragment,null,
           faction?h(ContractPaused,{faction,t:props.t,onRelease:releaseContract}):null,
           props.updateAppearance?h(ColorSystem,{t:props.t,appearance,updateAppearance:props.updateAppearance,items:ordered,numbers,identity,marks,activity,setWorkspaceColor:props.setWorkspaceColor,setWorkspaceMark:props.setWorkspaceMark}):h(props.paletteSettings,{t:props.t,prefix:'acid-masthead-palette'}))):null,

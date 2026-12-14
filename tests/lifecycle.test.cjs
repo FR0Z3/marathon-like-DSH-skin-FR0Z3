@@ -31,7 +31,17 @@ function harness(options = {}) {
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
   });
   const code=fs.readFileSync(path.join(root,'lib/client.js'),'utf8');
-  vm.runInContext(options.lab ? code.replace("return { inject: ['slots'", "return { WorkspaceMark, workspaceMarks, houseKey, materialDirection, houseShutter, inject: ['slots'") : code, context);
+  vm.runInContext(options.lab ? code.replace("return { inject: ['slots'", "return { ContractPanel, dpskModePicker, WorkspaceMark, workspaceMarks, houseKey, materialDirection, houseShutter, inject: ['slots'") : code, context);
+  // Enable film scheduling only after mount, so unrelated controllers stay on the existing test clock.
+  const enableFilms = () => {
+    const create = context.document.createElement, frames = new Set();
+    context.document.createElement = tag => ({...create(tag), append(){}, addEventListener(){}, removeEventListener(){}, getContext:()=>({})});
+    Object.assign(context, {Path2D:class {}, innerWidth:1280, devicePixelRatio:1,
+      addEventListener:context.window.addEventListener, removeEventListener:context.window.removeEventListener,
+      requestAnimationFrame:fn=>{frames.add(fn);return fn;}, cancelAnimationFrame:fn=>frames.delete(fn)});
+    return {frames, overlays:()=>[...bodies].filter(el=>el.className==='acid-link'),
+      skip(){for(const listener of windowEvents.get('keydown')??[])listener({key:'Escape',preventDefault(){},stopPropagation(){}});}};
+  };
   const ctx = {
     uiWorkspace: { view: { setGroupBy: mode => { nativeGrouping = mode; } } },
     inject: (_names, fn) => ctx.effect(() => fn(ctx)),
@@ -41,7 +51,7 @@ function harness(options = {}) {
     slots: { inject: (_name, fn) => ctx.effect(fn), register: (options, Component) => { slots.set(options.id, { options, Component }); return () => slots.delete(options.id); } },
     theme: { getTheme: () => ({ active: { colorScheme: nativeScheme } }), overrideTokens: (source, tokens) => { const layer = { tokens }; layers.set(source, layer); events.get('theme/change')?.({ active: { colorScheme: nativeScheme } }); return () => { if (layers.get(source) === layer) layers.delete(source); }; } }
   };
-  return { exports, ctx, html, styles, observers, stylesheetReads: () => stylesheetReads, attributes, properties, slots, layers, storage, events, storageEvents, windowEvents, getGrouping: () => nativeGrouping, changeTheme: value => { nativeScheme = value; events.get('theme/change')?.({ active: { colorScheme: value } }); }, notifyStorage: key => { for (const fn of storageEvents) fn({ key }); }, dispose: () => disposers.reverse().forEach(fn => fn()) };
+  return { exports, ctx, html, styles, observers, enableFilms, stylesheetReads: () => stylesheetReads, attributes, properties, slots, layers, storage, events, storageEvents, windowEvents, getGrouping: () => nativeGrouping, changeTheme: value => { nativeScheme = value; events.get('theme/change')?.({ active: { colorScheme: value } }); }, notifyStorage: key => { for (const fn of storageEvents) fn({ key }); }, dispose: () => disposers.reverse().forEach(fn => fn()) };
 }
 
 test('mount and withdraw only owned visuals, preserving another plugin and prior root state', () => {
@@ -519,7 +529,7 @@ test('Material Lab borrows independent parts, leaves manual marks alone and paus
     assert.match(draw('w'),/data-family="hazard"/);assert.match(draw('auto'),/data-house="traxus"/);
     const direction=()=>r.exports.materialDirection(head.useAppearance(),'right-left');
     assert.equal(direction(),'down-up');assert.match(r.exports.houseShutter(direction(),r.exports.houseKey('transition')).frames[0],/^polygon/);
-    for(const faction of [...r.exports.FACTION_ORDER,...r.exports.FACTION_HIDDEN]){
+    for(const faction of [...r.exports.FACTION_ORDER,...r.exports.FACTION_HIDDEN,...r.exports.FACTION_FORK]){
       head.updateAppearance({faction});
       assert.equal(control('material-lab').disabled,true);assert.equal(control('material-lab').value,'on');
       assert.equal(control('lab-mark').disabled,true);assert.equal(control('lab-mark').value,'traxus');
@@ -571,4 +581,75 @@ test('lab keys sync independently, reject unknown material and never overwrite a
   assert.equal(control('lab-frame').value,'blink');assert.equal(control('lab-dots').value,'default');
   assert.equal(control('material-lab').value,'on');assert.equal(r.storage.get(prefix+'motion'),'off');
   r.storage.clear();r.notifyStorage(null);assert.equal(control('material-lab').value,'off');
+});
+
+test('DpSk canvas is independent, can follow the app and never signs or releases via SYS',t=>{
+  const prefix='dsh-industrial-acid-skin:',saved={[prefix+'canvas']:'paper',[prefix+'palettes']:'{"day":{"text":"#191919"}}'};
+  const r=harness({storage:saved});r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {head,change,control,find}=materialSettings(r);
+  head.updateAppearance({faction:'dpsk'});assert.equal(control('canvas').value,'night');
+  const pick=value=>find(r.slots.get('industrial.signature').Component({t:key=>key,wide:true}),a=>a[1]?.['data-appearance-option']===value)[1].onClick();
+  pick('paper');assert.equal(r.attributes.get('data-acid-faction'),'dpsk');assert.equal(r.attributes.get('data-industrial-mode'),'day');
+  change('canvas','adaptive');r.changeTheme('dark');assert.equal(head.useAppearance().mode,'night');
+  r.changeTheme('light');assert.equal(head.useAppearance().mode,'day');
+  assert.equal(r.storage.get(prefix+'dpsk-canvas'),'adaptive');
+  const pair=[...r.layers.values()][0].tokens['--dsw-alias-bg-base'];assert.notEqual(pair.light,pair.dark);
+  r.storage.set(prefix+'dpsk-canvas','night');r.notifyStorage(prefix+'dpsk-canvas');assert.equal(head.useAppearance().mode,'night');
+  head.updateAppearance({faction:null});assert.equal(control('canvas').value,'paper');
+  assert.deepEqual(Object.fromEntries(r.storage),{...saved,[prefix+'dpsk-canvas']:'night'});
+  head.updateAppearance({faction:'dpsk'});assert.equal(control('canvas').value,'night');
+});
+
+test('the fork card sits below the six; clearance remains separate and the canvas picker uses its own key',t=>{
+  const r=harness({lab:true});r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {find}=materialSettings(r),api=r.exports,events=[];
+  const board=revealed=>api.ContractPanel({t:key=>key,selected:'dpsk',revealed,
+    onSelect:key=>events.push(['select',key]),onLink:key=>events.push(['sign',key])});
+  const cards=tree=>find(tree,node=>node[1]?.role==='listbox').slice(2).filter(Boolean).map(n=>n[1]['data-faction']);
+  const panel=board(false);
+  assert.deepEqual(cards(panel),[...api.FACTION_ORDER,'dpsk']);
+  assert.deepEqual(cards(board(true)),[...api.FACTION_ORDER,'dpsk','uesc']);
+  find(panel,n=>n[1]?.['data-faction']==='dpsk')[1].onClick();
+  const link=find(panel,n=>n[1]?.className==='acid-contract-link');assert.equal(link[1].disabled,false);link[1].onClick();
+  assert.deepEqual(events,[['select','dpsk'],['sign','dpsk']]);
+  const picker=api.dpskModePicker(key=>key,'night',change=>events.push(Object.entries(change)));
+  const paper=find(picker,n=>n[1]?.key==='paper');assert.equal(paper[1]['aria-pressed'],false);paper[1].onClick();
+  assert.deepEqual(events.at(-1),[['dpskCanvas','paper']]);
+});
+
+test('only local releases schedule a return; remote changes and teardown cancel the pending swap',()=>{
+  const key='dsh-industrial-acid-skin:faction',r=harness({storage:{[key]:'cyac'}});
+  r.exports.apply(r.ctx);const {head}=materialSettings(r),{frames,overlays,skip}=r.enableFilms();
+  const release=()=>head.updateAppearance({faction:null});
+  const sync=next=>{if(next)r.storage.set(key,next);else r.storage.delete(key);r.notifyStorage(key);};
+  const clean=()=>{assert.equal(overlays().length,0);assert.equal(frames.size,0);};
+  try{
+    for(const faction of [...r.exports.FACTION_ORDER,...r.exports.FACTION_FORK,...r.exports.FACTION_HIDDEN]){
+      head.updateAppearance({faction});clean();release();
+      assert.equal(overlays().length,1);assert.equal(overlays()[0].dataset.faction,'custom');
+      assert.equal(frames.size,1);assert.equal(r.storage.get(key),faction);
+      skip();clean();assert.equal(r.storage.has(key),false);release();clean();
+    }
+    sync('mida');clean();sync(null);clean();sync('dpsk');release();sync('seki');clean();
+    assert.equal(head.useAppearance().faction,'seki');assert.equal(r.storage.get(key),'seki');
+    release();r.storage.set(key,'dpsk');r.notifyStorage('dsh-industrial-acid-skin:canvas');clean();
+    assert.equal(head.useAppearance().faction,'dpsk','an unrelated storage event can arrive before the new faction');
+    release();head.updateAppearance({motion:'off'});clean();assert.equal(head.useAppearance().faction,null);
+    assert.equal(head.useAppearance().effectivePalettes,head.useAppearance().palettes);
+    assert.equal(r.layers.size,1);assert.equal(r.attributes.get('data-industrial-mode'),head.useAppearance().mode);
+    head.updateAppearance({motion:'full',faction:'dpsk'});release();assert.equal(overlays().length,1);
+  }finally{r.dispose();}
+  clean();assert.equal(r.storage.get(key),'dpsk');
+});
+
+test('six DpSk materials opt in separately; none recolour or activate the custom skin when disabled',t=>{
+  const r=harness({lab:true});r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {change,head}=materialSettings(r),parts=['mark','hud','transition','flyout','dots','ground'];
+  const before=JSON.stringify([...r.layers.values()][0].tokens);change('material-lab','on');
+  for(const part of parts){assert.equal(r.exports.houseKey(part),null);change('lab-'+part,'dpsk');assert.equal(r.exports.houseKey(part),'dpsk');}
+  assert.equal(r.exports.materialDirection(head.useAppearance(),'left-right'),'down-up');
+  head.updateAppearance({faction:'cyac'});for(const part of parts)assert.equal(r.exports.houseKey(part),'cyac');
+  head.updateAppearance({faction:null});for(const part of parts)assert.equal(r.exports.houseKey(part),'dpsk');
+  change('material-lab','off');for(const part of parts)assert.equal(r.exports.houseKey(part),null);
+  assert.equal(JSON.stringify([...r.layers.values()][0].tokens),before);assert.equal(r.attributes.has('data-acid-faction'),false);
 });
