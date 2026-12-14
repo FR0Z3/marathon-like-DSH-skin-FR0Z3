@@ -43,6 +43,32 @@ function echoPing(c,S,x,y,r,t){
   c.setLineDash([2,Math.max(1,Math.PI*r/30-2)]);c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();
   const a=t*1.4+.15*Math.sin(2*t);c.fillStyle=ECHO_PAPER;c.fillRect(r*Math.cos(a)-4,r*Math.sin(a)-4,8,8);c.restore();
 }
+// 32 receiver samples, a travelling ping and a softer echo. The readout is below the
+// last wrapped line, not at a fixed screen position. Never compete with the lower rail.
+function echoReceiver(c,S,t,x,y,w,room){
+  const age=t-LINK.said,s=Math.min(w/720,room/64,1.25);
+  if(age<0||s<.36)return;
+  const phase=S.calm?.75:age/1000,head=(phase*1.22+.29)%1.55-.18;
+  c.save();c.translate(x,y);c.scale(s,s);
+  for(let i=0;i<32;i++){
+    if(!S.calm&&i>=5*(1+Math.floor(age/20)))break;
+    const u=i/31,ping=Math.exp(-(((u-head)/.088)**2)),echo=Math.exp(-(((u+.55*head-.75)/.129)**2));
+    const tone=.46*(Math.abs(Math.sin(i*1.6+.67*Math.sin(phase*9+i*.4)))+Math.abs(Math.cos(phase*7-.98*i)));
+    const h=2*Math.min(19,Math.round(.92*(3+(4+12*ping+6*echo)*(.18+tone)+2.4*Math.sin(phase*4.8+i*.71)**2)));
+    c.fillStyle=ping>.66?'#E2FAFF':i%4||h>=16?ECHO_COLD:'#5199F7';c.fillRect(i*7,40-h,4,h);
+    if(i%4===0){c.fillStyle='#547AB9';c.fillRect(i*7,45,4,i%8?2:4);}
+  }
+  if(S.calm||age>=80){
+    c.fillStyle='#335294';c.fillRect(244,8,2,34);
+    linkTag(c,S,'RX',270,26,ECHO_COLD,{size:23});linkTag(c,S,'/',325,26,'#6D8AD5',{size:21});
+    if(S.calm||age>=120)linkTag(c,S,'4 096 M'.slice(0,S.calm?7:2*(Math.floor(age/20)-5)),367,26,'#B7CFFF',{size:23});
+    if(S.calm||age>=200)for(let i=0;i<3;i++){
+      const p=Math.floor((age-200)/80)%13;
+      c.fillStyle=(S.calm?i===0:p>=i&&p<=i+2)?ECHO_COLD:'#263E71';c.fillRect(506+i*8,18,4,16);
+    }
+  }
+  c.restore();
+}
 HOUSE_CARDS.dpsk=(c,w,h,k,t,S)=>{
   for(let i=0;i<8;i++){
     const fill=linkStep(linkOut(linkK(k,i*.032,.72+i*.032)),18)*w;
@@ -91,7 +117,8 @@ HOUSE_FILMS.dpsk={
     const left=narrow?W*.095:W*.505,top=H*(narrow?.59:.38),width=W*(narrow?.81:.45),size=Math.min(width*.31,H*.26);
     linkWord(c,S,DPSK.short,left,top,size,ECHO_PAPER,{align:'left',max:width});
     linkTag(c,S,'08 / DEEPSEEK',left,top-size*.7,ECHO_COLD,{size:Math.min(16,size*.15)});
-    linkSay(c,S,t,{x:left,y:top+size*.64,w:width,size:Math.min(width*.046,H*.051),ink:ECHO_PAPER,plate:ECHO_COLD,on:ECHO_INK});
+    const bottom=linkSay(c,S,t,{x:left,y:top+size*.64,w:width,size:Math.min(width*.046,H*.051),ink:ECHO_PAPER,plate:ECHO_COLD,on:ECHO_INK});
+    echoReceiver(c,S,t,left,bottom,width,H-bottom);
   },
   seal(c,W,H,t,S){
     c.save();c.beginPath();

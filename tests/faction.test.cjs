@@ -105,7 +105,7 @@ function drawingApi() {
   const element = tag => ({ tag, style: {}, dataset: {}, classList: { add() {} }, setAttribute() {}, append() {}, addEventListener(key,fn){this[key]=fn;}, removeEventListener(key){delete this[key];}, remove() { body.splice(body.indexOf(this), 1); }, getContext: () => context });
   let exported;
   const world = { window: { __ModuleLoader__: { load: module => { exported = module.factory(() => ({})); } } }, setTimeout: () => 0, clearTimeout() {}, performance };
-  vm.createContext(world); vm.runInContext(source.replace("return { inject: ['slots'", "return { stopLink, returnFrame, RETURN_LINK, GROUND_SCENES, inject: ['slots'"), world);
+  vm.createContext(world); vm.runInContext(source.replace("return { inject: ['slots'", "return { stopLink, returnFrame, RETURN_LINK, returnGate, returnEcho, echoReceiver, GROUND_SCENES, inject: ['slots'"), world);
   Object.assign(world, { Path2D: class { moveTo(){} lineTo(){} }, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, getComputedStyle: () => ({ getPropertyValue: () => '' }), document: { createElement: element, documentElement: {}, body: { append: node => body.push(node) } }, requestAnimationFrame: fn => frames.push(fn), cancelAnimationFrame() {}, addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener: name => { delete listeners[name]; } });
   let clock = 0;
   return { api: exported, context, calls, listeners, body, run(ms) { for (const end = clock + ms; clock < end && frames.length;) { clock += 16; frames.shift()(clock); } } };
@@ -184,16 +184,18 @@ test('DpSk is an independent fork identity with two legible palettes and the exi
 
 test('release swaps once under READY, then lifts odd strips and drops even ones, at any size',()=>{
   const {api:own,context,body,listeners,run}=drawingApi();
-  const {swap,end}=own.RETURN_LINK;
+  const {lock,seal,swap,lift,end}=own.RETURN_LINK;
+  assert.deepEqual([lock,seal-lock,lift-seal,end-lift,end],[3100,140,240,260,3740]);
+  assert.ok(swap>seal&&swap<lift);
   let count=0;own.playFactionLink(null,{onSwap:()=>count++});run(swap-48);
   assert.equal(count,0);assert.equal(body.length,1);run(80);assert.equal(count,1);assert.equal(body.length,1);
   run(end-swap);assert.equal(count,1);assert.equal(body.length,0);assert.deepEqual(Object.keys(listeners),[]);
   const texts=[],shifts=[],S={dpr:1.25,display:'grid',mono:'mono'};
   context.translate=(x,y)=>shifts.push(y);context.fillText=text=>texts.push(text);
   for(const [w,h] of [[1280,720],[344,840],[2610,950]]){
-    shifts.length=0;texts.length=0;own.returnFrame(context,w,h,3340,S);
+    shifts.length=0;texts.length=0;own.returnFrame(context,w,h,lift+130,S);
     assert.deepEqual(shifts.map(Math.sign),[-1,1,-1,1]);assert.equal(texts.filter(x=>x==='READY').length,4);
-    shifts.length=0;own.returnFrame(context,w,h,3460,S);assert.deepEqual(shifts,[-h,h,-h,h]);
+    shifts.length=0;own.returnFrame(context,w,h,end,S);assert.deepEqual(shifts,[-h,h,-h,h]);
   }
 });
 
@@ -223,5 +225,40 @@ test('release click, Escape, off, withdrawal, replacement and reduced motion nev
     if(how==='quiet'){run(1296);assert.equal(count,0);run(80);assert.equal(count,1);assert.equal(body.length,1);}
     run(400);assert.equal(body.length,0,how);assert.deepEqual(Object.keys(listeners),[]);
     assert.equal(count,['withdraw','replace'].includes(how)?0:1,how);
+  }
+});
+
+test('03H: one smooth aperture, a delayed echo per HOME lane, no extra beat',()=>{
+  const {api:own,context}=drawingApi(),{lock,seal,lift}=own.RETURN_LINK;
+  const peaks=[0,0,0,0],times=[0,0,0,0];let prev=0;
+  for(let t=lock-40;t<=lift;t+=2){
+    const {edge,open,beam}=own.returnGate(t),{tail,lanes}=own.returnEcho(t);
+    assert.ok(edge>=0&&open>=prev&&open<=1&&beam>=0&&beam<=1&&tail>=0&&tail<=1);prev=open;
+    lanes.forEach(({bars,strength},i)=>{
+      assert.equal(bars.length,8);assert.ok(bars.every(h=>h>=2&&h<=17));
+      if(strength>peaks[i]){peaks[i]=strength;times[i]=t;}
+      if(t>=lock+210)assert.equal(strength,0);
+    });
+  }
+  assert.deepEqual(peaks,[1,1,1,1]);assert.ok(times.every((t,i)=>i===0||t<times[i-1]));
+  assert.equal(own.returnGate(seal).open,1);assert.equal(own.returnGate(seal).edge,0);
+  const S={dpr:1.25,display:'grid',mono:'mono'};
+  for(const [w,h] of [[1600,720],[344,840],[2880,910]])for(let t=lock-40;t<lift;t+=13)own.returnFrame(context,w,h,t,S);
+});
+
+test('03H: RX starts with the DpSk line, never overlaps it and stays still in quiet mode',()=>{
+  const {api:own,context}=drawingApi();const words=[],bars=[];
+  context.fillText=value=>words.push(value);context.fillRect=(...args)=>bars.push(args);
+  const sample=(age,calm=false,room=96)=>{
+    words.length=0;bars.length=0;own.echoReceiver(context,{calm,mono:'mono'},own.LINK.said+age,0,0,720,room);
+    return JSON.stringify([words,bars]);
+  };
+  assert.equal(sample(-1),'[[],[]]');assert.equal(sample(820,false,16),'[[],[]]');
+  assert.notEqual(sample(420),sample(1090));assert.ok(words.includes('RX')&&words.includes('4 096 M'));
+  assert.equal(sample(420,true),sample(1090,true));
+  for(const lang of ['zh','en']){
+    const state=own.linkSet('dpsk',lang);words.length=0;
+    own.HOUSE_FILMS.dpsk.stage(context,1600,576,own.LINK.read,state);
+    assert.ok(words.includes('4 096 M'));
   }
 });
