@@ -340,6 +340,7 @@ function installModelControls(ctx, useAppearance, Panel = IndustrialModelControl
       }
     };
     slots.inject(model, () => {
+      // @fork model-options-owner — issue #25
       // Priority shadows a single seat, NOT its child declarations. When the native selector
       // already owns options, leave its team rows and detail panes reachable and mount beside it.
       const besideNative = () => slots.inject('conversation.input.right', () => slots.register({
@@ -358,6 +359,7 @@ function installModelControls(ctx, useAppearance, Panel = IndustrialModelControl
         if (!error?.message?.includes(`slot "${options}" is already declared`)) throw error;
         return besideNative();
       }
+      // @endfork
     });
   });
 }

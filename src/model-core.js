@@ -433,9 +433,11 @@ const CORE_EMPTY_MODEL_STORE = Object.freeze({
 function CorePanel({ locked, available, directory, load, select, t, renderSlot, useAppearance }) {
   const store = directory ?? CORE_EMPTY_MODEL_STORE;
   const state = React.useSyncExternalStore(fn => store.subscribe(fn), () => store.getSnapshot());
+  // @fork optional-terminal — CORE and the field terminal share the directory, not the glitch preference.
   const appearance = useAppearance(), terminalMode = appearance.effortPanel === 'terminal';
   const glitchOff = globalThis.document?.documentElement?.dataset?.acidCoreGlitch === 'off';
   const motion = !terminalMode && glitchOff ? 'off' : appearance.effectiveMotion;
+  // @endfork
   const accent = (appearance.effectivePalettes ?? appearance.palettes)[appearance.mode].accent;
   const snapshot = coreModelSnapshot(state, t('models.default'));
   const busy = state.pending !== null, disabled = locked || !available || busy;
@@ -698,6 +700,8 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     modal ? createPortal(modal, document.body) : null);
 }
 
+// @fork shared-model-slot — all layouts must handle the same native options owner.
 function installCoreControls(ctx, useAppearance) {
   installModelControls(ctx, useAppearance, CorePanel);
 }
+// @endfork

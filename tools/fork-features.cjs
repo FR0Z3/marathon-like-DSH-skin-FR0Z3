@@ -145,8 +145,20 @@ const FORK_FEATURES = [
     file: 'src/client.js',
     marker: "installCoreControls(ctx, useAppearance)",
     upstream: 'no',
-    restore: 'e51b9ef',
-    summary: '安装期按 localStorage 偏好选择 经典拆分 / CORE 拆分与合并 / 战地终端',
+    restore: '3ffb98a',
+    summary: '安装期按偏好选择经典拆分 / CORE 拆分与合并 / 战地终端',
+  },
+  {
+    id: 'optional-terminal', file: 'src/model-core.js', marker: "terminalMode = appearance.effortPanel === 'terminal'", upstream: 'partial', restore: '3ffb98a',
+    summary: '上游战地终端改为可选，不替换经典和 CORE，不受 CORE 故障开关影响',
+  },
+  {
+    id: 'shared-model-slot', file: 'src/model-core.js', marker: 'installModelControls(ctx, useAppearance, CorePanel);', upstream: 'no', restore: '3ffb98a',
+    summary: '所有面板复用同一注册器，避免 CORE 漏掉注册修复',
+  },
+  {
+    id: 'model-options-owner', file: 'src/model-controls.js', marker: 'if (slots.spec?.(options)) return besideNative();', upstream: 'no', restore: '3ffb98a',
+    summary: '原生面板已占用选项子槽时改挂邻槽，保留团队与详情入口',
   },
   {
     id: 'provider-list-write',
@@ -488,6 +500,10 @@ const FORK_FEATURES = [
   {
     id: 'dpsk-chrome', file: 'src/dpsk.css', marker: 'html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-mode=day]', upstream: 'no', restore: '44e136c',
     summary: '横卡及 DpSk 明暗主题，只覆盖对应合约',
+  },
+  {
+    id: 'dpsk-zone', file: 'src/zone-intro.js', marker: "const ink=mode==='day'?f.paper.surface:f.palette.accent;", upstream: 'no', restore: '3ffb98a',
+    summary: '开场地图按 DpSk 独立日夜显示高对比度字卡和原像素鲸',
   },
   {
     id: 'dpsk-echo', file: 'src/dpsk-echo.js', marker: 'echoReceiver(c,S,t,left,bottom,width,H-bottom)', upstream: 'no', restore: '093dab7',

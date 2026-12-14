@@ -43,11 +43,12 @@ function zoneMix(a,b,k){const x=rgb(a),y=rgb(b);return `rgb(${x.map((v,i)=>Math.
 function zoneColors(faction,mode){
   const f=faction&&Object.hasOwn(FACTIONS,faction)?FACTIONS[faction]:null;
   if(!f)return {field:'#1B22D8',ink:'#D2EE3E',line:'#8BE35C',time:'#FF3B30',hot:['#FF6A2B','#43E06B'],white:'#E8ECFF'};
-  // The card crosses both black and a solid field. Cyan on the standard DpSk cyan field disappears.
+  // @fork dpsk-zone — keep the whale and fine print legible on black and blue.
   if(faction==='dpsk'){
     const ink=mode==='day'?f.paper.surface:f.palette.accent;
     return {field:f.paper.accent,ink,line:ink,time:ink,hot:[f.palette.accent,f.palette.signal],white:f.paper.surface};
   }
+  // @endfork
   const p=f.palette,field={cyac:'#1528DE',mida:'#4B2BB8',seki:'#6C5AD0',uesc:'#1B2A8C'}[faction]||p.accent;
   const score=c=>Math.min(contrast(c,'#000000'),contrast(c,field));
   // The company's own colour when it reads on both black and the field; otherwise whatever reads best.
@@ -78,7 +79,9 @@ function zoneIntroSet({name='HARNESS',ordinal=1,faction=null,mode='night',now=ne
     clock:[h>=12?'PM':'AM',`${String(h).padStart(2,'0')}${String(m).padStart(2,'0')}`],
     lines:f?[`DSH | ${f.short.toUpperCase()} CONTRACT | WS ${index}`,`LIAISON ${f.handler} · AGENT OPERATIONS SITE`]:[`DSH | LOCAL HARNESS | WS ${index}`,'AUTHORIZED AGENT OPERATIONS SITE'],
     coords:[coord(1),coord(2)],
+    // @fork dpsk-zone — the eye is a cutout, just as on the original symbol.
     emblem:f?{paths:[f.logo],view:(f.view||'0 0 128 128').split(' ').map(Number),rule:faction==='dpsk'?'evenodd':'nonzero'}:{paths:[...SYMBOL.matchAll(/ d="([^"]+)"/g)].map(x=>x[1]),view:[0,0,96,96],rule:'evenodd'},
+    // @endfork
     talk:zoneTalkRects(talk),cache:{}};
 }
 
