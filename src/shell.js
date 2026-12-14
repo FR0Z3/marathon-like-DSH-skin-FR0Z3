@@ -3,7 +3,17 @@ function SkinSymbol({className=''}){return h('svg',{className,viewBox:'0 0 96 96
 // host's own headline is swapped through a root property that faction.css paints in its place.
 function HeroMark({t,useAppearance}){
   const faction=normalizeFaction(useAppearance?.().faction),slogan=faction&&t?t(`slogan.${faction}`):null;
-  React.useEffect(()=>{const root=document.documentElement;if(slogan)root.style.setProperty('--acid-faction-slogan',JSON.stringify(slogan));else root.style.removeProperty('--acid-faction-slogan');return()=>root.style.removeProperty('--acid-faction-slogan');},[slogan]);
+  const subtitle=faction&&t?t(`subtitle.${faction}`):null;
+  React.useLayoutEffect(()=>{
+    if(!slogan)return;
+    const {style}=document.documentElement;
+    style.setProperty('--acid-faction-slogan',JSON.stringify(slogan));
+    style.setProperty('--acid-faction-subtitle',JSON.stringify(subtitle));
+    return()=>{
+      style.removeProperty('--acid-faction-slogan');
+      style.removeProperty('--acid-faction-subtitle');
+    };
+  },[slogan,subtitle]);
   return faction?h(FactionLogo,{id:faction,className:'acid-hero-mark acid-hero-faction'}):h(SkinSymbol,{className:'acid-hero-mark'});
 }
 function SettingsHeader({t}){return h('strong',{className:'acid-settings-title'},t('settings'));}

@@ -15,6 +15,8 @@ html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-mode=day
   --mf-ground:#F2F6FF;--mf-panel:#E9EFFF;--mf-raised:#E1EAFF;--mf-deep:#CAD8F9;--mf-card:#F9FCFF;
   --mf-line:#B6C9F4;--mf-line-2:#88A5E2;--mf-text:#0B1A39;--mf-muted:#405B91;--mf-ink:#F2F6FF;--mf-paper:#0B1A39;
 }
+/* The classic sidebar and the narrow rail can sit on light paper instead of the blue SYS drawer. */
+html[data-acid-faction=dpsk][data-industrial-mode=day] .acid-token-activity{background:var(--acid-sidebar-bg)}
 html[data-acid-faction=dpsk] .acid-line .l-go::before{left:-4px;top:-4px;width:6px;height:6px;border:1px solid var(--line);border-radius:50%;background:var(--line-2)}
 html[data-acid-faction=dpsk] .acid-house::after{color:var(--line);background:repeating-radial-gradient(ellipse at 52% 66%,transparent 0 12px,#4D6BFE22 13px,transparent 15px),var(--mf-ground)}
 html[data-acid-chrome=marathon][data-acid-faction=dpsk][data-industrial-acid] .mP3x-q_sidebarCol [data-acid-ws-strip][data-acid-ws-active]{--acid-ws-id:var(--line)!important;--acid-ws-id-fore:var(--line-ink)!important}

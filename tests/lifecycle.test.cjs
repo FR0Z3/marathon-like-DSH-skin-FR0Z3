@@ -26,7 +26,7 @@ function harness(options = {}) {
   const context = vm.createContext({
     Element: class Element {},AbortController,MutationObserver:class{constructor(callback){observers.push(callback);}observe(){}disconnect(){}},setTimeout,clearTimeout,innerHeight:1000,
     ...options.clock,
-    window: { addEventListener: (name, fn) => { if (!windowEvents.has(name)) windowEvents.set(name, new Set()); windowEvents.get(name).add(fn); }, removeEventListener: (name, fn) => windowEvents.get(name)?.delete(fn), __ModuleLoader__: { load: declaration => { exports = declaration.factory(() => ({ createElement: (...args) => args, useState: value => [value, () => {}], useEffect: () => {}, useLayoutEffect: () => {}, useRef: current => ({ current }), useId: () => ':acid:', useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() })); } } },
+    window: { addEventListener: (name, fn) => { if (!windowEvents.has(name)) windowEvents.set(name, new Set()); windowEvents.get(name).add(fn); }, removeEventListener: (name, fn) => windowEvents.get(name)?.delete(fn), __ModuleLoader__: { load: declaration => { exports = declaration.factory(() => ({ createElement: (...args) => args, useState: value => [value, () => {}], useEffect: () => {}, useLayoutEffect: options.useLayoutEffect ?? (() => {}), useRef: current => ({ current }), useId: () => ':acid:', useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() })); } } },
     document: { documentElement: html, head: { appendChild: node => styles.add(node) },body:{append:node=>bodies.add(node)},addEventListener(){},removeEventListener(){},querySelectorAll(selector){if(selector==='style')stylesheetReads++;return [];},querySelector(){return null},createElement:makeNode },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
   });
@@ -618,6 +618,72 @@ test('lab keys sync independently, reject unknown material and never overwrite a
   assert.equal(control('lab-frame').value,'blink');assert.equal(control('lab-dots').value,'default');
   assert.equal(control('material-lab').value,'on');assert.equal(r.storage.get(prefix+'motion'),'off');
   r.storage.clear();r.notifyStorage(null);assert.equal(control('material-lab').value,'off');
+});
+
+test('the hero owns a localized greeting for every signed contract and clears both lines on withdrawal', t => {
+  let locale, cleanup;
+  const r = harness({useLayoutEffect: effect => { cleanup?.(); cleanup = effect(); }});
+  r.ctx.locale.register = (_, copy) => { locale = copy; return () => {}; };
+  r.exports.apply(r.ctx); t.after(() => r.dispose());
+  const {head} = materialSettings(r);
+  const render = lang => {
+    const [Hero, props] = r.slots.get('industrial.hero').Component({t: key => locale[lang][key]});
+    Hero(props);
+  };
+  const slogan = '--acid-faction-slogan', subtitle = '--acid-faction-subtitle';
+  for (const lang of ['zh', 'en']) {
+    const greetings = new Set();
+    for (const [key, f] of Object.entries(r.exports.FACTIONS)) {
+      head.updateAppearance({faction:key}); render(lang);
+      assert.equal(JSON.parse(r.properties.get(slogan)), f.slogan[lang]);
+      const text = JSON.parse(r.properties.get(subtitle));
+      assert.ok(text && text !== f.line[lang] && !greetings.has(text), `${key}/${lang}`);
+      greetings.add(text);
+    }
+  }
+  head.updateAppearance({faction:'dpsk'}); render('zh');
+  assert.equal(JSON.parse(r.properties.get(subtitle)), '链路已建立。回声将为你标记来路。');
+  assert.equal(r.exports.FACTIONS.dpsk.line.zh, '你只管下潜。来时的路，我替你记着。');
+  head.updateAppearance({faction:null}); render('zh');
+  assert.ok(!r.properties.has(slogan) && !r.properties.has(subtitle));
+  head.updateAppearance({faction:'cyac'}); render('en'); cleanup();
+  assert.ok(!r.properties.has(slogan) && !r.properties.has(subtitle));
+});
+
+test('the calendar, legend and rail use a contrasting ramp only on DpSk paper', t => {
+  const r = harness(); r.exports.apply(r.ctx); t.after(() => r.dispose());
+  const {head,find} = materialSettings(r);
+  const colors = wide => {
+    const footer = r.slots.get('industrial.signature').Component({wide, t:key=>key});
+    const [Activity, props] = footer[2], chart = Activity(props);
+    const ramp = [1,2,3,4].map(i => chart[1].style[`--acid-token-color-${i}`]);
+    if (wide) {
+      const legend = find(chart, n => n[1]?.className === 'acid-token-scale');
+      assert.deepEqual(Array.from(legend.slice(3,-1), swatch => swatch[1].style.background), ramp);
+    }
+    return ramp;
+  };
+  const standard = () => {
+    const {effectivePalettes,mode} = head.useAppearance(), p = effectivePalettes[mode];
+    assert.deepEqual(colors(true), [p.surface,p.text,p.signal,p.accent]);
+  };
+  standard();
+  for (const faction of Object.keys(r.exports.FACTIONS)) { head.updateAppearance({faction}); standard(); }
+  head.updateAppearance({faction:'dpsk', dpskCanvas:'adaptive'}); r.changeTheme('light');
+  const ramp = colors(true), paper = r.exports.factionPalettes('dpsk').day;
+  const bg = r.exports.makeScheme('day',paper).variables['--acid-sidebar-bg'];
+  assert.deepEqual(colors(false), ramp);
+  assert.equal(new Set(ramp).size, 4);
+  for (const ground of [bg,'#4863D1']) { // SYS drawer and the 12% foreground tint on empty dates
+    let previous = 3;
+    for (const color of ramp) {
+      const ratio = r.exports.contrast(color, ground);
+      assert.ok(ratio > previous, `${color} on ${ground}: ${ratio}`);
+      previous = ratio;
+    }
+  }
+  r.changeTheme('dark'); standard();
+  head.updateAppearance({faction:null}); standard();
 });
 
 test('DpSk canvas is independent, can follow the app and never signs or releases via SYS',t=>{

@@ -3,6 +3,13 @@
    Moving parts are small and move by transform, so a working company costs the page next to
    nothing. Motion off stops every one of them. */
 
+/* Use the row below the whole headline, not the wrapping mark / preview badge. */
+html[data-acid-faction] .WOwLGG_headline + [class$=_body]::before{
+  content:var(--acid-faction-subtitle,none);display:block;min-width:0;
+  font:500 13px/20px var(--dsw-font-family);color:var(--dsw-alias-label-secondary);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
 /* ── marks ─────────────────────────────────────────────────────────────────────────────────── */
 .acid-ws-mark[data-house]>.acid-ws-mark-scan{display:none}
 /* the waiting edge already blinks: the drawing itself stays readable */

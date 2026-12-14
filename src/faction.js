@@ -85,8 +85,24 @@ function normalizeFaction(value){return Object.prototype.hasOwnProperty.call(FAC
 const FACTION_PALETTES=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze({day:FACTIONS[key].paper??FACTIONS[key].palette,night:FACTIONS[key].palette})]));
 function factionPalettes(key){return FACTION_PALETTES[key]||null;}
 function factionMode(key){return FACTIONS[key]?.mode||null;}
-// The hero headline under contract: one dictionary entry per faction and language (our own lines).
-const FACTION_SLOGANS={zh:Object.fromEntries(FACTION_ALL.map(key=>[`slogan.${key}`,FACTIONS[key].slogan.zh])),en:Object.fromEntries(FACTION_ALL.map(key=>[`slogan.${key}`,FACTIONS[key].slogan.en]))};
+// Keep the home greeting short. The full handler line belongs to the signing film.
+const FACTION_SUBTITLES={
+  cyac:{zh:'链路已建立，欢迎。你不会再独自工作了。',en:'Link established. You’ll never work alone again.'},
+  traxus:{zh:'你的报酬已经入账，你的时间也是。',en:'Your fee is booked, and so is your time.'},
+  nucal:{zh:'感谢您选择 NuCaloric。',en:'Thank you for choosing NuCaloric.'},
+  mida:{zh:'——信号不稳，长话短说。他们在听。',en:'—Signal’s bad. Keep it short. They’re listening.'},
+  arachne:{zh:'孩子，你又回到了我们身边。',en:'Child, you’ve come back to us again.'},
+  seki:{zh:'神经同步良好，耐受度还能再高一点。',en:'Neural sync is good. Tolerance could go higher.'},
+  uesc:{zh:'请保持连线，配合审查。感谢您的合作。',en:'Stay connected and comply with review.'},
+  dpsk:DPSK.subtitle
+};
+function factionHeroCopy(lang){
+  return Object.fromEntries(FACTION_ALL.flatMap(key=>[
+    [`slogan.${key}`,FACTIONS[key].slogan[lang]],
+    [`subtitle.${key}`,FACTION_SUBTITLES[key][lang]]
+  ]));
+}
+const FACTION_SLOGANS={zh:factionHeroCopy('zh'),en:factionHeroCopy('en')};
 // Under contract every workspace is dealt from the faction's own ten tones, custom colours paused.
 const FACTION_RAMPS=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze([...FACTIONS[key].ramp])]));
 function factionRamp(key){return FACTION_RAMPS[key]||null;}
