@@ -502,6 +502,30 @@ const FORK_FEATURES = [
     summary: '横卡及 DpSk 明暗主题，只覆盖对应合约',
   },
   {
+    id: 'contract-greetings', file: 'src/faction.js', marker: 'FACTION_SUBTITLES[key][lang]', upstream: 'no', restore: 'fa2bfbb',
+    summary: '八份合约的中英文首页短句，独立于签入台词',
+  },
+  {
+    id: 'contract-hero', file: 'src/shell.js', marker: "style.setProperty('--acid-faction-subtitle',JSON.stringify(subtitle))", upstream: 'no', restore: 'fa2bfbb',
+    summary: '随合约和界面语言更新首页副标题，退出时清理',
+  },
+  {
+    id: 'contract-subtitle', file: 'src/faction-house.css', marker: 'content:var(--acid-faction-subtitle,none)', upstream: 'no', restore: 'fa2bfbb',
+    summary: '合约副标题放在主标题下方的单独一行，窄栏截断',
+  },
+  {
+    id: 'dpsk-activity', file: 'src/dpsk.js', marker: 'activityColors:[', upstream: 'no', restore: 'fa2bfbb',
+    summary: 'DpSk 日间蓝色底上的独立四色用量标尺',
+  },
+  {
+    id: 'activity-ramp', file: 'src/token-activity.js', marker: 'palette.activityColors ??', upstream: 'no', restore: 'fa2bfbb',
+    summary: '日历、图例和折叠栏共用当前色板的用量标尺',
+  },
+  {
+    id: 'dpsk-activity-ground', file: 'src/dpsk.css', marker: '.acid-token-activity{background:var(--acid-sidebar-bg)}', upstream: 'no', restore: 'fa2bfbb',
+    summary: 'DpSk 白天经典侧栏与折叠栏日历使用与 SYS 一致的底色',
+  },
+  {
     id: 'dpsk-zone', file: 'src/zone-intro.js', marker: "const ink=mode==='day'?f.paper.surface:f.palette.accent;", upstream: 'no', restore: '3ffb98a',
     summary: '开场地图按 DpSk 独立日夜显示高对比度字卡和原像素鲸',
   },

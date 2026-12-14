@@ -85,6 +85,7 @@ function normalizeFaction(value){return Object.prototype.hasOwnProperty.call(FAC
 const FACTION_PALETTES=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze({day:FACTIONS[key].paper??FACTIONS[key].palette,night:FACTIONS[key].palette})]));
 function factionPalettes(key){return FACTION_PALETTES[key]||null;}
 function factionMode(key){return FACTIONS[key]?.mode||null;}
+// @fork contract-greetings
 // Keep the home greeting short. The full handler line belongs to the signing film.
 const FACTION_SUBTITLES={
   cyac:{zh:'链路已建立，欢迎。你不会再独自工作了。',en:'Link established. You’ll never work alone again.'},
@@ -103,6 +104,7 @@ function factionHeroCopy(lang){
   ]));
 }
 const FACTION_SLOGANS={zh:factionHeroCopy('zh'),en:factionHeroCopy('en')};
+// @endfork
 // Under contract every workspace is dealt from the faction's own ten tones, custom colours paused.
 const FACTION_RAMPS=Object.fromEntries(FACTION_ALL.map(key=>[key,Object.freeze([...FACTIONS[key].ramp])]));
 function factionRamp(key){return FACTION_RAMPS[key]||null;}

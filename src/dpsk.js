@@ -10,9 +10,11 @@ const DPSK = {
   view:'0 0 96 96', logo:Array.from(SYMBOL.matchAll(/<path d="([^"]+)"/g),m=>m[1]).join(' '),
   mode:'night',
   palette:{accent:'#78E4FF',signal:'#8DABFF',surface:'#070F22',text:'#EDF5FF'},
+  // @fork dpsk-activity
   paper:{accent:'#304FCD',signal:'#3855D9',surface:'#F2F6FF',text:'#0B1A39',
     // The drawer is already accent blue. Reserve yellow for the top-tier SYS alert.
     activityColors:['#CDBDFF','#78E4FF','#7AF7B7','#FFF36B']},
+  // @endfork
   ramp:['#94B4EA','#5FCFFF','#78E4FF','#5979FF','#B7BFFF','#87D7E2','#3C66E8','#A9D9FF','#649CF5','#C2E6F4']
 };
 function dpskCanvas(value){return ['paper','night','adaptive'].includes(value)?value:'night';}
