@@ -105,52 +105,90 @@ def collapse(t):
                 for y in (180-h,180+h):d.line((mid-8,y,mid+8,y),BLUE,3)
     return im
 
-def message_frame(title,sub,phase=0):
+# Use the original 480 / 360 / 360 / 300 / 300 ms cues, but sample the
+# moving beam every 20 ms. The last two samples touch the edge before the cut.
+STEP_MS = 20
+SOURCE, RESTORE, WELCOME, WIPE, HOLD = (ms // STEP_MS for ms in (480, 360, 360, 300, 300))
+DECODE_COUNT = SOURCE + RESTORE + WELCOME + WIPE + HOLD
+BEAM = 4
+
+
+def sweep(step, count, extent):
+    # Coordinates are the leading strip's left/top edge, not its midpoint.
+    return round((extent - BEAM) * min(1, step / (count - 2)))
+
+
+def scan_column(d, x, top, bottom):
+    d.rectangle((x-12, top, x-11, bottom), MINT)
+    d.rectangle((x-1, top, x+BEAM, bottom), INK)
+    d.rectangle((x, top, x+BEAM-1, bottom), LIME)
+
+
+def message_frame(step, restore=False, scanning=True):
     im=Image.new('RGB',(W,H),INK);d=ImageDraw.Draw(im)
     for y in range(0,H,18):d.line((0,y,W,y),'#1E2527',1)
     for x in range(0,W,40):d.line((x,0,x,H),'#1A2022',1)
     d.rectangle((0,0,W,48),LIME);d.rectangle((0,H-49,W,H),LIME)
     text(d,(18,24),'LINK RETURN // UNIVERSAL',14,INK)
-    text(d,(W-18,24),f'{phase:02d}',14,INK,anchor='rm')
+    text(d,(W-18,24),'01  /  02' if restore else '02  /  02',14,INK,anchor='rm')
     d.line((18,48,W-18,48),MINT,1);d.line((18,H-49,W-18,H-49),MINT,1)
-    # A scan line makes the hold feel like an in-game status frame, not a dialog.
-    scan=90+(phase%5)*38
-    d.rectangle((scan,64,scan+3,H-66),LIME)
-    d.rectangle((scan-18,64,scan-15,H-66),'#55F077')
-    fit=38 if len(title)>15 else 54
-    text(d,(W//2,166),title,fit,LIME,'ariblk.ttf','mm')
-    text(d,(W//2,234),sub,14,MINT,'consolab.ttf','mm')
+    x=sweep(step, RESTORE if restore else WELCOME, W)
+    if scanning:
+        scan_column(d,x,49,H-50)
+    if restore:
+        # Keep the grid and beam behind the status plate. A narrow highlight
+        # crosses the plate beneath the lettering, never obscuring the glyphs.
+        d.polygon([(132,120),(650,120),(668,138),(668,208),(150,208),(132,190)],LIME)
+        if 151 <= x <= 646:
+            d.rectangle((x,120,x+BEAM-1,208),PAPER)
+        text(d,(W//2,162),'LNK_RESTORE',54,INK,'ariblk.ttf','mm')
+        sub='ROUTE RELEASE  /  RETURN TO CUSTOM'
+    else:
+        title='WELCOME HOME, USER'
+        # A dark keyline keeps the bright beam from blending into the type.
+        d.text((W//2,166),title,font=font(38,'ariblk.ttf'),anchor='mm',fill=LIME,stroke_width=2,stroke_fill=INK)
+        sub='CUSTOM SURFACE  /  READY' if step < WELCOME//2 else 'HOME  /  00  /  CUSTOM'
+    d.text((W//2,234),sub,font=font(14,'consolab.ttf'),anchor='mm',fill=MINT,stroke_width=2,stroke_fill=INK)
     return im
 
-def generic_source(phase=0):
+
+@lru_cache(maxsize=1)
+def source_plate():
     tiles=[letter(old[i],i,ch,cipher=True) for i,ch in enumerate('LNK_')]
     im=together(tiles);d=ImageDraw.Draw(im)
     d.rectangle((0,309,W,H),INK)
     text(d,(18,334),'LINK RETURN',14,LIME)
     text(d,(W-18,334),'SOURCE / CONTRACT-NEUTRAL',13,MINT,'consolab.ttf','rm')
-    scan=20+(phase*31)%760
-    d.rectangle((scan,52,scan+2,302),LIME)
     return im
 
+
+def generic_source(step=0):
+    im=source_plate().copy()
+    scan_column(ImageDraw.Draw(im),sweep(step,SOURCE,W),50,308)
+    return im
+
+
 def decode(t):
-    """Generic v2: source glyphs -> LNK_RESTORE -> Welcome Home, User -> HOME.
-    It deliberately contains no faction name, so the same return can release any house.
-    """
-    if t < 8:
+    if t < SOURCE:
         return generic_source(t)
-    if t < 14:
-        return message_frame('LNK_RESTORE','ROUTE RELEASE  /  RETURN TO CUSTOM',t-8)
-    if t < 17:
-        return message_frame('WELCOME HOME, USER','CUSTOM SURFACE  /  READY',t-14)
-    if t < 20:
-        # Keep the welcome frame in the handoff long enough to be read, then reveal HOME.
-        return message_frame('WELCOME HOME, USER','HOME  /  00  /  CUSTOM',t-14)
-    if t < 25:
-        im=last.copy();d=ImageDraw.Draw(im)
-        boundary=(t-20)*H//5
-        d.rectangle((0,boundary,W,boundary+4),LIME)
+    t -= SOURCE
+    if t < RESTORE:
+        return message_frame(t,restore=True)
+    t -= RESTORE
+    if t < WELCOME:
+        return message_frame(t)
+    t -= WELCOME
+    if t < WIPE:
+        # Reveal HOME behind the line, including the last row of the footer.
+        y=sweep(t,WIPE,H)
+        im=message_frame(WELCOME-1,scanning=False)
+        im.paste(last.crop((0,0,W,y)),(0,0))
+        d=ImageDraw.Draw(im)
+        d.rectangle((0,y-1,W-1,y+BEAM),INK)
+        d.rectangle((0,y,W-1,y+BEAM-1),LIME)
         return im
     return last
+
 
 def old_decode(t):
     tiles=[]
@@ -174,24 +212,44 @@ def old_decode(t):
     return together(tiles)
 
 if __name__=='__main__':
-    for key,fn,count in [('collapse',collapse,34),('decode',decode,30)]:
+    for key,fn,count in [('collapse',collapse,34),('decode',decode,DECODE_COUNT)]:
         frames=[fn(n) for n in range(count)]
         assert frames[0].tobytes()==(together(start) if key=='collapse' else generic_source()).tobytes()
         assert frames[-1].tobytes()==last.tobytes()
         dst=OUT/('return-'+key+'.webp')
-        frames[0].save(dst,save_all=True,append_images=frames[1:],duration=60 if key=='decode' else 40,loop=1,lossless=True,method=5)
+        delay=STEP_MS if key=='decode' else 40
+        frames[0].save(dst,save_all=True,append_images=frames[1:],duration=delay,loop=1,lossless=True,method=5)
         if key=='decode':
-        # Keep a descriptive alias so the neutral handoff is not mistaken for a CyAc-only test.
+            # Keep a descriptive alias so the neutral handoff is not mistaken for a CyAc-only test.
             universal=OUT/'return-decode-universal.webp'; universal.write_bytes(dst.read_bytes())
         with Image.open(dst) as movie:
-            movie.seek(movie.n_frames-1)
-            assert movie.convert('RGB').tobytes()==last.tobytes()
+            # WebP coalesces identical frames. Check the encoded timeline, not
+            # just the source bitmaps, so an early cut cannot pass unnoticed.
+            elapsed=0
+            for index in range(movie.n_frames):
+                movie.seek(index)
+                pixels=movie.convert('RGB').tobytes()
+                duration=movie.info['duration']
+                assert duration % delay == 0
+                for ms in range(elapsed,elapsed+duration,delay):
+                    assert pixels==frames[ms//delay].tobytes(), (key,ms)
+                elapsed+=duration
+            assert movie.info['loop']==1 and elapsed==count*delay
             print(dst.name,dst.stat().st_size,'bytes',movie.n_frames,'frames',movie.info.get('loop'))
         proof=OUT.parents[1]/'.validation';proof.mkdir(exist_ok=True)
-        frames[0].save(proof/('return-'+key+'.gif'),save_all=True,append_images=frames[1:],duration=([540]+[60]*(count-2)+[1100]) if key=='decode' else [540]+[40]*(count-2)+[1100],loop=0,optimize=True)
+        frames[0].save(proof/('return-'+key+'.gif'),save_all=True,append_images=frames[1:],duration=[540]+[delay]*(count-2)+[1100],loop=0,optimize=True)
         if key=='decode':
+            lime=Image.new('RGB',(1,1),LIME).getpixel((0,0))
+            edge=0
+            for length in (SOURCE,RESTORE,WELCOME):
+                assert frames[edge].getpixel((0,90))==lime
+                edge+=length
+                assert frames[edge-1].getpixel((W-1,90))==lime
+            assert frames[edge].getpixel((0,0))==lime
+            assert frames[edge+WIPE-1].crop((0,H-BEAM,W,H)).getcolors()==[(W*BEAM,lime)]
             sheet=Image.new('RGB',(W*2,H*2))
-            for j,n in enumerate((0,9,15,count-1)):sheet.paste(frames[n],((j%2)*W,(j//2)*H))
+            for j,n in enumerate((0,SOURCE+RESTORE-1,edge-1,count-1)):
+                sheet.paste(frames[n],((j%2)*W,(j//2)*H))
             sheet.save(OUT/'return-decode-phases.png',optimize=True)
     last.save(OUT/'return-home.webp',lossless=True)
     together(start).save(OUT/'return-link.webp',lossless=True)

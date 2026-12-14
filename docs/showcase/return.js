@@ -4,7 +4,7 @@
   const replay=document.getElementById('replay');
   const status=document.querySelector('[role=status]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let selected=options.find(button=>button.dataset.concept===location.hash.slice(1))??options[1];
+  let selected=options.find(button=>button.dataset.concept===location.hash.slice(1))??options.find(button=>button.dataset.concept==='decode');
   let take=0,timer;
   function play(button){
     clearTimeout(timer);
@@ -21,7 +21,8 @@
     frame.onload=()=>{
       if(!frame.isConnected)return;
       status.textContent=button.textContent+'　/　播放中';
-      timer=setTimeout(()=>{status.textContent=button.textContent+'　/　'+(key==='decode'?'1.56 s':'1.36 s')+'　/　已结束';},key==='decode'?1560:1360);
+      const duration=key==='decode'?1800:1360;
+      timer=setTimeout(()=>{status.textContent=button.textContent+'　/　'+(duration/1000).toFixed(2)+' s　/　已结束';},duration);
     };
     frame.onerror=()=>{if(frame.isConnected)status.textContent='加载失败，请保留同目录的 WebP 试片。';};
     frame.src=`return-${animated?key:'link'}.webp#${++take}`;
