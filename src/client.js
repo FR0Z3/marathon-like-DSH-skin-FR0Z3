@@ -426,7 +426,7 @@ window.__ModuleLoader__.load({
           'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe',
           'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch',
           'data-acid-working-pulse','data-acid-working-pace',...labAttributes,
-          // @fork intro-send-prefs �� the two appearance choices restore with every other root attribute.
+          // @fork intro-send-prefs — the two appearance choices restore with every other root attribute.
           'data-acid-intro-palette','data-acid-send-tone',
           // @endfork
           'data-acid-faction','data-acid-busy','data-acid-ground'
