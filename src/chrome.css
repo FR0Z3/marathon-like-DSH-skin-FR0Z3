@@ -33,6 +33,32 @@ html[data-acid-chrome=marathon] body,html[data-acid-chrome=marathon] .mP3x-q_fra
 html[data-acid-chrome=marathon] .mP3x-q_centerCol{background-image:var(--mf-grid);background-position:-8px -8px}
 /* The side panel is an empty rack: hatching shows where strips could go. */
 html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol,html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol .wtg9ga_root{background-color:var(--mf-panel)!important;background-image:var(--mf-hatch)!important}
+/* @fork sidebar-ink — the sidebar is painted on --mf-panel by the rule above, but skin.css's
+   [data-slot=sidebar] rule still derives its ink from --acid-sidebar-fore, which in day mode is
+   computed for an accent-coloured sidebar. A contract whose day accent is dark (UESC, DpSk) then
+   gets light text on the light panel: the native session rows vanish. Re-point the sidebar ink and
+   surfaces to the chrome panel they are actually drawn on. */
+html[data-acid-chrome=marathon][data-industrial-acid] [data-slot=sidebar],
+html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol{
+  --acid-sidebar-bg:var(--mf-panel);
+  --acid-sidebar-fore:var(--mf-text);
+  --acid-sidebar-secondary:var(--mf-muted);
+  --acid-sidebar-tertiary:var(--mf-muted);
+  --acid-sidebar-hover:var(--mf-raised);
+  --acid-sidebar-rule:var(--mf-line);
+  --dsw-alias-label-primary:var(--mf-text);
+  --dsw-alias-label-primary-dimmed:var(--mf-text);
+  --dsw-alias-label-secondary:var(--mf-muted);
+  --dsw-alias-label-tertiary:var(--mf-muted);
+  --dsw-alias-label-caption:var(--mf-muted);
+  --dsw-alias-interactive-bg-hover:var(--mf-raised);
+  --dsw-specific-sidebar-nav-item-hover:var(--mf-raised);
+  --dsw-alias-border-l1:var(--mf-line);
+  --dsw-alias-state-business-primary:var(--mf-text);
+  color:var(--mf-text);
+}
+/* @endfork */
+
 /* Strips: only the current workspace is a full colour slab (the lit "active alliance" card). The
    others are graphite cards with a faint tint, a top band and their mark in colour. */
 html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol .GAkraW_groupSection[data-acid-ws-strip]:not([data-acid-ws-active]){background:color-mix(in oklab,var(--acid-ws-id) 7%,#222426)!important;color:var(--mf-text)!important;box-shadow:inset 0 3px 0 var(--acid-ws-id),inset 0 0 0 1px var(--mf-line-2)!important}
