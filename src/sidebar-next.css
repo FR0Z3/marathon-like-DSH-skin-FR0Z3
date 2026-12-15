@@ -397,3 +397,9 @@ html[data-industrial-acid][data-acid-tokens-alert=off] .acid-drawer-handle[data-
 .acid-pc-block{display:flex;flex-direction:column;gap:8px;max-width:360px}
 .acid-pc-block>b{font:700 10px/1 var(--acid-mono);letter-spacing:.14em;color:var(--dsw-alias-label-secondary)}
 .acid-pc-note{margin:0;font:12px/1.45 var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}
+/* @fork native-hover-card-suppress — the strips already open the skin's own flyout on hover.
+   The host's workspace hover card still fires from the native row underneath (its HoverCard portal
+   carries the workspace hover content), so it peeked out beside the flyout as a stray name tail and
+   a “NEW CHAT HERE” button. Suppress only those cards while the strips own the sidebar. */
+html[data-acid-sidebar=next] .KGxpjW_portal:has(> .KGxpjW_card .wnFoaW_hoverContent){display:none!important}
+/* @endfork */
