@@ -63,8 +63,7 @@ Object.assign(dictionaries.zh, {
   labTransition:'工作区转场', 'lab.down-up':'纵向落幕', 'lab.left-right':'从左向右', 'lab.right-left':'从右向左',
   labDots:'点阵波纹与速率表', labGround:'画布背景', 'lab.groundHint':'低透明度叠加现有场景。动态背景会额外占用渲染资源。',
   cyacAttention:'CyAc 合约 · 待干预框', 'lab.contractHint':'待干预时，当前工作区图标反色，其他工作区显示外框。与自订拼搭分开保存。',
-  'lab.reset':'重置拼搭选材', 'return.title':'回到自订 · 转场试片', 'return.note':'点选重播。仅在下方预览，不签约、不解约。',
-  'return.collapse':'02 四柱收束', 'return.decode':'03 通用解码归还', 'return.decodeHint':'LNK_RESTORE → WELCOME HOME, USER → HOME；不绑定任一 faction。', 'return.off':'动效已停止或系统减少动态效果，仅显示结束画面。'
+  'lab.reset':'重置拼搭选材'
 });
 Object.assign(dictionaries.en, {
   materialLab:'Material Lab', 'lab.on':'On', 'lab.off':'Off', 'lab.default':'Use custom',
@@ -78,8 +77,7 @@ Object.assign(dictionaries.en, {
   labTransition:'Workspace transition', 'lab.down-up':'Vertical shutter', 'lab.left-right':'Left to right', 'lab.right-left':'Right to left',
   labDots:'Dot waves and rate meter', labGround:'Canvas background', 'lab.groundHint':'Layers a scene at low opacity. Animated backgrounds use extra rendering resources.',
   cyacAttention:'CyAc contract · Needs-input frame', 'lab.contractHint':'Inverts the active mark and frames other waiting strips. Saved separately from Custom.',
-  'lab.reset':'Reset materials', 'return.title':'Back to Custom · Motion studies', 'return.note':'Choose either to replay below. Does not sign or release a contract.',
-  'return.collapse':'02 Collapse', 'return.decode':'03 Universal decode return', 'return.decodeHint':'LNK_RESTORE → WELCOME HOME, USER → HOME; neutral to every faction.', 'return.off':'Motion is off or reduced. Showing the final frame only.'
+  'lab.reset':'Reset materials'
 });
 function labSettings(state,prefix,t,update) {
   const paused=!!state.faction,classic=state.sidebarStyle==='classic';
@@ -107,19 +105,3 @@ function labSettings(state,prefix,t,update) {
 }
 // @endfork
 
-// @fork return-studies — generic faction-neutral return film; a new key replays one finite run.
-function ReturnStudies({t,motion}) {
-  const [take,setTake]=React.useState(null);
-  const off=motion==='off';
-  React.useEffect(()=>{if(off)setTake(null);},[off]);
-  const play=key=>setTake(last=>({key,id:(last?.id??0)+1}));
-  return h('div',{className:'acid-return',role:'group','aria-label':t('return.title'),'data-acid-motion-owned':'return-study'},
-    h('div',{className:'acid-setting-row'},
-      h('div',null,h('strong',null,t('return.title')),h('p',null,t(off?'return.off':'return.note')),h('p',{className:'acid-return-hint'},t('return.decodeHint'))),
-      h('div',{className:'acid-return-actions'},...['collapse','decode'].map(key=>
-        h('button',{key,type:'button',disabled:off,'aria-pressed':take?.key===key,onClick:()=>play(key)},t('return.'+key))))),
-    (take||off)&&h('div',{key:take?.id??0,className:'acid-return-film','aria-hidden':true,'data-study':off?'still':take.key},
-      ...[0,1,2,3].map(i=>h('span',{key:i,style:{'--part':i,'--origin':`${100*i/3}%`}},
-        h('i',null),h('b',null,'8/4#0%?X369+'.slice(i,i+8))))));
-}
-// @endfork

@@ -632,7 +632,6 @@ window.__ModuleLoader__.load({
         h('p', { className: 'acid-setting-group-note' }, t('forkGroup.description')),
           // @fork material-lab-controls
           labSettings(state,prefix,t,updateAppearance),
-          h(ReturnStudies,{t,motion:state.effectiveMotion}),
           // @endfork
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-question`},t('question')),h('p',null,t('question.description'))),h('select',{id:`${prefix}-question`,value:state.question||'on',onChange:event=>updateAppearance({question:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`question.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-mark-motion`},t('markMotion')),h('p',null,t('markMotion.description'))),h('select',{id:`${prefix}-mark-motion`,value:state.markMotion||'shell',onChange:event=>updateAppearance({markMotion:event.target.value})},...['shell','stall','svg'].map(value=>h('option',{key:value,value},t(`markMotion.${value}`))))),

@@ -1,34 +1,6 @@
-/* @fork return-study-motion */
+/* @fork material-lab-layout */
 .acid-lab-parts{border-inline-start:2px solid var(--dsw-alias-border-l2);padding-inline-start:16px}
-.acid-lab-parts .acid-setting-row,.acid-return .acid-setting-row{flex-wrap:wrap;gap:8px 12px}
-.acid-lab-parts .acid-setting-row>div,.acid-return .acid-setting-row>div:first-child{flex:1 1 200px}
+.acid-lab-parts .acid-setting-row{flex-wrap:wrap;gap:8px 12px}
+.acid-lab-parts .acid-setting-row>div{flex:1 1 200px}
 .acid-lab-parts .acid-setting-row select{max-width:100%}
-.acid-return-hint{font:500 11px/1.45 var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}
-.acid-lab-reset,.acid-return-actions button{font:600 12px/1.4 var(--dsw-font-family);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);padding:7px 10px;cursor:pointer}
-.acid-lab :disabled,.acid-return :disabled{cursor:default;opacity:.6}
-.acid-return-actions button[aria-pressed=true]{box-shadow:inset 0 -3px var(--acid-accent-display)}
-.acid-return-actions button:not(:disabled):hover,.acid-lab-reset:not(:disabled):hover{background:var(--dsw-alias-interactive-bg-hover)}
-.acid-return-film{position:relative;isolation:isolate;contain:layout paint;display:flex;width:min(100%,560px);aspect-ratio:20/9;margin:0 auto 12px;container-type:inline-size;background:url(data:image/webp;base64,__RETURN_HOME__) 50%/100% 100% no-repeat}
-.acid-return-film>span{position:relative;width:25%;overflow:hidden}
-.acid-return-film :is(i,b){display:none;position:absolute;inset:0}
-.acid-return-film i{--card:url(data:image/webp;base64,__RETURN_LINK__);background:var(--card) var(--origin) 50%/400% 100% no-repeat}
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-industrial-motion=off]) .acid-return-film[data-study=decode]{background-image:url(data:image/webp;base64,__RETURN_DECODE__)}
-}
-.acid-return-film[data-study=decode]>span{display:none}
-/* All moving layers are absent by default. Neither the clip nor the trial controls touch the actual contract. */
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-industrial-motion=off]) .acid-return-film[data-study=collapse] i{display:block;animation:acid-return-fold 1.28s linear both;animation-delay:calc(var(--part)*24ms)}
-  html:not([data-industrial-motion=off]) .acid-return-film[data-study=decode]>span{animation:acid-return-cut .64s steps(8,end) both;animation-delay:calc(.16s + var(--part)*.16s)}
-  html:not([data-industrial-motion=off]) .acid-return-film[data-study=decode] i{display:block}
-  html:not([data-industrial-motion=off]) .acid-return-film[data-study=decode] b{display:block;inset:19% auto auto 0;height:54%;width:100%;box-sizing:border-box;overflow:hidden;background:#061026;color:#55f077;font:900 18cqw/1.35 'Consolas',monospace;white-space:nowrap;text-align:left;letter-spacing:1ch;padding-inline-start:calc(50% - .5ch);animation:acid-return-code .5s steps(7,end) both;animation-delay:calc(.16s + var(--part)*.16s)}
-}
-@keyframes acid-return-fold{
-  0%,13%{clip-path:inset(0);animation-timing-function:cubic-bezier(.45,0,.55,1)}
-  64.9%{clip-path:inset(0 48.5%);background-image:var(--card)}
-  65%,78%{clip-path:inset(0 48.5%);background-color:#1837ec;background-image:none}
-  100%{clip-path:inset(50% 48.5%);background-color:#1837ec;background-image:none}
-}
-@keyframes acid-return-code{0%{opacity:0;text-indent:0}1%{opacity:1;text-indent:0}100%{opacity:1;text-indent:-14ch}}
-@keyframes acid-return-cut{0%,37%{clip-path:inset(0)}100%{clip-path:inset(100% 0 0)}}
 /* @endfork */

@@ -27,9 +27,8 @@ const css = (fs.readFileSync(path.join(root, 'src/skin.css'), 'utf8') + '\n' + f
   // It is concatenated last on purpose: its rules are meant to win ties against the shell's
   // generic button/header rules, and it introduces no `Prefix_local` token for the hash rewriter.
   .concat('\n', fs.readFileSync(path.join(root, 'src/question-acid.css'), 'utf8'))
-  // @fork return-study-build — static title cards only; no animated media in the application.
+  // @fork material-lab-css — the lab's own layout rules; no media in the app.
   .concat('\n', fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8'))
-  .replace(/__RETURN_(LINK|HOME|DECODE)__/g, (_, frame) => fs.readFileSync(path.join(root, 'docs/showcase', `return-${frame.toLowerCase()}.webp`)).toString('base64'))
   // @endfork
   .replaceAll('__GRID_WOFF2__', font('eventide-grid.woff2'))
   .replaceAll('__SIGNAL_WOFF2__', font('eventide-signal.woff2'))

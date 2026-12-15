@@ -603,15 +603,6 @@ test('lab keys sync independently, reject unknown material and never overwrite a
   head.updateAppearance({labFrame:'oops',motion:'off',labGround:'prototype'});
   assert.equal(control('lab-frame').value,'steady');assert.equal(control('lab-ground').value,'default');
   assert.equal(r.attributes.get('data-industrial-motion'),'off');
-  const trial=find(settings(),n=>n[0]?.name==='ReturnStudies');
-  const off=trial[0](trial[1]);assert.equal(find(off,n=>n[0]==='button')[1].disabled,true);
-  assert.ok(find(off,n=>n[1]?.['data-study']==='still'));
-  const before=[...r.storage];const play=trial[0]({...trial[1],motion:'full'});
-  for(const key of ['collapse','decode']){
-    const button=find(play,n=>n[0]==='button'&&n[1].key===key);assert.equal(button[1].disabled,false);button[1].onClick();
-    for(const lang of ['zh','en'])assert.ok(locales[lang]['return.'+key]);
-  }
-  assert.deepEqual([...r.storage],before);
   const reload=harness({storage:Object.fromEntries(r.storage)});reload.exports.apply(reload.ctx);t.after(()=>reload.dispose());
   assert.equal(reload.attributes.get('data-acid-lab-frame'),'steady');assert.equal(reload.attributes.get('data-acid-lab-dots'),'mida');
   find(settings(),n=>n[1]?.className==='acid-lab-reset')[1].onClick();
