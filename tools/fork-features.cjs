@@ -502,6 +502,10 @@ const FORK_FEATURES = [
     summary: '横卡及 DpSk 明暗主题，只覆盖对应合约',
   },
   {
+    id: 'dpsk-send-key', file: 'src/dpsk.css', marker: 'background:var(--line)!important;color:var(--line-ink)!important', upstream: 'no', restore: '68979cf',
+    summary: 'DpSk 的提交/停止键用合约自己的线色（夜间青、纸面蓝），不再沿用 Marathon 绿',
+  },
+  {
     id: 'contract-greetings', file: 'src/faction.js', marker: 'FACTION_SUBTITLES[key][lang]', upstream: 'no', restore: 'fa2bfbb',
     summary: '八份合约的中英文首页短句，独立于签入台词',
   },
