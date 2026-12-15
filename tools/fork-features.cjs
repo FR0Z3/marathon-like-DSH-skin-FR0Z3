@@ -445,11 +445,15 @@ const FORK_FEATURES = [
   },
   {
     id: 'material-lab-controls', file: 'src/client.js', marker: 'labSettings(state,prefix,t,updateAppearance)', upstream: 'no', restore: 'ebc7e1f',
-    summary: 'Fork 设置页的素材拼搭和回默认试片控件',
+    summary: 'Fork settings group: the material lab controls',
   },
   {
-    id: 'return-study-build', file: 'tools/build.cjs', marker: "fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8')", upstream: 'no', restore: 'ebc7e1f',
-    summary: '把试播 CSS 和双帧素材内嵌进客户端构建，不增加持续动画媒体',
+    id: 'material-lab-css', file: 'tools/build.cjs', marker: "fs.readFileSync(path.join(root, 'src/material-lab.css'), 'utf8')", upstream: 'no', restore: 'ebc7e1f',
+    summary: 'the lab layout sheet is concatenated into the built CSS',
+  },
+  {
+    id: 'material-lab-layout', file: 'src/material-lab.css', marker: '.acid-lab-parts .acid-setting-row{flex-wrap:wrap', upstream: 'no', restore: '8520108',
+    summary: 'layout rules for the material lab list; the study preview is gone',
   },
 
   {
@@ -463,10 +467,6 @@ const FORK_FEATURES = [
   {
     id: 'material-auto-marks', file: 'src/sidebar-next.js', marker: 'const keepOriginal=plain || (mark.manual && !houseKey())', upstream: 'no', restore: 'ebc7e1f',
     summary: '手选工作区图标优先，只有 AUTO 才借用素材拼搭图案',
-  },
-  {
-    id: 'return-studies', file: 'src/material-lab.js', marker: 'function ReturnStudies({t,motion})', upstream: 'no', restore: 'ebc7e1f',
-    summary: '设置页按点重播四柱收束和逐字解码，不改变真实合约',
   },
   {
     id: 'material-flyout', file: 'src/faction-house.css', marker: 'html[data-acid-chrome=marathon]:is([data-acid-faction],[data-acid-lab-flyout]) .acid-ws-fly-head', upstream: 'no', restore: 'ebc7e1f',
