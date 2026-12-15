@@ -613,37 +613,37 @@ const FORK_FEATURES = [
   // ---- 2026-12-15: 启动动画配色 / 提交键配色 / 设置页闪动 / 色条冷启动 ----
   {
     id: 'intro-send-prefs', file: 'src/client.js',
-    marker: "document.documentElement.setAttribute('data-acid-send-tone', preferences.sendTone);", upstream: 'no', restore: '6830a05',
+    marker: "document.documentElement.setAttribute('data-acid-send-tone', preferences.sendTone);", upstream: 'no', restore: 'd6a89ce',
     summary: '启动动画配色与提交键配色的根属性，并在卸载时随其它根属性复原',
   },
   {
     id: 'intro-send-rows', file: 'src/client.js',
-    marker: 'value:state.sendTone,onChange', upstream: 'no', restore: '6830a05',
+    marker: 'value:state.sendTone,onChange', upstream: 'no', restore: 'd6a89ce',
     summary: '皮肤外观里的两个下拉：启动动画配色、提交/停止键配色',
   },
   {
     id: 'intro-palette-boot', file: 'src/client.js',
-    marker: 'getPalette:()=>preferences.introPalette', upstream: 'no', restore: '6830a05',
+    marker: 'getPalette:()=>preferences.introPalette', upstream: 'no', restore: 'd6a89ce',
     summary: '启动动画按设置取色：跟随合约或固定经典 ultramarine',
   },
   {
     id: 'intro-palette-zone', file: 'src/zone-intro.js',
-    marker: 'const readIntro=()=>', upstream: 'no', restore: '6830a05',
+    marker: 'const readIntro=()=>', upstream: 'no', restore: 'd6a89ce',
     summary: '经典模式下启动动画丢弃合约，保留 ultramarine 底与黄绿卡片',
   },
   {
     id: 'send-tone-css', file: 'src/chrome.css',
-    marker: '[data-acid-send-tone=paper] .GRgSLq_card .GRgSLq_primary{background:var(--mf-paper)!important', upstream: 'no', restore: '6830a05',
+    marker: '[data-acid-send-tone=paper] .GRgSLq_card .GRgSLq_primary{background:var(--mf-paper)!important', upstream: 'no', restore: 'd6a89ce',
     summary: '提交/停止键的固定色调（Marathon 绿 / 纸白）压过各合约规则',
   },
   {
     id: 'settings-flash', file: 'src/accepted-motion.js',
-    marker: 'const settingsSurfaceSelector=', upstream: 'no', restore: '6830a05',
+    marker: 'const settingsSurfaceSelector=', upstream: 'no', restore: 'd6a89ce',
     summary: '设置页内的分组切换不再整页盖遮罩，读不到整页闪烁',
   },
   {
     id: 'sidebar-cold-start', file: 'src/sidebar-next.js',
-    marker: 'const groupsPresent=node=>', upstream: 'no', restore: '6830a05',
+    marker: 'const groupsPresent=node=>', upstream: 'no', restore: 'd6a89ce',
     summary: '色条等待原生工作区树就绪并重试，暴露 data-acid-sidebar-ready',
   },
 ];
