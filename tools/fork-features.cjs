@@ -682,6 +682,10 @@ const FORK_FEATURES = [
     id: 'native-hover-card-suppress', file: 'src/sidebar-next.css', marker: 'html[data-acid-sidebar=next] .KGxpjW_portal:has(> .KGxpjW_card .wnFoaW_hoverContent){display:none!important}', upstream: 'no', restore: 'a800b38',
     summary: 'strips mode hides the host workspace hover card that peeked beside the skin flyout',
   },
+  {
+    id: 'menu-glyph-option', file: 'src/menus.css', marker: 'data-acid-menu-glyph=off', upstream: 'no', restore: 'a94ea3c',
+    summary: 'menu decoration can follow the host icon, always show, or be off',
+  },
 ];
 
 // Files scanned for @fork/@endfork markers. Kept here so the tool and the test agree on the list.
