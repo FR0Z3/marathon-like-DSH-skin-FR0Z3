@@ -125,6 +125,9 @@ window.__ModuleLoader__.load({
     const HOLD_PREF = 'dsh-industrial-acid-skin:transition-hold';
     const MODEL_LIST_PREF = 'dsh-industrial-acid-skin:model-list';
     const PROVIDER_STRIPE_PREF = 'dsh-industrial-acid-skin:provider-stripe';
+    // Menu decoration: 'auto' hides the geometric glyph on rows that carry a host icon, 'on' keeps
+    // the double mark, 'off' paints the sheet without decorative glyphs.
+    const MENU_GLYPH_PREF = 'dsh-industrial-acid-skin:menu-glyph';
     const PROVIDER_COLORS_PREF = 'dsh-industrial-acid-skin:provider-colors';
     const PROVIDER_LIST_PREF = 'dsh-industrial-acid-skin:providers';
     const EFFORT_PANEL_PREF = 'dsh-industrial-acid-skin:effort-panel';
@@ -153,6 +156,14 @@ window.__ModuleLoader__.load({
 
     Object.assign(dictionaries.zh, { 'cs.marks': '工作区图标', 'cs.markAuto': '按工作区编号生成' });
     Object.assign(dictionaries.en, { 'cs.marks': 'Workspace icon', 'cs.markAuto': 'Generated from the workspace id' });
+    Object.assign(dictionaries.zh, {
+      'menuGlyph': '菜单装饰符号', 'menuGlyph.description': 'DSH 0.3 菜单自带图标；装饰符号可跟随图标隐藏，或始终显示 / 关闭。',
+      'menuGlyph.auto': '跟随图标', 'menuGlyph.on': '始终显示', 'menuGlyph.off': '关闭'
+    });
+    Object.assign(dictionaries.en, {
+      'menuGlyph': 'Menu glyph', 'menuGlyph.description': 'DSH 0.3 menus carry their own icon; the decorative glyph can hide with it, always show, or be off.',
+      'menuGlyph.auto': 'Follow icon', 'menuGlyph.on': 'Always show', 'menuGlyph.off': 'Off'
+    });
     Object.assign(dictionaries.zh, {
       'introPalette': '启动动画配色', 'introPalette.description': '启动 DSH 时那段终端动画使用哪套颜色。',
       'introPalette.contract': '跟随合约', 'introPalette.classic': '保留经典',
@@ -195,7 +206,7 @@ window.__ModuleLoader__.load({
       question:QUESTION_PREF, tokensAlert:TOKENS_ALERT_PREF, markMotion:MARK_MOTION_PREF,
       workingPulse:'dsh-industrial-acid-skin:working-pulse', workingPace:'dsh-industrial-acid-skin:working-pace',
       flyout:FLYOUT_PREF, transitionHold:HOLD_PREF, modelList:MODEL_LIST_PREF,
-      providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF,
+      providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF, menuGlyph:MENU_GLYPH_PREF,
       effortPanel:EFFORT_PANEL_PREF, coreGlitch:CORE_GLITCH_PREF, introPalette:INTRO_PALETTE_PREF, sendTone:SEND_TONE_PREF, sendColor:SEND_COLOR_PREF, ...labKeys
     };
     const appearanceKeys = new Set(Object.values(preferenceKeys));
@@ -225,7 +236,7 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
+      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, menuGlyph: 'auto', effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
 
       try {
         const stored = localStorage.getItem(PREF);
@@ -250,6 +261,7 @@ window.__ModuleLoader__.load({
       try { const hold = localStorage.getItem(HOLD_PREF); preferences.transitionHold = ['fast','standard','slow'].includes(hold) ? hold : preferences.transitionHold; } catch {}
       try { const list = localStorage.getItem(MODEL_LIST_PREF); preferences.modelList = ['clustered','flat'].includes(list) ? list : preferences.modelList; } catch {}
       try { const stripe = localStorage.getItem(PROVIDER_STRIPE_PREF); preferences.providerStripe = ['auto','off','accent'].includes(stripe) ? stripe : preferences.providerStripe; } catch {}
+      try { const glyph = localStorage.getItem(MENU_GLYPH_PREF); if (['auto','on','off'].includes(glyph)) preferences.menuGlyph = glyph; } catch {}
       try { const raw = localStorage.getItem(PROVIDER_COLORS_PREF); const parsed = raw ? JSON.parse(raw) : {}; if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) preferences.providerColors = parsed; } catch {}
       try { const raw = localStorage.getItem(EFFORT_PANEL_PREF); preferences.effortPanel = ['core','core-split','terminal'].includes(raw) ? raw : 'classic'; } catch {}
       try { const raw = localStorage.getItem(CORE_GLITCH_PREF); preferences.coreGlitch = raw === 'on' ? 'on' : 'off'; } catch {}
@@ -344,6 +356,7 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-transition-hold', preferences.transitionHold);
           document.documentElement.setAttribute('data-acid-model-list', preferences.modelList);
           document.documentElement.setAttribute('data-acid-provider-stripe', preferences.providerStripe);
+          document.documentElement.setAttribute('data-acid-menu-glyph', preferences.menuGlyph);
           document.documentElement.setAttribute('data-acid-provider-colors', JSON.stringify(preferences.providerColors || {}));
           document.documentElement.setAttribute('data-acid-effort-panel', preferences.effortPanel);
           document.documentElement.setAttribute('data-acid-core-glitch', preferences.coreGlitch);
@@ -375,7 +388,7 @@ window.__ModuleLoader__.load({
         const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), dpskCanvas:dpskCanvas(next.dpskCanvas??preferences.dpskCanvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sound: normalizeSound(next.sound ?? preferences.sound), sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
           workingPulse: WORKING_PULSES.includes(next.workingPulse) ? next.workingPulse : preferences.workingPulse,
           workingPace: WORKING_PACES.includes(next.workingPace) ? next.workingPace : preferences.workingPace,
-          flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split','terminal'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch, introPalette: ['contract','classic'].includes(next.introPalette) ? next.introPalette : preferences.introPalette, sendTone: ['contract','marathon','paper','custom'].includes(next.sendTone) ? next.sendTone : preferences.sendTone, sendColor: normalizeHex(next.sendColor, preferences.sendColor), ...labValues(next,preferences) };
+          flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, menuGlyph: ['auto','on','off'].includes(next.menuGlyph) ? next.menuGlyph : preferences.menuGlyph, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split','terminal'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch, introPalette: ['contract','classic'].includes(next.introPalette) ? next.introPalette : preferences.introPalette, sendTone: ['contract','marathon','paper','custom'].includes(next.sendTone) ? next.sendTone : preferences.sendTone, sendColor: normalizeHex(next.sendColor, preferences.sendColor), ...labValues(next,preferences) };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
         // Write only changed fields. Another window may have saved an unrelated
@@ -432,7 +445,7 @@ window.__ModuleLoader__.load({
           'data-industrial-acid','data-industrial-canvas','data-industrial-mode','data-industrial-shell',
           'data-industrial-motion','data-industrial-motion-set','data-acid-chrome','data-platform',
           'data-acid-question','data-acid-tokens-alert','data-acid-mark-motion','data-acid-flyout',
-          'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe',
+          'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe','data-acid-menu-glyph',
           'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch',
           'data-acid-working-pulse','data-acid-working-pace',...labAttributes,
           // @fork intro-send-prefs — the two appearance choices restore with every other root attribute.
@@ -659,6 +672,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-core-glitch`},t('coreGlitch')),h('p',null,t('coreGlitch.description'))),h('select',{id:`${prefix}-core-glitch`,value:state.coreGlitch||'off',onChange:event=>updateAppearance({coreGlitch:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`coreGlitch.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-model-list`},t('modelList')),h('p',null,t('modelList.description'))),h('select',{id:`${prefix}-model-list`,value:state.modelList||'clustered',onChange:event=>updateAppearance({modelList:event.target.value})},...['clustered','flat'].map(value=>h('option',{key:value,value},t(`modelList.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-provider-stripe`},t('providerStripe')),h('p',null,t('providerStripe.description'))),h('select',{id:`${prefix}-provider-stripe`,value:state.providerStripe||'auto',onChange:event=>updateAppearance({providerStripe:event.target.value})},...['auto','off','accent'].map(value=>h('option',{key:value,value},t(`providerStripe.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-menu-glyph`},t('menuGlyph')),h('p',null,t('menuGlyph.description'))),h('select',{id:`${prefix}-menu-glyph`,value:state.menuGlyph||'auto',onChange:event=>updateAppearance({menuGlyph:event.target.value})},...['auto','on','off'].map(value=>h('option',{key:value,value},t(`menuGlyph.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-hold`},t('transitionHold')),h('p',null,t('transitionHold.description'))),h('select',{id:`${prefix}-hold`,value:state.transitionHold||'standard',onChange:event=>updateAppearance({transitionHold:event.target.value})},...['fast','standard','slow'].map(value=>h('option',{key:value,value},t(`transitionHold.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-flyout`},t('flyout')),h('p',null,t('flyout.description'))),h('select',{id:`${prefix}-flyout`,value:state.flyout||'wipe',onChange:event=>updateAppearance({flyout:event.target.value})},...['wipe','fade'].map(value=>h('option',{key:value,value},t(`flyout.${value}`))))),
       ),

@@ -24,6 +24,10 @@ const MENU=`${M} :is([class*="_surface"]:has(>[class*="_material"]),[data-menu-m
 const MM=`${M} [data-model-menu]`;                                                // the composer's model menu
 const ROOT=`${MM}[role=menu][class*="_settingsMenu"]`, EFFORT=`${MM}[role=menu]:not([class*="_settingsMenu"])`, MODEL=`${MM}[role=group]:not([class*="_settingsMenu"])`, DETAIL=`${MM}[role=group][class*="_settingsMenu"]`;
 const ITEM=':is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox])';
+// DSH 0.3 rows carry their own SVG icon; the decorative glyph then doubles the leading mark.
+const SURFACE=':is([class*="_surface"]:has(>[class*="_material"]),[data-menu-material])';
+const OFF=`html[data-acid-chrome=marathon][data-acid-menu-glyph=off] ${SURFACE}`;
+const AUTO=`html[data-acid-chrome=marathon]:not([data-acid-menu-glyph=on]):not([data-acid-menu-glyph=off]) ${SURFACE}`;
 // Glyph rules set only mask-image; the base rules use longhands so a more specific base can never reset the image.
 const glyphMask=(sel,url)=>`${sel}{-webkit-mask-image:${url};mask-image:${url}}`;
 const cycle=(base,pseudo)=>GLYPHS.map((g,i)=>glyphMask(`${base}:nth-child(${GLYPHS.length}n+${i+1})${pseudo}`,svg(g))).join('\n');
@@ -48,6 +52,8 @@ ${MENU}>[class*="_material"]{border-radius:0!important;backdrop-filter:none!impo
   -webkit-mask:none;mask:none}
 ${MENU} ${ITEM}{border-radius:0!important;font-weight:700}
 ${MENU} ${ITEM}:not([data-model-menu] *):before{content:'';flex:none;width:11px;height:11px;background:currentColor;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+${OFF} ${ITEM}:not([data-model-menu] *):before{content:none!important}
+${AUTO} ${ITEM}:not([data-model-menu] *):has(svg):before{content:none!important}
 ${GLYPHS.map((g,i)=>glyphMask(`${MENU} [class*="_itemWrap"]:nth-child(${GLYPHS.length}n+${i+1})>${ITEM}:not([data-model-menu] *):before,${MENU} [class*="_viewport"]>${ITEM}:nth-child(${GLYPHS.length}n+${i+1}):not([data-model-menu] *):before`,svg(g))).join('\n')}
 ${MENU} ${ITEM}:is(:hover,:focus-visible,[data-highlighted]):not(:disabled):not([aria-disabled=true]){background:var(--mn-ink)!important;color:var(--mn-sheet)!important;--dsw-alias-menu-icon:var(--mn-sheet);--dsw-alias-label-primary:var(--mn-sheet);--dsw-alias-label-caption:var(--mn-sheet)}
 ${MENU} [class*="_danger"]${ITEM}:is(:hover,:focus-visible):not(:disabled){background:repeating-linear-gradient(135deg,var(--mn-ink) 0 8px,var(--mn-dim) 8px 16px)!important;color:var(--mn-sheet)!important}
