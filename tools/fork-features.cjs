@@ -645,6 +645,18 @@ const FORK_FEATURES = [
     summary: '提交/停止键的固定色调（Marathon 绿 / 纸白）压过各合约规则',
   },
   {
+    id: 'send-color-pref', file: 'src/client.js', marker: "const SEND_COLOR_PREF = 'dsh-industrial-acid-skin:send-color';", upstream: 'no', restore: '1ef1165',
+    summary: 'fork-only custom confirm-key colour: its storage key and default',
+  },
+  {
+    id: 'send-color-row', file: 'src/client.js', marker: "state.sendTone==='custom'&&h('div',{className:'acid-setting-row acid-send-tone-color'", upstream: 'no', restore: '1ef1165',
+    summary: 'the picker row, shown only while the custom tone is selected',
+  },
+  {
+    id: 'send-color-css', file: 'src/chrome.css', marker: '[data-acid-send-tone=custom] .GRgSLq_card .GRgSLq_primary{background:var(--acid-send-color', upstream: 'no', restore: '1ef1165',
+    summary: 'custom tone paints from --acid-send-color and its computed ink',
+  },
+  {
     id: 'settings-flash', file: 'src/accepted-motion.js',
     marker: 'const settingsSurfaceSelector=', upstream: 'no', restore: 'd6a89ce',
     summary: '设置页内的分组切换不再整页盖遮罩，读不到整页闪烁',
