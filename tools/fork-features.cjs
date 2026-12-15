@@ -582,6 +582,14 @@ const FORK_FEATURES = [
     summary: 'DpSk 合约卡署名，保留日夜标签',
   },
   {
+    id: 'dialog-portal', file: 'src/shell.js', marker: "createPortal(h('dialog',", upstream: 'no', restore: 'cea5614',
+    summary: 'palette/workspace/token dialogs render through a portal outside the masthead drag region',
+  },
+  {
+    id: 'dialog-nodrag', file: 'src/planar.css', marker: '.acid-dialog{-webkit-app-region:no-drag}', upstream: 'no', restore: 'cea5614',
+    summary: 'a dialog box is never a window drag region, so its close key always clicks',
+  },
+  {
     id: 'echo-materials', file: 'src/dpsk-echo.js', marker: 'GROUND_SCENES.dpsk=c=>', upstream: 'no', restore: '44e136c',
     summary: '借用现有控制器绘制等深线、工作区标记、点阵、速率表和转场切口',
   },
