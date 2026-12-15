@@ -526,6 +526,10 @@ const FORK_FEATURES = [
     summary: 'DpSk 白天经典侧栏与折叠栏日历使用与 SYS 一致的底色',
   },
   {
+    id: 'sidebar-ink', file: 'src/chrome.css', marker: '--acid-sidebar-fore:var(--mf-text);', upstream: 'no', restore: '199c733',
+    summary: '经典侧栏的墨色跟着它被画在上面的 mf-panel 走，深色日间强调色不再把会话文字冲成浅色',
+  },
+  {
     id: 'dpsk-zone', file: 'src/zone-intro.js', marker: "const ink=mode==='day'?f.paper.surface:f.palette.accent;", upstream: 'no', restore: '3ffb98a',
     summary: '开场地图按 DpSk 独立日夜显示高对比度字卡和原像素鲸',
   },

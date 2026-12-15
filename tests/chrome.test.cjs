@@ -71,6 +71,23 @@ test('the home whale is lettered in the cipher font, in the workspace colour', (
   assert.equal(report.distinctLettersAndDigits, 62);
 });
 
+test('classic sidebar ink follows the chrome panel it is painted on', () => {
+  // skin.css points the sidebar text at --acid-sidebar-fore, computed for a day accent-coloured
+  // sidebar; chrome.css paints the sidebar on --mf-panel instead. A dark day accent (UESC, DpSk)
+  // would leave light text on a light panel, so the ink has to come from the panel's own tokens.
+  const sidebar = rule(`${ATTR}[data-industrial-acid] [data-slot=sidebar],${ATTR}[data-industrial-acid] .mP3x-q_sidebarCol`);
+  assert.match(sidebar, /--acid-sidebar-bg:var\(--mf-panel\)/);
+  assert.match(sidebar, /--acid-sidebar-fore:var\(--mf-text\)/);
+  assert.match(sidebar, /--dsw-alias-label-primary:var\(--mf-text\)/);
+  assert.match(sidebar, /--dsw-alias-label-secondary:var\(--mf-muted\)/);
+  assert.match(sidebar, /--dsw-alias-label-tertiary:var\(--mf-muted\)/);
+  assert.match(sidebar, /--acid-sidebar-rule:var\(--mf-line\)/);
+  // The classic rule keys on the chrome only, so both modes and every contract read the same panel.
+  assert.match(sidebar, /color:var\(--mf-text\)/);
+  // PAPER re-points mf-panel/mf-text per mode, so the rule must not carry its own mode branch.
+  assert.doesNotMatch(sidebar, /data-industrial-mode/);
+});
+
 test('flyout band ink is computed on the band, not inherited from the root colour', () => {
   assert.match(rule(`${ATTR} .acid-ws-fly-head`), /color:oklch\(from var\(--acid-ws-id/);
   assert.doesNotMatch(chrome, /--mf-band-ink/);

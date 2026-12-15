@@ -38,8 +38,7 @@ html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol,html[da
    computed for an accent-coloured sidebar. A contract whose day accent is dark (UESC, DpSk) then
    gets light text on the light panel: the native session rows vanish. Re-point the sidebar ink and
    surfaces to the chrome panel they are actually drawn on. */
-html[data-acid-chrome=marathon][data-industrial-acid] [data-slot=sidebar],
-html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol{
+html[data-acid-chrome=marathon][data-industrial-acid] [data-slot=sidebar],html[data-acid-chrome=marathon][data-industrial-acid] .mP3x-q_sidebarCol{
   --acid-sidebar-bg:var(--mf-panel);
   --acid-sidebar-fore:var(--mf-text);
   --acid-sidebar-secondary:var(--mf-muted);
