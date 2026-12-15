@@ -678,6 +678,10 @@ const FORK_FEATURES = [
     marker: 'const groupsPresent=node=>', upstream: 'no', restore: 'd6a89ce',
     summary: '色条等待原生工作区树就绪并重试，暴露 data-acid-sidebar-ready',
   },
+  {
+    id: 'native-hover-card-suppress', file: 'src/sidebar-next.css', marker: 'html[data-acid-sidebar=next] .KGxpjW_portal:has(> .KGxpjW_card .wnFoaW_hoverContent){display:none!important}', upstream: 'no', restore: 'a800b38',
+    summary: 'strips mode hides the host workspace hover card that peeked beside the skin flyout',
+  },
 ];
 
 // Files scanned for @fork/@endfork markers. Kept here so the tool and the test agree on the list.
