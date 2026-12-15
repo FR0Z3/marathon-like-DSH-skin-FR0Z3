@@ -683,7 +683,7 @@ const FORK_FEATURES = [
     summary: 'strips mode hides the host workspace hover card that peeked beside the skin flyout',
   },
   {
-    id: 'menu-glyph-option', file: 'src/menus.css', marker: 'data-acid-menu-glyph=off', upstream: 'no', restore: '09f0722',
+    id: 'menu-glyph-option', file: 'src/menus.css', marker: 'html[data-acid-chrome=marathon][data-acid-menu-glyph=off]', upstream: 'no', restore: '09f0722',
     summary: 'menu decoration can follow the host icon, always show, or be off',
   },
 ];
