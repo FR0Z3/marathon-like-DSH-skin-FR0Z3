@@ -530,6 +530,10 @@ const FORK_FEATURES = [
     summary: 'DpSk 白天经典侧栏与折叠栏日历使用与 SYS 一致的底色',
   },
   {
+    id: 'terminal-ink', file: 'src/skin.css', marker: '[data-terminal]{--dsw-alias-markdown-code-block:#121711', upstream: 'no', restore: '7eb4d75',
+    summary: 'run-command terminal keeps dark surface and light ink in day mode',
+  },
+  {
     id: 'sidebar-ink', file: 'src/chrome.css', marker: '--acid-sidebar-fore:var(--mf-text);', upstream: 'no', restore: '199c733',
     summary: '经典侧栏的墨色跟着它被画在上面的 mf-panel 走，深色日间强调色不再把会话文字冲成浅色',
   },
