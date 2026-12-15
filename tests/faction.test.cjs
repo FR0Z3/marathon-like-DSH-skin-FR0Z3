@@ -246,6 +246,25 @@ test('03H: one smooth aperture, a delayed echo per HOME lane, no extra beat',()=
   for(const [w,h] of [[1600,720],[344,840],[2880,910]])for(let t=lock-40;t<lift;t+=13)own.returnFrame(context,w,h,t,S);
 });
 
+test('DpSk paints its own confirm key instead of wearing the Marathon green', () => {
+  // Every other contract paints the submit/stop key; DpSk was left on the chrome fallback, which is
+  // lime — its own identity is cyan at night and blue on paper.
+  const dpsk = fs.readFileSync(path.join(root, 'src', 'dpsk.css'), 'utf8');
+  const rules = dpsk.split('\n').filter(line => line.includes('.GRgSLq_primary') && line.includes('[data-acid-faction=dpsk]'));
+  assert.equal(rules.length, 2, 'the key and its hover state');
+  assert.match(rules[0], /background:var\(--line\)!important/);
+  assert.match(rules[0], /color:var\(--line-ink\)!important/);
+  assert.match(rules[0], /border-color:var\(--line\)!important/);
+  assert.match(rules[1], /:hover/);
+  // --line already carries a per-canvas ink; both pairs must stay readable.
+  assert.match(dpsk, /--line:#78E4FF;--line-2:#4D6BFE;--line-ink:#070F22/);
+  assert.match(dpsk, /--line:#304FCD;--line-2:#7892E7;--line-ink:#FFF/);
+  assert.ok(api.contrast('#78E4FF', '#070F22') >= 4.5);
+  assert.ok(api.contrast('#304FCD', '#FFFFFF') >= 4.5);
+  // And the built stylesheet carries it, so a lost merge fails here rather than in the browser.
+  assert.ok(css.includes('[data-acid-faction=dpsk] .GRgSLq_card .GRgSLq_primary{background:var(--line)!important'));
+});
+
 test('03H: RX starts with the DpSk line, never overlaps it and stays still in quiet mode',()=>{
   const {api:own,context}=drawingApi();const words=[],bars=[];
   context.fillText=value=>words.push(value);context.fillRect=(...args)=>bars.push(args);
