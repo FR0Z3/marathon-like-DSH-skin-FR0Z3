@@ -107,6 +107,11 @@ window.__ModuleLoader__.load({
     // Composer primary key colour. 'contract' (default) keeps the contract's own send key; 'marathon'
     // pins the Marathon green even under a contract; 'paper' restores the pre-3.5.1 inverted block.
     const SEND_TONE_PREF = 'dsh-industrial-acid-skin:send-tone';
+    // @fork send-color-pref
+    // A colour picked by hand for the submit/stop key. It only applies while the tone above is
+    // 'custom'; the palette stylesheet carries it as --acid-send-color with its own computed ink.
+    const SEND_COLOR_PREF = 'dsh-industrial-acid-skin:send-color';
+    // @endfork
     // How the workspace mark animates while a session works: shell = compositor heartbeat,
     // stall = the same heartbeat but only after the main thread was blocked, svg = the skin's
     // original SVG-child animation only.
@@ -152,13 +157,16 @@ window.__ModuleLoader__.load({
       'introPalette': '启动动画配色', 'introPalette.description': '启动 DSH 时那段终端动画使用哪套颜色。',
       'introPalette.contract': '跟随合约', 'introPalette.classic': '保留经典',
       'sendTone': '提交键配色', 'sendTone.description': '输入框右下角提交 / 停止按钮的颜色。',
-      'sendTone.contract': '跟随合约', 'sendTone.marathon': 'Marathon 绿', 'sendTone.paper': '纸白'
+      'sendTone.contract': '跟随合约', 'sendTone.marathon': 'Marathon 绿', 'sendTone.paper': '纸白',
+      'sendTone.custom': '自定义', 'sendTone.color': '提交键颜色', 'sendTone.color.description': '自定义提交 / 停止按钮的颜色。'
     });
     Object.assign(dictionaries.en, {
       'introPalette': 'Opening animation palette', 'introPalette.description': 'Which colours the boot terminal sequence uses.',
       'introPalette.contract': 'Follow contract', 'introPalette.classic': 'Keep classic',
       'sendTone': 'Submit key colour', 'sendTone.description': 'Colour of the submit / stop key at the composer corner.',
-      'sendTone.contract': 'Follow contract', 'sendTone.marathon': 'Marathon green', 'sendTone.paper': 'Paper'
+      'sendTone.contract': 'Follow contract', 'sendTone.marathon': 'Marathon green', 'sendTone.paper': 'Paper',
+      'sendTone.custom': 'Custom', 'sendTone.color': 'Confirm key colour',
+      'sendTone.color.description': 'The colour of the submit / stop key when Custom is chosen.'
     });
 
     Object.assign(dictionaries.zh, {
@@ -188,7 +196,7 @@ window.__ModuleLoader__.load({
       workingPulse:'dsh-industrial-acid-skin:working-pulse', workingPace:'dsh-industrial-acid-skin:working-pace',
       flyout:FLYOUT_PREF, transitionHold:HOLD_PREF, modelList:MODEL_LIST_PREF,
       providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF,
-      effortPanel:EFFORT_PANEL_PREF, coreGlitch:CORE_GLITCH_PREF, introPalette:INTRO_PALETTE_PREF, sendTone:SEND_TONE_PREF, ...labKeys
+      effortPanel:EFFORT_PANEL_PREF, coreGlitch:CORE_GLITCH_PREF, introPalette:INTRO_PALETTE_PREF, sendTone:SEND_TONE_PREF, sendColor:SEND_COLOR_PREF, ...labKeys
     };
     const appearanceKeys = new Set(Object.values(preferenceKeys));
     // @endfork
@@ -217,7 +225,7 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', ...readLab() };
+      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
 
       try {
         const stored = localStorage.getItem(PREF);
@@ -246,7 +254,8 @@ window.__ModuleLoader__.load({
       try { const raw = localStorage.getItem(EFFORT_PANEL_PREF); preferences.effortPanel = ['core','core-split','terminal'].includes(raw) ? raw : 'classic'; } catch {}
       try { const raw = localStorage.getItem(CORE_GLITCH_PREF); preferences.coreGlitch = raw === 'on' ? 'on' : 'off'; } catch {}
       try { const raw = localStorage.getItem(INTRO_PALETTE_PREF); if (raw === 'classic' || raw === 'contract') preferences.introPalette = raw; } catch {}
-      try { const raw = localStorage.getItem(SEND_TONE_PREF); if (['contract','marathon','paper'].includes(raw)) preferences.sendTone = raw; } catch {}
+      try { const raw = localStorage.getItem(SEND_TONE_PREF); if (['contract','marathon','paper','custom'].includes(raw)) preferences.sendTone = raw; } catch {}
+      try { const raw = localStorage.getItem(SEND_COLOR_PREF); const hex = normalizeHex(raw, null); if (hex) preferences.sendColor = hex; } catch {}
       return preferences;
     }
     // @endfork
@@ -320,7 +329,7 @@ window.__ModuleLoader__.load({
         const scheme = makeScheme(mode, attention ? { ...palettes[mode], attention } : palettes[mode]);
         if (ownedStyle) {
           paintStyle(ownedStyle, currentMapping().css);
-          paintPalette(ownedPaletteStyle, 'html[data-industrial-acid]{' + Object.entries(scheme.variables).map(([key, value]) => `${key}:${value}`).join(';') + '}');
+          paintPalette(ownedPaletteStyle, 'html[data-industrial-acid]{' + Object.entries(scheme.variables).map(([key, value]) => `${key}:${value}`).join(';') + ';--acid-send-color:' + preferences.sendColor + ';--acid-send-ink:' + foreground(preferences.sendColor) + '}');
           document.documentElement.setAttribute('data-industrial-canvas', preferences.faction==='dpsk'?preferences.dpskCanvas:preferences.canvas);
           document.documentElement.setAttribute('data-industrial-mode', mode);
           if (preferences.faction) document.documentElement.setAttribute('data-acid-faction', preferences.faction);
@@ -366,7 +375,7 @@ window.__ModuleLoader__.load({
         const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), dpskCanvas:dpskCanvas(next.dpskCanvas??preferences.dpskCanvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sound: normalizeSound(next.sound ?? preferences.sound), sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
           workingPulse: WORKING_PULSES.includes(next.workingPulse) ? next.workingPulse : preferences.workingPulse,
           workingPace: WORKING_PACES.includes(next.workingPace) ? next.workingPace : preferences.workingPace,
-          flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split','terminal'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch, introPalette: ['contract','classic'].includes(next.introPalette) ? next.introPalette : preferences.introPalette, sendTone: ['contract','marathon','paper'].includes(next.sendTone) ? next.sendTone : preferences.sendTone, ...labValues(next,preferences) };
+          flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split','terminal'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch, introPalette: ['contract','classic'].includes(next.introPalette) ? next.introPalette : preferences.introPalette, sendTone: ['contract','marathon','paper','custom'].includes(next.sendTone) ? next.sendTone : preferences.sendTone, sendColor: normalizeHex(next.sendColor, preferences.sendColor), ...labValues(next,preferences) };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
         // Write only changed fields. Another window may have saved an unrelated
@@ -604,7 +613,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-sound`},t('sound')),h('select',{id:`${prefix}-sound`,value:state.sound,onChange:event=>{updateAppearance({sound:event.target.value});cueSound('lock');}},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(`sound.${value}`))))),
           // @fork intro-send-rows — two selects next to sound.
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-intro-palette`},t('introPalette')),h('p',null,t('introPalette.description'))),h('select',{id:`${prefix}-intro-palette`,value:state.introPalette,onChange:event=>updateAppearance({introPalette:event.target.value})},...['contract','classic'].map(value=>h('option',{key:value,value},t(`introPalette.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-send-tone`},t('sendTone')),h('p',null,t('sendTone.description'))),h('select',{id:`${prefix}-send-tone`,value:state.sendTone,onChange:event=>updateAppearance({sendTone:event.target.value})},...['contract','marathon','paper'].map(value=>h('option',{key:value,value},t(`sendTone.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-send-tone`},t('sendTone')),h('p',null,t('sendTone.description'))),h('select',{id:`${prefix}-send-tone`,value:state.sendTone,onChange:event=>updateAppearance({sendTone:event.target.value})},...['contract','marathon','paper','custom'].map(value=>h('option',{key:value,value},t(`sendTone.${value}`))))),
+          // @fork send-color-row
+          state.sendTone==='custom'&&h('div',{className:'acid-setting-row acid-send-tone-color'},h('div',null,h('p',null,t('sendTone.color.description'))),h(ColorField,{field:'sendTone.color',prefix:`${prefix}-send`,value:state.sendColor,t,onColor:color=>updateAppearance({sendColor:color})})),
+          // @endfork
           // @endfork
           !state.faction && h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-ws-accent`},t('wsAccent')),h('p',null,t('wsAccent.description'))),h('select',{id:`${prefix}-ws-accent`,value:state.workspaceAccent,onChange:event=>updateAppearance({workspaceAccent:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`wsAccent.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sidebar-style`},t('sidebarStyle')),h('p',null,t('sidebarStyle.description'))),h('select',{id:`${prefix}-sidebar-style`,value:state.sidebarStyle,onChange:event=>updateAppearance({sidebarStyle:event.target.value})},...['next','classic'].map(value=>h('option',{key:value,value},t(`sidebarStyle.${value}`))))),
