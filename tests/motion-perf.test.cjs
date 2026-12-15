@@ -26,6 +26,7 @@ function motionHarness({ beforeMount } = {}) {
   const mos = [];
   let motion = 'full';
   let exposeFrame = false;
+  let settingsSurface = null;
   let panelQueries = 0;
 
   class Element {
@@ -162,6 +163,7 @@ function motionHarness({ beforeMount } = {}) {
       const text = String(selector);
       if (text.includes('mP3x-q_centerCol')) return center;
       if (text.includes('mP3x-q_frame')) return exposeFrame ? frame : null;
+      if (text.includes('settings.header') || text.includes('settings.section') || text.includes('settings.general.item')) return settingsSurface;
       return null;
     },
     querySelectorAll(selector) {
@@ -218,6 +220,7 @@ function motionHarness({ beforeMount } = {}) {
     resetStyleReads: () => { styleReads = 0; },
     resetPanelQueries: () => { panelQueries = 0; },
     exposeFrame: value => { exposeFrame = value; },
+    settingsSurface: value => { settingsSurface = value; },
     Element,
     button(extra = {}) {
       const node = new Element('button');
@@ -679,4 +682,42 @@ test('cancelling a late reveal clears its rescheduled finish timer', () => {
   stage.controller.dispose();
   assert.equal(stage.pendingTimers(), 0);
   assert.equal(stage.center.querySelector('.acid-approved-mask'), null);
+});
+
+test('a settings section switch takes no page mask and no rail press flash', () => {
+  // The settings page is a modal over its own section rail. Switching a section used to replay the
+  // page slab behind the dialog and flash the whole rail cell, which read as the page blinking.
+  const stage = motionHarness();
+  const { controller, center, fire } = stage;
+  const header = new stage.Element('div');
+  header.setAttribute('data-slot', 'settings.header');
+  const nav = new stage.Element('div');
+  nav.className = 'AnXs9G_nav';
+  const cell = stage.button();
+  cell.className = 'AnXs9G_navCell';
+  nav.append(cell);
+  stage.body.append(nav);
+  stage.main.fn([{ addedNodes: [nav], removedNodes: [] }]);
+
+  stage.settingsSurface(header);
+  controller.captureStage();
+  controller.revealStage('page');
+  assert.equal(center.dataset.acidMaskPhase, undefined, 'an open settings page takes no page mask');
+  fire('pointerdown', { type: 'pointerdown', target: cell, button: 0 });
+  assert.equal(cell.dataset.acidFeedback, undefined, 'the section rail takes no press flash');
+  assert.equal(cell.querySelector(':scope > .acid-fx'), null);
+
+  // Closing the page drops the exemption: the next real page transition still gets its slab.
+  stage.settingsSurface(null);
+  assert.equal(stage.proxies().length, 0);
+  controller.captureStage();
+  controller.revealStage('page');
+  assert.equal(stage.proxies().length, 1);
+  assert.equal(stage.proxies()[0].dataset.transition, 'page');
+  const key = stage.button();
+  stage.body.append(key);
+  stage.main.fn([{ addedNodes: [key], removedNodes: [] }]);
+  fire('pointerdown', { type: 'pointerdown', target: key, button: 0 });
+  assert.equal(key.dataset.acidFeedback, 'press');
+  controller.dispose();
 });
