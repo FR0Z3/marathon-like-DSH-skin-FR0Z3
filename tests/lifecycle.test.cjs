@@ -538,10 +538,18 @@ test('every initial appearance preference has a key for change detection, includ
 
 test('the fork-only sound style is stored, reflected on the root and offered beside the moved fork rows',()=>{
   const r=harness({storage:{'dsh-industrial-acid-skin:sound-style':'3.5.1','dsh-industrial-acid-skin:sidebar-style':'next'}});
+  let locales;r.ctx.locale.register=(_,d)=>{locales=d;return ()=>{};};
   r.exports.apply(r.ctx);
   try{
     const {control,change,head,settings,find}=materialSettings(r);
     assert.equal(control('sound-style').value,'3.5.1');
+    for(const language of ['zh','en']){
+      const row=r.slots.get('industrial.canvas').Component({t:key=>locales[language][key]});
+      const select=find(row,n=>n[1]?.id==='acid-sound-style');
+      for(const option of select.slice(2))assert.ok(option[2]?.includes(option[1].value),`${language} ${option[1].value}`);
+      const help=find(row,n=>n[1]?.id===select[1]['aria-describedby']);
+      for(const name of ['ZONE','Relay',language==='zh'?'归还':'return'])assert.ok(help[2].includes(name),name);
+    }
     assert.equal(r.attributes.get('data-acid-sound-style'),'3.5.1');
     change('sound-style','3.6');
     assert.equal(r.storage.get('dsh-industrial-acid-skin:sound-style'),'3.6');

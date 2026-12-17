@@ -52,21 +52,59 @@ test('the level setting reads only its three values', () => {
   assert.ok(api.SOUND_LEVEL.full > api.SOUND_LEVEL.quiet && api.SOUND_LEVEL.quiet > 0 && api.SOUND_LEVEL.off === 0);
 });
 
-test('the fork-only 3.5.1 sound style plays the synth bank and keeps newer cues available', () => {
+test('changing sound style takes effect even with a cached 3.6 clip', async () => {
   assert.deepEqual(plain(api.SOUND_STYLES), ['3.6', '3.5.1']);
   assert.equal(api.normalizeSoundStyle('3.5.1'), '3.5.1');
   for (const bad of [undefined, null, '3.5', 'classic', 'toString']) assert.equal(api.normalizeSoundStyle(bad), '3.6');
-  const modern = fakeAudio(), modernBank = api.createSoundBank({ Context: modern.Context, getStyle: () => '3.6' });
-  assert.equal(modernBank.play('tick'), true);
-  assert.equal(modern.made.some(node => node.kind === 'osc'), false, '3.6 tick waits for the recorded clip');
-  modernBank.dispose();
-  const classic = fakeAudio(), classicBank = api.createSoundBank({ Context: classic.Context, getStyle: () => '3.5.1' });
-  assert.equal(classicBank.play('tick'), true);
-  assert.ok(classic.made.some(node => node.kind === 'osc'), '3.5.1 tick is synthesised synchronously');
-  assert.equal(classicBank.play('send'), true);
-  assert.equal(classicBank.play('done'), true);
-  assert.equal(classicBank.play('open'), true, 'a cue introduced by 3.6 falls back to the current bank');
-  classicBank.dispose();
+  let style = '3.6';
+  const { Context, made } = fakeAudio(), bank = api.createSoundBank({ Context, getStyle: () => style });
+  const clips = () => made.filter(n => n.kind === 'sample' && !n.loop);
+  bank.play('open');
+  await new Promise(setImmediate);
+  assert.equal(clips().length, 1);
+  style = '3.5.1';
+  assert.ok(bank.play('open', { throttle: 0 }));
+  assert.ok(made.some(n => n.kind === 'osc'));
+  assert.equal(clips().length, 1, 'the cached clip was not reused');
+  style = '3.6';
+  bank.play('open', { throttle: 0 });
+  assert.equal(clips().length, 2);
+  assert.equal(bank.context.decodes, 1);
+  bank.dispose();
+});
+
+test('3.5.1 synthesises every non-film cue and rejects 3.6-only ZONE sounds before opening audio', () => {
+  const { Context, made, started } = fakeAudio(), bank = api.createSoundBank({ Context, getStyle: () => '3.5.1' });
+  const zone36 = ['logo', 'signature', 'entry'], shared = ['relay-b5', 'relay-b3', 'return'];
+  for (const name of [...zone36, 'nope', 'toString']) assert.equal(bank.play(name), false, name);
+  assert.equal(bank.context, null);
+  const synth = api.SFX_NAMES.filter(name => !zone36.includes(name) && !shared.includes(name));
+  for (const name of ['open', 'back', 'pick', 'seal', 'release']) assert.ok(synth.includes(name), name);
+  for (const name of synth) {
+    const index = started.length;
+    assert.ok(bank.play(name), name);
+    assert.equal(bank.context.decodes ?? 0, 0, `${name} must not decode any recording`);
+    assert.ok(started.slice(index).some(([kind]) => kind === 'osc'), `${name} starts its own synth`);
+  }
+  assert.ok(!made.some(n => n.kind === 'room'), 'no 3.6 completion voice');
+  bank.dispose();
+});
+
+test('upstream 3.5.1 ZONE uses only synth cues for full, quiet and skipped openings', () => {
+  const S = api.zoneIntroSet(), Z = api.ZONE, style = '3.5.1';
+  assert.deepEqual(plain(api.zoneSoundCues(0, 1, style)), [], 'no 3.6 fallback without a map');
+  for (const [base, speed] of [[0, 1], [Z.hide - .55, 1.5], [Z.hide, 1.6], [9, 2.4]]) {
+    const { Context } = fakeAudio(), bank = api.createSoundBank({ Context, getStyle: () => style });
+    const cues = api.zoneSoundCues(base, speed, style, S, 1280, 720);
+    if (!base) assert.deepEqual([...new Set(cues.map(c => c[1]))], ['boom','scan','ping','thud','hum','blip','crumble','sweep','lock']);
+    assert.equal(cues.at(-1)[1], 'lock');
+    for (const [at, name, variation, options] of cues) {
+      assert.ok(at >= base);
+      assert.ok(bank.play(name, { at: (at - base) / speed, variation, options, throttle: 0 }), name);
+    }
+    assert.equal(bank.context.decodes ?? 0, 0);
+    bank.dispose();
+  }
 });
 
 test('every sound builds a graph that ends at the speakers, through the limiter', async () => {
@@ -91,10 +129,10 @@ test('return cues resume after unmute without replaying missed phrases, even on 
   assert.deepEqual(parts,['bytes','lock']);assert.equal(fades,1);
 });
 
-test('the return score uses the film clock, one cancellable bus and no decoded samples',()=>{
+for(const style of api.SOUND_STYLES) test(`${style}: the shared return score uses the film clock, one cancellable bus and no decoded samples`,()=>{
   assert.ok(api.SFX_NAMES.includes('return'));
   const {Context,made,started}=fakeAudio();let level='off';
-  const bank=api.createSoundBank({Context,getLevel:()=>level});
+  const bank=api.createSoundBank({Context,getLevel:()=>level,getStyle:()=>style});
   assert.equal(bank.play('return'),false);assert.equal(bank.context,null);
   level='quiet';const bus=bank.bus();
   for(const part of ['restore','home','bytes','terminal','lock','ready','lift','settle']){
@@ -125,9 +163,9 @@ test('the shutters slide under the pressure release, then brake to silence befor
   bank.dispose();
 });
 
-test('Relay decodes only its selected master and seeks to the film clock on a late start',async()=>{
+for(const style of api.SOUND_STYLES) test(`${style}: Relay decodes only its selected master and seeks to the film clock on a late start`,async()=>{
   for(const name of ['relay-b5','relay-b3']){
-    const {Context,made}=fakeAudio(),bank=api.createSoundBank({Context}),bus=bank.bus();
+    const {Context,made}=fakeAudio(),bank=api.createSoundBank({Context,getStyle:()=>style}),bus=bank.bus();
     bank.play(name,{bus,options:{elapsed:()=>.184}});await new Promise(setImmediate);
     assert.equal(bank.context.decodes,1);
     assert.ok(bank.context.encoded.equals(fs.readFileSync(path.join(root,`assets/${name}.ogg`))));

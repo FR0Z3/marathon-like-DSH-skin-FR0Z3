@@ -194,7 +194,7 @@ window.__ModuleLoader__.load({
       'introStyle.off':'动效已关闭或系统已启用减少动态效果。选择会保存，恢复动效后下次启动播放。',
       'introStyle.skip':'点击或按任意键跳过',
       forkTag:'Fork 专属',
-      soundStyle:'音效方案', 'soundStyle.description':'选择界面交互与请求提示使用哪一版合成音效。3.5.1 方案为纯合成音色；3.6 新增的录制音效（选单、签约、开场等）在旧方案下保留。',
+      soundStyle:'音效方案', 'soundStyle.description':'版本专属：界面交互、请求提示和上游 ZONE 开场。两版共用：Relay B5、B3 各自的原声和解约归还动画音效。',
       'soundStyle.36':'3.6 录制音效（默认）', 'soundStyle.351':'3.5.1 合成音效'
     });
     Object.assign(dictionaries.en, {
@@ -205,7 +205,7 @@ window.__ModuleLoader__.load({
       'introStyle.off':'Motion is off or reduced by the system. Your choice is saved for the next launch with motion enabled.',
       'introStyle.skip':'CLICK OR PRESS ANY KEY TO SKIP',
       forkTag:'Fork only',
-      soundStyle:'Sound bank', 'soundStyle.description':'Which interface and request cue set to play. 3.5.1 uses the pure synth bank; cues introduced in 3.6 (menus, contracts, opening) stay on the current bank.',
+      soundStyle:'Sound bank', 'soundStyle.description':'Version-specific: interface cues, request alerts and the upstream ZONE opening. Shared across versions: each Relay cut’s own score and the contract return animation sounds.',
       'soundStyle.36':'3.6 recorded cues (default)', 'soundStyle.351':'3.5.1 synth cues'
     });
     // @endfork
@@ -718,7 +718,11 @@ window.__ModuleLoader__.load({
           state.sendTone==='custom'&&h('div',{className:'acid-setting-row acid-send-tone-color'},h('div',null,h('p',null,t('sendTone.color.description'))),h(ColorField,{field:'sendTone.color',prefix:`${prefix}-send`,value:state.sendColor,t,onColor:color=>updateAppearance({sendColor:color})})),
           // @endfork
           // @endfork
-           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sound-style`},t('soundStyle'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('soundStyle.description'))),h('select',{id:`${prefix}-sound-style`,value:state.soundStyle||'3.6',onChange:event=>{updateAppearance({soundStyle:event.target.value});cueSound('lock');}},...SOUND_STYLES.map(value=>h('option',{key:value,value},t(`soundStyle.${value.replace('.','')}`))))),
+          h('div',{className:'acid-setting-row',style:{flexWrap:'wrap',gap:'8px 20px'}},
+            h('div',null,h('label',{htmlFor:`${prefix}-sound-style`},t('soundStyle'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),
+              h('p',{id:`${prefix}-sound-help`},t('soundStyle.description'))),
+            h('select',{id:`${prefix}-sound-style`,'aria-describedby':`${prefix}-sound-help`,value:state.soundStyle||'3.6',onChange:event=>{updateAppearance({soundStyle:event.target.value});cueSound('lock');}},
+              ...SOUND_STYLES.map(value=>h('option',{key:value,value},t(`soundStyle.${value.replaceAll('.','')}`))))),
            // @fork agent-sound-row
            h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-agent-sound`},t('agentSound'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('agentSound.description'))),h('select',{id:`${prefix}-agent-sound`,value:state.agentSound||'off',onChange:event=>{updateAppearance({agentSound:event.target.value});cueSound('lock');}},...['off','on'].map(value=>h('option',{key:value,value},t(`agentSound.${value}`))))),
            // @endfork

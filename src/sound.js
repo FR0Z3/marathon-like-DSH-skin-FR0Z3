@@ -241,9 +241,8 @@ const SFX={
 };
 const SFX_NAMES=Object.freeze(Object.keys(SFX));
 
-// The 3.5.1 synthesized interface set, kept as a fork-only alternative. Every shared cue uses the
-// pre-3.6 recipe; cues introduced by 3.6 (recorded interface cuts, opening voices, relay tracks)
-// stay on the current bank because 3.5.1 never had them.
+// @fork sound-style-cues
+// Upstream 3.5.0 and 3.5.1 use the same 15 synth cues, including their own ZONE score.
 const SFX_351={
   // A key press on a terminal.
   tick(ac,o,t,v){sfxHiss(ac,o,t,{dur:.014,gain:.5,type:'highpass',f0:3400,offset:v});sfxTone(ac,o,t,{f0:2100+v*900,dur:.016,gain:.14});},
@@ -279,8 +278,20 @@ const SFX_351={
   // Another workspace: the LED digits rolling over.
   switch(ac,o,t,v){for(let i=0;i<6;i++)SFX_351.tick(ac,o,t+.17*(1-Math.pow(1-i/6,1.7)),(v+i*.13)%1);sfxTone(ac,o,t+.17,{type:'sine',f0:96,f1:48,dur:.15,gain:.28});},
   // A contract signed.
-  link(ac,o,t,v){SFX_351.boom(ac,o,t,v);SFX_351.sweep(ac,o,t+.12,v);SFX_351.lock(ac,o,t+.64,v);}
+  link(ac,o,t,v){SFX_351.boom(ac,o,t,v);SFX_351.sweep(ac,o,t+.12,v);SFX_351.lock(ac,o,t+.64,v);},
+  // Fork synth counterparts for five interactions added in 3.6. Opening and backing out mirror each other.
+  open(ac,o,t,v){sfxTone(ac,o,t,{type:'triangle',f0:330,f1:660,glide:.026,dur:.12,gain:.2});sfxHiss(ac,o,t,{type:'highpass',f0:2400,f1:5600,dur:.04,gain:.15,offset:v});},
+  back(ac,o,t,v){sfxTone(ac,o,t,{type:'triangle',f0:660,f1:330,glide:.03,dur:.12,gain:.18});sfxHiss(ac,o,t,{type:'bandpass',f0:2800,f1:420,dur:.07,gain:.12,offset:v});},
+  // One dry contact per highlighted contract, shorter than the two-note lock.
+  pick(ac,o,t,v){const f=880+Math.round(v*2)*110;sfxTone(ac,o,t,{f0:f,dur:.035,gain:.14,crush:true});sfxTone(ac,o,t+.012,{type:'sine',f0:f*1.5,dur:.06,gain:.085});},
+  // Sealing the choice: a low latch and one crushed contact.
+  seal(ac,o,t){sfxTone(ac,o,t,{type:'sine',f0:180,f1:48,glide:.2,dur:.24,gain:.38});sfxTone(ac,o,t,{f0:1320,f1:330,glide:.06,dur:.07,gain:.1,crush:true});},
+  // With motion off, a short release replaces the entire return film.
+  release(ac,o,t,v){sfxHiss(ac,o,t,{type:'bandpass',f0:2700,f1:300,dur:.3,attack:.008,gain:.24,offset:v});sfxTone(ac,o,t,{type:'triangle',f0:260,f1:90,glide:.22,dur:.32,gain:.22});},
+  // Only these fork film scores are shared across banks. ZONE's logo, signature and entry are 3.6-only.
+  'relay-b5':SFX['relay-b5'],'relay-b3':SFX['relay-b3'],return:SFX.return
 };
+// @endfork
 
 // @fork release-return-sound
 // One carriage for all four shutters. Let the air lead, then roll up to speed and brake softly.
@@ -330,7 +341,8 @@ function returnScore(bank,timeline,calm){
 // What the opening sounds like, against its own clock: [time, sound, variation, options].
 function zoneSoundCues(base=0,speed=1,style='3.6',S=null,W=null,H=null){
   // 3.5.1 mode keeps the old opening score over the current ZONE clock.
-  if(style==='3.5.1'&&S&&typeof zoneBreak==='function'){
+  if(style==='3.5.1'){
+    if(!S||typeof zoneBreak!=='function')return [];
     W??=globalThis.innerWidth??0;H??=globalThis.innerHeight??0;
     const {path}=zoneBreak(S,W,H),end=Math.max(...path.map(c=>c.reveal));
     return [[ZONE.title,'boom',0],[ZONE.map,'scan',(S.seed%997)/997],[ZONE.marks,'ping',0],
@@ -395,7 +407,9 @@ function createSoundBank({getLevel=()=> 'full',getStyle=()=> '3.6',Context=globa
       // @endfork
     },
     play(name,{at=0,variation=Math.random(),bus=null,options,throttle=name==='done'?1.2:.06}={}){
-      const classic=getStyle?.()==='3.5.1'&&Object.hasOwn(SFX_351,name),table=classic?SFX_351:SFX;
+      // @fork sound-style-cues — never fall through to a 3.6 clip for an unknown classic cue.
+      const table=getStyle?.()==='3.5.1'?SFX_351:SFX;
+      // @endfork
       const gain=level();if(!gain||!Object.hasOwn(table,name)||!open())return false;wake();
       const now=ac.currentTime;if(throttle&&now-(last.get(name)??-Infinity)<throttle)return false;last.set(name,now);
       master.gain.setTargetAtTime(gain,now,.02);
