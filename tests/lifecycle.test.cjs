@@ -713,6 +713,14 @@ test('the fork card sits below the six; clearance remains separate and the canva
   assert.deepEqual(events.at(-1),[['dpskCanvas','paper']]);
 });
 
+test('the masthead receives an existing-session action distinct from workspace creation',t=>{
+  const r=harness(),opened=[];r.ctx.uiWorkspace.openSession=id=>opened.push(id);
+  r.ctx.uiWorkspace.openWorkspace=assert.fail;r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const head=()=>r.slots.get('industrial.masthead').Component({})[1];
+  head().openSession('active');assert.deepEqual(opened,['active']);
+  delete r.ctx.uiWorkspace.openSession;assert.equal(head().openSession,null);
+});
+
 test('only local releases schedule a return; remote changes and teardown cancel the pending swap',()=>{
   const key='dsh-industrial-acid-skin:faction',r=harness({storage:{[key]:'cyac'}});
   r.exports.apply(r.ctx);const {head}=materialSettings(r),{frames,overlays,skip}=r.enableFilms();

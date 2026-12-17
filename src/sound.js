@@ -182,9 +182,61 @@ const SFX={
     sfxHiss(ac,o,t,{dur:.54,attack:.47,gain:.38,f0:460,f1:6300,q:.84,offset:v});
     sfxHiss(ac,o,t,{dur:.48,attack:.45,gain:.33,f0:130,f1:1570,q:4,offset:.38});
     sfxTone(ac,o,t,{type:'triangle',f0:46,f1:112,glide:.52,dur:.24,attack:.45,gain:.09});
-  }
+  },
+  // @fork release-return-sound
+  // Original return signal. Keep it distinct from both the sung completion and the approval alarm.
+  return(ac,o,t,v,{part='restore'}={}){
+    if(part==='restore'){
+      sfxHiss(ac,o,t,{f0:5100,f1:280,attack:.032,dur:.72,gain:.2,offset:v});
+      sfxTone(ac,o,t,{type:'triangle',f0:184,f1:46,glide:.24,dur:.76,gain:.17,attack:.012});
+      for(let i=0;i<4;i++)sfxCatch(ac,o,t+.2+i*.05,.1*i,.016);
+    }else if(part==='home'){
+      for(const [i,f] of [294,440,587,880].entries())sfxTone(ac,o,t+i*.06,{type:'sine',f0:f,dur:.48,gain:.085,attack:.009});
+    }else if(part==='bytes'){
+      // The four blue lanes don't all start on the same frame.
+      for(const [i,ms] of [0,20,80,120].entries())sfxTone(ac,o,t+ms/1000,{type:'triangle',crush:true,f0:[880,587,440,294][i],dur:.14,gain:.09});
+    }else if(part==='terminal'){
+      sfxDrone(ac,o,t,{f:73.42,dur:1.08,gain:.026,cutoff:325});
+      for(let i=0;i<4;i++)sfxHiss(ac,o,t+.16+i*.04,{f0:3400-i*400,dur:.06,q:2,gain:.14,offset:i*.15});
+    }else if(part==='lock'){
+      sfxHiss(ac,o,t,{f0:600,f1:4500,attack:.11,dur:.17,gain:.17,offset:v});
+      sfxTone(ac,o,t,{type:'sine',f0:880,f1:220,glide:.115,dur:.23,gain:.13});
+    }else if(part==='ready'){
+      sfxCatch(ac,o,t,0,.043);
+      sfxTone(ac,o,t,{type:'sine',f0:196,f1:73.42,glide:.073,dur:.45,gain:.28,attack:.006});
+      sfxTone(ac,o,t+.018,{type:'triangle',f0:294,dur:.35,gain:.08});
+    }else if(part==='lift')sfxHiss(ac,o,t,{f0:2500,f1:200,dur:.23,attack:.01,gain:.13,offset:v});
+    else if(part==='settle')sfxTone(ac,o,t,{type:'sine',f0:147,dur:.26,gain:.12,attack:.007});
+  },
+  // @endfork
 };
 const SFX_NAMES=Object.freeze(Object.keys(SFX));
+
+// @fork release-return-sound
+// The film clock is clamped on slow frames. Start each phrase from that clock, not a wall timer.
+function returnScore(bank,timeline,calm){
+  if(!bank)return;
+  const cues=calm?[[0,'home'],[timeline.swap,'settle']]:[
+    [0,'restore'],[735,'home'],[timeline.read,'bytes'],[timeline.join,'terminal'],
+    [timeline.lock,'lock'],[timeline.swap,'ready'],[timeline.lift,'lift']
+  ];
+  let bus,index=0;
+  return {
+    tick(t){
+      if(index>=cues.length||t<cues[index][0])return;
+      // Never stack missed cues or replay them after an unmute.
+      while(index+1<cues.length&&cues[index+1][0]<=t)index++;
+      const part=cues[index++][1];
+      bus??=bank.bus();
+      if(bus)bank.play('return',{bus,options:{part},throttle:0});
+    },
+    stop(){
+      try{bus?.fade(.055);}catch{/* The bank may already be closed on plugin unload. */}
+      bus=null;index=cues.length;
+    }
+  };
+}
+// @endfork
 
 // What the opening sounds like, against its own clock: [time, sound, variation, options].
 function zoneSoundCues(base=0,speed=1){
@@ -218,6 +270,9 @@ function createSoundBank({getLevel=()=> 'full',Context=globalThis.AudioContext??
   globalThis.addEventListener?.('pointerdown',wake,true);globalThis.addEventListener?.('keydown',wake,true);
   return {
     get context(){return ac;},
+    // @fork release-return-sound — apply a remote mute even during a sustained phrase.
+    syncLevel(){if(ac&&master)master.gain.setTargetAtTime(level(),ac.currentTime,.02);},
+    // @endfork
     // A sub-mix for one sequence, so a skipped opening can fade what it already started.
     bus(){
       if(!level()||!open())return null;const node=ac.createGain();node.connect(master);

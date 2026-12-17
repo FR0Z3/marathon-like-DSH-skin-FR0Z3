@@ -20,7 +20,7 @@ function HeroMark({t,useAppearance}){
 }
 function SettingsHeader({t}){return h('strong',{className:'acid-settings-title'},t('settings'));}
 
-function NativeDialog({title,children,onClose,className=''}){
+function NativeDialog({title,children,onClose,className='',id,label=title,closeLabel='关闭'}){
   const ref=React.useRef(null),alive=React.useRef(true);
   const close=()=>{const finish=()=>{if(alive.current)onClose();};if(ref.current&&activeAcceptedMotion)activeAcceptedMotion.closeSurface(ref.current,finish,'dialog');else finish();};
   React.useEffect(()=>{alive.current=true;const dialog=ref.current;dialog.showModal();return()=>{alive.current=false;if(dialog.open)dialog.close();};},[]);
@@ -29,8 +29,8 @@ function NativeDialog({title,children,onClose,className=''}){
   // dialog starts under that strip, so its heading (close key included) dragged the window instead
   // of clicking; double-clicking there maximized the window, and only then did the key work. A
   // portal to <body> takes the dialog and its backdrop out of the drag region entirely.
-  return createPortal(h('dialog',{ref,className:'acid-dialog '+className,onCancel:event=>{event.preventDefault();close();},onClose:()=>{if(alive.current)onClose();},onClick:event=>{if(event.target===ref.current){const rect=ref.current.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close();}},'aria-label':title},
-    h('div',{className:'acid-dialog-heading'},h('h2',null,title),h('button',{type:'button','aria-label':'关闭',onClick:close},'×')),children),document.body);
+  return createPortal(h('dialog',{ref,id,className:'acid-dialog '+className,onCancel:event=>{event.preventDefault();close();},onClose:()=>{if(alive.current)onClose();},onClick:event=>{if(event.target===ref.current){const rect=ref.current.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close();}},'aria-label':label},
+    h('div',{className:'acid-dialog-heading'},h('h2',null,title),h('button',{type:'button','aria-label':closeLabel,onClick:close},'×')),children),document.body);
   // @endfork
 }
 
@@ -125,6 +125,108 @@ function hudOpSummary(state,house,counts,agents,number,name,status){
   const unit=state==='attention'?'pending':state==='working'?'running':'unread';
   const title=[`${number} ${name}`,status,count?`${count} ${unit}`:null,agents?.replace(/^·/,'')].filter(Boolean).join(' · ');
   return {label,title};
+}
+// @endfork
+// @fork ops-session-target
+function opsWorkspaces(items,archived){
+  if(!archived?.length)return items;
+  const hidden=new Set(archived);
+  return items.map(item=>({...item,sessionIds:item.sessionIds?.filter(id=>!hidden.has(id))}));
+}
+// Match the native sidebar: nested conversations belong to the visible ancestor's row.
+function opsRootId(id,byId){
+  const seen=new Set();
+  while(byId[id]?.origin==='subagent'||byId[id]?.origin==='side'){
+    if(seen.has(id))return;
+    seen.add(id);id=byId[id].parentId;
+  }
+  return byId[id]?id:undefined;
+}
+// The badge counts its highest-priority state only. Offer BOTH kinds of live work,
+// but never let old unread completions turn a single live target into a menu.
+function opsSessionTargets(item,statuses,byId,projections,hasChildren){
+  const waiting=[],working=[],unread=[],parents=new Set(),members=new Set(item?.sessionIds);
+  for(const id of members){
+    const child=byId[id];
+    if(child?.origin!=='subagent'&&child?.origin!=='side')continue;
+    members.delete(id);
+    if(!child.blank&&child.origin==='subagent'&&(statuses.get(id)?.running??child.running)){
+      const root=opsRootId(id,byId);
+      if(root&&members.has(root))parents.add(root);
+    }
+  }
+  for(const id of members){
+    const summary=byId?.[id];
+    if(!summary||summary.blank||summary.archived)continue;
+    const status=statuses.get(id),state=WORKSPACE_ACTIVITY[sessionActivityRank(status)];
+    const row=state=>({id,title:summary.title?.trim(),state});
+    if(state==='attention')waiting.push(row(state));
+    else if(status?.running??summary.running)working.push(row('working'));
+    else if(parents.has(id)||hasChildren&&projections?.[id]?.values?.subagentCatalog?.some(child=>statuses.get(child.id)?.running??byId[child.id]?.running)){
+      // Only a known parent is a navigation target, never an aggregate child count.
+      working.push(row('agents'));
+    }else if(state==='done')unread.push(row(state));
+  }
+  return waiting.length||working.length||hasChildren?waiting.concat(working):unread;
+}
+function routeOps(props,item,rows,choose,selected){
+  if(!item)return;
+  if(selected!=null){
+    if(!props.openSession||!rows.some(row=>row.id===selected))return;
+    // The workspace-option pointer/key handler already captured the stage for this row.
+    choose(null);props.openSession(selected);return;
+  }
+  if(props.openSession&&rows.length>1){
+    props.sound?.('open');choose(String(item.workspaceId));return;
+  }
+  props.motion?.()?.captureStage();
+  if(props.openSession&&rows.length)props.openSession(rows[0].id);
+  else props.pickWorkspace(item.workspaceId);
+}
+// @endfork
+// @fork ops-session-picker
+// Limit summary subscriptions to the OPS strip, not the entire masthead and sidebar.
+function BackgroundOps({owner,items,ops,numbers,identity,marks,activity,counts,agentCounts,house,statuses}){
+  const {t,useSessions}=owner;
+  const [picker,setPicker]=React.useState(null);
+  const watch=!!(picker||ops.length);
+  const byId=useSessions(state=>watch?state.byId:null);
+  const watchChildren=watch&&Object.keys(agentCounts).length>0;
+  const projections=useSessions(state=>watchChildren?state.projectionsBySession:null);
+  const itemFor=id=>items.find(item=>String(item.workspaceId)===id);
+  const targets=(item,source=statuses)=>opsSessionTargets(item,source,byId,projections,agentCounts[item?.workspaceId]>0);
+  const open=(item,selected)=>routeOps(owner,item,targets(item,owner.statusSource?.getSnapshot()),setPicker,selected);
+  const target=picker==null?null:itemFor(picker),rows=target?targets(target):[];
+  const context=target?`${formatWorkspaceIndex(numbers[picker]??1)} / ${workspaceLabel(target)}`:'';
+  React.useEffect(()=>{if(picker!=null&&!target)setPicker(null);},[picker,target]);
+  const close=()=>{owner.sound?.('back');setPicker(null);};
+  return h(React.Fragment,null,
+    // @fork hud-stacked-label — session counts and child counts use different lines.
+    h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},h('i',null,'BGD'),h('b',null,'OPS')),
+      ops.length?ops.slice(0,OPS_VISIBLE).map(id=>{
+        const item=itemFor(id),state=activity[id],number=formatWorkspaceIndex(numbers[id]??1);
+        const children=state==='working'?agentCounts[id]:0,agents=children?`·${children} S.AGENT${children===1?'':'S'}`:'';
+        const {label,title}=hudOpSummary(state,house,counts[id],agents,number,workspaceLabel(item),t(`ws.${state}`));
+        const size=owner.openSession?targets(item).length:0,multi=size>1,expanded=picker===id;
+        const hint=title+' · '+(multi?`${t('ops.pick')} (${size})`:size?t('ops.open'):t('workspace'));
+        return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id],'--acid-ws-id-fore':state==='attention'?foreground(identity[id]):undefined},
+          title:hint,'aria-label':hint,'aria-haspopup':multi||expanded?'dialog':undefined,
+          'aria-expanded':multi||expanded?expanded:undefined,'aria-controls':expanded?'acid-ops-dialog':undefined,onClick:()=>open(item)},
+          h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number,multi?' ▾':''),h('span',null,label),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
+      }):h('span',{className:'acid-hud-quiet'},hudOpLabel('quiet',house)),
+      ops.length>OPS_VISIBLE?h('span',{className:'acid-hud-more'},`+${ops.length-OPS_VISIBLE}`):null),
+    // @endfork
+    target?h(NativeDialog,{id:'acid-ops-dialog',title:`BGD OPS · ${t('ops.pick')}`,label:`${t('ops.pick')} · ${context}`,closeLabel:t('ops.close'),
+      className:'acid-workspace-dialog acid-ops-dialog'+(rows.length<=2?' acid-ops-compact':''),onClose:close},
+      h('div',{className:'acid-ops-context',style:{'--acid-ws-id':identity[picker]}},context),
+      rows.length?rows.map(({id,title,state},index)=>{
+        const name=title||t('ops.untitled');
+        return h('button',{key:id,type:'button',className:'acid-workspace-option acid-ops-session','data-state':state,title:name,
+          onClick:()=>open(target,id)},
+          h('span',{className:'acid-workspace-number'},hudCount(index+1)),
+          h('span',{className:'acid-ops-detail'},h('strong',null,name),h('small',null,t(state==='agents'?'ops.agents':`ws.${state}`),' · ',String(id).slice(-6))),
+          h('span',{'aria-hidden':true},'↗'));
+      }):h('p',{role:'status'},t('ops.empty'))):null);
 }
 // @endfork
 // @fork hud-subagent-counts — a child can outlive its parent's turn. The four
@@ -275,7 +377,14 @@ function ContractPaused({faction,t,onRelease}){
 }
 function Masthead(props){
   const items=props.useWorkspaces(state=>state.items);
-  const current=props.useSessions(state=>Object.values(state.byId).find(session=>(session.retainedBy?.mainView??0)>0)?.id);
+  // @fork ops-session-target
+  const current=props.useSessions(({byId})=>{
+    const id=Object.values(byId).find(session=>(session.retainedBy?.mainView??0)>0)?.id;
+    return opsRootId(id,byId)??id;
+  });
+  const archived=props.useWorkspaces(state=>state.archivedSessionIds);
+  const opsItems=React.useMemo(()=>opsWorkspaces(items,archived),[items,archived]);
+  // @endfork
   const panel=props.usePanelInfo(state=>state.activePanelId),numbers=workspaceNumbers(items),ordered=sortByNumber(items,numbers),workspace=workspaceContext(items,current,numbers);
   const appearance=props.useAppearance();
   // Identity is resolved once for the whole list: the masthead paints the active workspace with it,
@@ -301,7 +410,6 @@ function Masthead(props){
   React.useEffect(()=>paletteOpen==='contract'&&!clearance?listenForClearance(()=>setClearance(true)):undefined,[paletteOpen,clearance]);
   // @fork release-surface — uncover the workspace, not a modal dialog.
   const releaseContract=()=>{
-    props.sound?.('release');
     setPaletteOpen(false);setPicker(false);setColorTarget(null);setContractPick(null);
     props.updateAppearance?.({faction:null});
   };
@@ -319,18 +427,18 @@ function Masthead(props){
   const accent=faction?factionPalettes(faction)[appearance.mode].accent:identityColor??null;
   const statusSource=props.statusSource??idleStatusSource;
   const statuses=React.useSyncExternalStore(statusSource.subscribe,statusSource.getSnapshot,statusSource.getSnapshot);
-  const activity=workspaceActivity(items,statuses);
+  const activity=workspaceActivity(opsItems,statuses);
   const ids=items.map(item=>String(item.workspaceId));
   const marks=React.useMemo(()=>workspaceMarks(ids,numbers,appearance.workspaceMarks),[ids.join('|'),JSON.stringify(numbers),appearance.workspaceMarks]);
   const tokenStore=props.tokenStore??EMPTY_TOKEN_STORE;
   const tokenView=React.useSyncExternalStore(tokenStore.subscribe,tokenStore.getSnapshot,tokenStore.getSnapshot);
   const shownId=workspace?String(workspace.workspaceId):null;
-  const shownItem=shownId?items.find(item=>String(item.workspaceId)===shownId):null;
+  const shownItem=shownId?opsItems.find(item=>String(item.workspaceId)===shownId):null;
   let running=0,waiting=0;
   for(const status of statuses.values?.()??[]){const rank=sessionActivityRank(status);if(rank===0)waiting++;else if(rank===1)running++;}
   // Keep the HUD number semantically aligned with its status label. A pending+running
   // session belongs to NEEDS YOU only; it is not counted again as RUNNING.
-  const sessionCounts=React.useMemo(()=>workspaceSessionCounts(items,statuses),[items,statuses]);
+  const sessionCounts=React.useMemo(()=>workspaceSessionCounts(opsItems,statuses),[opsItems,statuses]);
   // @fork hud-subagent-counts — poll the same ordered list that is rendered below.
   const [agentCounts,setAgentCounts]=React.useState({});
   // Activity only knows session statuses, so a workspace whose session stopped while children
@@ -356,8 +464,6 @@ function Masthead(props){
     return()=>{poller.dispose();clearInterval(timer);document.removeEventListener('visibilitychange',poller.poll);};
   },[]);
   // @endfork
-  // One to four agents: "·1 S.AGENT", "·2 S.AGENTS". Zero renders nothing at all.
-  const agentLabel=id=>{const count=liveActivity[id]==='working'?(agentCounts[id]??0):0;return count>0?`·${count} S.AGENT${count===1?'':'S'}`:'';};
   React.useLayoutEffect(()=>{const root=document.documentElement;root.setAttribute('data-acid-masthead','hud');return()=>root.removeAttribute('data-acid-masthead');},[]);
   React.useLayoutEffect(()=>{props.setWorkspaceAccent?.(accent);},[accent]);
   // Another workspace in front: the LED digits roll over with a run of ticks.
@@ -521,17 +627,8 @@ function Masthead(props){
           // Today's total with the live arrival rate beside it (dot-motion.js draws the meter).
           ?h('b',{className:'acid-hud-tokens'},h('span',null,value),h('canvas',{className:'acid-hud-rate','aria-hidden':true,ref:canvas=>props.dots?.()?.attachRate(canvas)}))
           :h('b',null,value)))),
-      // @fork hud-stacked-label — session counts and child counts use different lines.
-      h('div',{className:'acid-hud-ops'},h('span',{className:'acid-hud-label'},h('i',null,'BGD'),h('b',null,'OPS')),
-        ops.length?ops.slice(0,OPS_VISIBLE).map(id=>{
-          const state=liveActivity[id],number=formatWorkspaceIndex(numbers[id]??1),name=workspaceLabel(items.find(item=>String(item.workspaceId)===id));
-          const agents=agentLabel(id),{label,title}=hudOpSummary(state,opsHouse,sessionCounts[id],agents,number,name,props.t(`ws.${state}`));
-          return h('button',{key:id,type:'button',className:'acid-hud-op','data-state':state,style:{'--acid-ws-id':identity[id],'--acid-ws-id-fore':state==='attention'?foreground(identity[id]):undefined},title,'aria-label':title,onClick:()=>{
-            if(id===workspace?.workspaceId){props.goHome();return;}
-            props.motion()?.captureStage();props.pickWorkspace(id);
-          }},h(WorkspaceMark,{mark:marks[id],state,className:'acid-hud-op-mark'}),h('span',{className:'acid-hud-op-text'},h('b',null,number),h('span',null,label),agents?h('span',{className:'acid-hud-op-agents'},agents):null));
-        }):h('span',{className:'acid-hud-quiet'},hudOpLabel('quiet',opsHouse)),
-        ops.length>OPS_VISIBLE?h('span',{className:'acid-hud-more'},`+${ops.length-OPS_VISIBLE}`):null)),
+      // @fork ops-session-picker
+      h(BackgroundOps,{owner:props,items:opsItems,ops,numbers,identity,marks,activity:liveActivity,counts:sessionCounts,agentCounts,house:opsHouse,statuses})),
       // @endfork
     winChrome?h('div',{className:'acid-window-controls','data-acid-chrome':'vertical','data-acid-mac':macCaption&&!native?'true':undefined},
       // On macOS the desktop bridge offers no minimize or zoom channel at all, so those two

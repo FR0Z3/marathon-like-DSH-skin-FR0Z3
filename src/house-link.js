@@ -187,7 +187,7 @@ function stopLink(commit=false){
   clearTimeout(linkParcel);linkParcel=0;
   linkPlaying?.(commit);
 }
-function playFactionLink(key,{getMotion,onSwap,lang='zh'}={}){
+function playFactionLink(key,{getMotion,onSwap,lang='zh',sound}={}){
   stopLink();
   const returning=key===null,motion=getMotion?.()??'full',calm=motion==='quiet';
   const timeline=returning?(calm?RETURN_QUIET:RETURN_LINK):LINK;
@@ -198,6 +198,9 @@ function playFactionLink(key,{getMotion,onSwap,lang='zh'}={}){
   const hint=document.createElement('div');hint.className='acid-link-skip';hint.innerHTML=`<kbd>Esc</kbd> ${lang==='en'?'Skip':'跳过'}`;ov.append(canvas,hint);
   const S=returning?{display:'"Industrial GRID",sans-serif',mono:'"Industrial SIGNAL",monospace'}:linkSet(key,lang);
   S.calm=calm;
+  // @fork return-score-clock
+  let score=returning?returnScore(sound,timeline,calm):null;
+  // @endfork
   const draw=returning?returnFrame:linkFrame;
   let W,H,t=calm&&!returning?LINK.said-200:0,last=0,frame=0,swapped=false,over=false;
   const size=()=>{W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);S.dpr=Math.min(devicePixelRatio||1,1.5,2200/W);canvas.width=Math.round(W*S.dpr);canvas.height=Math.round(H*S.dpr);};
@@ -207,16 +210,20 @@ function playFactionLink(key,{getMotion,onSwap,lang='zh'}={}){
     over=true;cancelAnimationFrame(frame);clearTimeout(guard);
     removeEventListener('keydown',onKey,true);removeEventListener('resize',size);ov.removeEventListener?.('click',skip);
     if(linkPlaying===end)linkPlaying=null;
+    score?.stop();
     try{if(commit)swap();}finally{ov.remove();}
     if(commit&&!returning&&activeHouseLine&&getMotion?.()!=='off')linkParcel=setTimeout(()=>activeHouseLine?.send(),700);
   };
   const skip=()=>{if(returning)end();else if(t<LINK.seal)t=LINK.seal;};
-  const onKey=event=>{if(event.key==='Escape'&&!swapped){event.preventDefault();event.stopPropagation();skip();}};
+  const onKey=event=>{if(event.key==='Escape'&&(returning||!swapped)){event.preventDefault();event.stopPropagation();skip();}};
   const tick=now=>{
     if(over)return;
     if(getMotion?.()==='off'){end();return;}
     t+=Math.min(48,last?now-last:16);last=now;
     try{draw(c,W,H,t,S);}catch{end();return;}
+    // @fork return-score-clock — an audio device failure must not strand the contract.
+    try{score?.tick(t);}catch{score?.stop();score=null;}
+    // @endfork
     if(t>=timeline.swap)swap();
     if(t>=timeline.end){end();return;}
     if(!over)frame=requestAnimationFrame(tick);

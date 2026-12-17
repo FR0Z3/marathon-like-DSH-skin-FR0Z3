@@ -153,6 +153,10 @@ window.__ModuleLoader__.load({
     Object.assign(dictionaries.en, { ...FACTION_SLOGANS.en, 'contract': 'Contract', 'contract.pick': 'Choose contract', 'cs.custom': 'Custom', 'contract.paused': 'Under contract: custom colours and workspace icons are paused until you release it.', 'contract.title': 'Contract · choose an employer', 'contract.note': 'The alternative to Custom: under contract the faction decides the whole look and its own day or night; workspace colours pause. DpSk has its own day/night switch. Release to return to Custom.', 'contract.release': 'Release · back to Custom', 'contract.current': 'Current contract', 'contract.custom': 'Custom' });
     Object.assign(dictionaries.zh, { 'ws.color': '工作区颜色', 'ws.color.reset': '恢复默认', 'ws.working': '工作中', 'ws.done': '完成未读', 'ws.attention': '等待确认', 'sidebarStyle': '工作区样式', 'sidebarStyle.description': '切换后立即生效，并保留现有工作区和会话。', 'sidebarStyle.next': '新版色条', 'sidebarStyle.classic': '经典工作区' });
     Object.assign(dictionaries.en, { 'ws.color': 'Workspace color', 'ws.color.reset': 'Reset color', 'ws.working': 'Working', 'ws.done': 'Unread completion', 'ws.attention': 'Needs input', 'sidebarStyle': 'Workspace style', 'sidebarStyle.description': 'Applies immediately and keeps existing workspaces and conversations.', 'sidebarStyle.next': 'Color strips', 'sidebarStyle.classic': 'Classic workspaces' });
+    // @fork ops-session-open
+    Object.assign(dictionaries.zh, {'ops.open':'打开会话','ops.pick':'选择会话','ops.close':'关闭','ops.untitled':'未命名会话','ops.agents':'子智能体工作中','ops.empty':'这个工作区已没有待处理的会话。'});
+    Object.assign(dictionaries.en, {'ops.open':'Open session','ops.pick':'Choose session','ops.close':'Close','ops.untitled':'Untitled session','ops.agents':'Subagents running','ops.empty':'No sessions need attention in this workspace.'});
+    // @endfork
 
     Object.assign(dictionaries.zh, { 'cs.marks': '工作区图标', 'cs.markAuto': '按工作区编号生成' });
     Object.assign(dictionaries.en, { 'cs.marks': 'Workspace icon', 'cs.markAuto': 'Generated from the workspace id' });
@@ -340,6 +344,9 @@ window.__ModuleLoader__.load({
         syncAppearance();
       };
       function syncAppearance(snapshot = themeSnapshot()) {
+        // @fork release-handoff
+        if(view.sound!==preferences.sound)skinSound?.syncLevel();
+        // @endfork
         const mode = currentMode(snapshot);
         const palettes = effectivePalettes();
         // The needs-input signal is a user preference, not part of the company palette.
@@ -384,7 +391,8 @@ window.__ModuleLoader__.load({
       function updateAppearance(next) {
         if(next.faction===null && preferences.faction){
           const lang=document.documentElement.lang?.startsWith('en')?'en':'zh';
-          playFactionLink(null,{getMotion,lang,onSwap:()=>commitAppearance(next)});
+          if(getMotion()==='off')cueSound('release');
+          playFactionLink(null,{getMotion,lang,sound:skinSound,onSwap:()=>commitAppearance(next)});
         }else commitAppearance(next);
       }
       ctx.effect(()=>()=>stopLink(),`${ID}: contract films`);
@@ -727,7 +735,10 @@ window.__ModuleLoader__.load({
       ctx.effect(()=>playZoneIntro({getMotion,sound:skinSound,getPalette:()=>preferences.introPalette}),`${ID}: opening sequence`);
       // @endfork
       const register = (name, id, Component, extra = {}) => ctx.slots.inject(name, () => ctx.slots.register({ name, id, locale: NS, ...extra }, Component));
-      register('shell.overlay', 'industrial.masthead', props=>h(Masthead,{...props,tokenStore:activityStore,updateAppearance,hostRpc:(method,payload)=>ctx.connection.rpc.call('/api',method,payload),statusSource:workspaceStatus,sound:cueSound,dots:()=>dotMotion,useAppearance,setWorkspaceColor,setWorkspaceMark,setWorkspaceAccent,getMotion,paletteSettings:CanvasRow,setSidebarStyle:sidebarStyle=>updateAppearance({sidebarStyle}),motion:()=>motionController,toggleSidebar:()=>ctx.layout.toggleSidebar(),goHome:()=>ctx.layout.selectPanel(null),pickWorkspace:id=>ctx.uiWorkspace.openWorkspace(id).catch(()=>{})}), { order: -1000 });
+      // @fork ops-session-open — opening a workspace would create or reuse a blank instead.
+      register('shell.overlay', 'industrial.masthead', props=>h(Masthead,{...props,tokenStore:activityStore,updateAppearance,hostRpc:(method,payload)=>ctx.connection.rpc.call('/api',method,payload),statusSource:workspaceStatus,sound:cueSound,dots:()=>dotMotion,useAppearance,setWorkspaceColor,setWorkspaceMark,setWorkspaceAccent,getMotion,paletteSettings:CanvasRow,setSidebarStyle:sidebarStyle=>updateAppearance({sidebarStyle}),motion:()=>motionController,toggleSidebar:()=>ctx.layout.toggleSidebar(),goHome:()=>ctx.layout.selectPanel(null),pickWorkspace:id=>ctx.uiWorkspace.openWorkspace(id).catch(()=>{}),
+        openSession:typeof ctx.uiWorkspace.openSession==='function'?id=>ctx.uiWorkspace.openSession(id):null}), { order: -1000 });
+      // @endfork
       register('conversation.hero.brand.mark', 'industrial.hero', props=>h(HeroMark,{...props,useAppearance}), { priority: -50 });
       register('sidebar.footer.action', 'industrial.signature', AppearanceFooter, { order: 1000 });
       register('settings.header', 'industrial.settings-header', SettingsHeader, { priority: -50 });

@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'lib', 'client.js'), 'utf8');
 let api;
-vm.runInNewContext(source, { window: { __ModuleLoader__: { load: module => { api = module.factory(() => ({})); } } }, atob, setTimeout, clearTimeout, performance });
+vm.runInNewContext(source.replace("return { inject: ['slots'", "return { returnScore, RETURN_LINK, inject: ['slots'"), { window: { __ModuleLoader__: { load: module => { api = module.factory(() => ({})); } } }, atob, setTimeout, clearTimeout, performance });
 
 // Arrays made inside the sandbox have its own prototype; compare them as plain data.
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -63,6 +63,34 @@ test('every sound builds a graph that ends at the speakers, through the limiter'
     assert.equal(limit.connected[0].kind, 'destination');
     bank.dispose();
   }
+});
+
+test('return cues resume after unmute without replaying missed phrases, even on a late frame',()=>{
+  const parts=[],timeline=api.RETURN_LINK;let muted=true,fades=0;
+  const score=api.returnScore({bus:()=>muted?null:{fade:()=>fades++},play:(_,opt)=>parts.push(opt.options.part)},timeline,false);
+  score.tick(0);score.tick(735);muted=false;score.tick(timeline.read-1);
+  assert.deepEqual(parts,[]);score.tick(timeline.read);score.tick(timeline.read+1);score.tick(timeline.lock);
+  score.stop();score.stop();score.tick(timeline.swap);
+  assert.deepEqual(parts,['bytes','lock']);assert.equal(fades,1);
+});
+
+test('the return score uses the film clock, one cancellable bus and no decoded samples',()=>{
+  assert.ok(api.SFX_NAMES.includes('return'));
+  const {Context,made,started}=fakeAudio();let level='off';
+  const bank=api.createSoundBank({Context,getLevel:()=>level});
+  assert.equal(bank.play('return'),false);assert.equal(bank.context,null);
+  level='quiet';const bus=bank.bus();
+  for(const part of ['restore','home','bytes','terminal','lock','ready','lift','settle']){
+    const first=started.length,base=made.length;
+    assert.ok(bank.play('return',{bus,options:{part},throttle:0}),part);
+    assert.ok(started.length>first,part);
+    assert.ok(made.slice(base).some(n=>n.connected.includes(bus.node)),part);
+    if(part==='bytes')assert.deepEqual(started.slice(first).map(([,t])=>Math.round(1000*(t-1.005))),[0,20,80,120]);
+  }
+  assert.equal(bank.context.decodes,undefined);
+  const master=bus.node.connected[0],levels=[];master.gain.setTargetAtTime=g=>levels.push(g);
+  for(level of ['full','quiet','off'])bank.syncLevel();
+  assert.deepEqual(levels,[.5,.2,0]);bank.dispose();
 });
 
 test('interface cuts share a decode, include three choices and leave a gap between cues', async () => {

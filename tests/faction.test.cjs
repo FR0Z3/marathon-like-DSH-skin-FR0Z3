@@ -228,6 +228,30 @@ test('release click, Escape, off, withdrawal, replacement and reduced motion nev
   }
 });
 
+test('03H score follows the painted film, uses a separate HOME cut in quiet, and stops on every exit',()=>{
+  for(const how of ['full','quiet','off','escape','after-swap','replace','withdraw','reduce','muted','audio-error']){
+    const {api:own,run,body,listeners}=drawingApi(),heard=[];let swaps=0,fades=0,opens=0;
+    const bus={fade:()=>fades++},sound={bus(){opens++;return how==='muted'?null:bus;},play(name,opt){
+      if(how==='audio-error')throw new Error('output device gone');
+      heard.push([name,opt.options.part,opt.bus===bus]);
+    }};
+    let mode=['quiet','off'].includes(how)?how:'full';
+    own.playFactionLink(null,{getMotion:()=>mode,sound,onSwap:()=>swaps++});
+    assert.equal(opens,0,'wait for first paint');run(650);
+    if(how==='after-swap')run(2660);
+    if(how==='escape'||how==='after-swap')listeners.keydown({key:'Escape',preventDefault(){},stopPropagation(){}});
+    if(how==='replace')own.playFactionLink('cyac',{getMotion:()=>'off',sound});
+    if(how==='withdraw')own.stopLink();
+    if(how==='reduce')mode='off';
+    run(3900);
+    const parts=how==='quiet'?['home','settle']:['off','muted','audio-error'].includes(how)?[]:
+      ['full','after-swap'].includes(how)?['restore','home','bytes','terminal','lock','ready',...(how==='full'?['lift']:[])]:['restore'];
+    assert.deepEqual(heard,parts.map(part=>['return',part,true]),how);
+    assert.equal(fades,['off','muted'].includes(how)?0:1,how);
+    assert.equal(swaps,['replace','withdraw'].includes(how)?0:1,how);assert.equal(body.length,0,how);
+  }
+});
+
 test('03H: one smooth aperture, a delayed echo per HOME lane, no extra beat',()=>{
   const {api:own,context}=drawingApi(),{lock,seal,lift}=own.RETURN_LINK;
   const peaks=[0,0,0,0],times=[0,0,0,0];let prev=0;
