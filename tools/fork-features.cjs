@@ -638,8 +638,8 @@ const FORK_FEATURES = [
     summary: '归还声按实际动画帧推进，跳过、替换和撤销时淡出',
   },
   {
-    id: 'release-return-sound', file: 'src/sound.js', marker: "bank.play('return',{bus,options:{part},throttle:0})", upstream: 'no', restore: '2f2b1be',
-    summary: '解约归还动画的原创 Marathon 风格返回音效，跟随静音和动效跳过',
+    id: 'release-return-sound', file: 'src/sound.js', marker: "bank.play('return',{bus,options:{part},throttle:0})", upstream: 'no', restore: '49d5f81',
+    summary: '解约归还动画的原创返回音效与泄压下的滑轨尾音，跟随静音和动效跳过',
   },
   {
     id: 'echo-build', file: 'tools/build.cjs', marker: "'ground-scenes', 'dpsk-echo', 'return-film'", upstream: 'no', restore: '44e136c',
@@ -667,7 +667,7 @@ const FORK_FEATURES = [
   },
   {
     id: 'intro-palette-boot', file: 'src/client.js',
-    marker: 'getPalette:()=>preferences.introPalette', upstream: 'no', restore: 'd6a89ce',
+    marker: 'getPalette:()=>preferences.introPalette', upstream: 'no', restore: '49d5f81',
     summary: '启动动画按设置取色：跟随合约或固定经典 ultramarine',
   },
   {
@@ -709,6 +709,35 @@ const FORK_FEATURES = [
   {
     id: 'menu-glyph-option', file: 'src/menus.css', marker: 'html[data-acid-chrome=marathon][data-acid-menu-glyph=off]', upstream: 'no', restore: '09f0722',
     summary: 'menu decoration can follow the host icon, always show, or be off',
+  },
+  // ---- Relay / 01B ----
+  {
+    id: 'relay-prefs', file: 'src/client.js', marker: "const INTRO_STYLE_PREF = 'dsh-industrial-acid-skin:intro-style';", upstream: 'no', restore: '49d5f81',
+    summary: '启动样式单独持久化、跨窗口同步，未设置和无效值都回退 ZONE',
+  },
+  {
+    id: 'relay-row', file: 'src/client.js', marker: 'value:state.introStyle,onChange', upstream: 'no', restore: '49d5f81',
+    summary: '通用设置的启动动画样式、动效与静音提示',
+  },
+  {
+    id: 'relay-boot', file: 'src/client.js', marker: 'return playRelayIntro({...opening,style:preferences.introStyle', upstream: 'no', restore: '49d5f81',
+    summary: '启动时只播放一次选中的 ZONE 或 Relay，切换选项不打断会话',
+  },
+  {
+    id: 'relay-common', file: 'src/zone-intro.js', marker: 'function readIntroIdentity(){', upstream: 'no', restore: '49d5f81',
+    summary: '两套开场共享工作区编号、合约和标题栏取色逻辑',
+  },
+  {
+    id: 'relay-film', file: 'src/relay-intro.js', marker: 'function playRelayIntro({', upstream: 'no', restore: '49d5f81',
+    summary: 'Relay 01B 三层标志、64 地址寻址、像素鲸及展开至真实工作台',
+  },
+  {
+    id: 'relay-sound', file: 'src/sound.js', marker: "'relay-b5':relayScore('__RELAY_B5_OGG__')", upstream: 'no', restore: '49d5f81',
+    summary: 'B5 与 B3 单独解码，按开场时钟追帧并取消迟到的声轨',
+  },
+  {
+    id: 'relay-build', file: 'tools/build.cjs', marker: ".replace('__RELAY_B3_OGG__'", upstream: 'no', restore: '49d5f81',
+    summary: '构建时嵌入 Relay 画面及两版立体声母带',
   },
 ];
 
