@@ -419,7 +419,7 @@ function createAcceptedMotionController(getMotion) {
   function feedback(button, kind='press') {
     // @fork settings-flash — the settings section rail is a tab row, not a key. Its press fill covered
     // the whole rail cell on every section switch and read as the page blinking.
-    if(kind==='press'&&button.closest?.('.AnXs9G_nav'))return;
+    if(kind==='press'&&button.closest?.(moduleSelector('.AnXs9G_nav')))return;
     // @endfork
     // @fork lazy-button-layers — decoration first, like upstream: the layer is built here for any
     // hovered button, and a hover the skin never animates bails before running a frame.

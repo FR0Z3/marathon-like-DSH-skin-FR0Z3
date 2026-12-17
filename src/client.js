@@ -311,7 +311,13 @@ window.__ModuleLoader__.load({
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)');
       const getMotion=()=>reduce?.matches?'off':preferences.motion;
       // Interface sounds: one bank for the skin, opened by the effect below; anything may ask it for a cue.
-      let skinSound=null;const cueSound=name=>skinSound?.play(name);
+      let skinSound=null,linkBus=null;
+      const cueSound=name=>{
+        // A skipped contract reaches the seal while the scanner can still be running.
+        if(name==='seal'){linkBus?.fade();linkBus=null;}
+        if(name==='link')linkBus=skinSound?.bus();
+        skinSound?.play(name,{bus:name==='link'?linkBus:null});
+      };
       let motionController;
       const height = Number.isFinite(config.mastheadHeight) ? Math.max(96, Math.min(260, config.mastheadHeight)) : 128;
       let refreshTokens, ownedStyle, ownedPaletteStyle;
@@ -706,7 +712,7 @@ window.__ModuleLoader__.load({
       ctx.effect(()=>{const line=createHouseLine({getMotion});return()=>line.dispose();},`${ID}: contract line`);
       ctx.effect(()=>installHouseClearance(),`${ID}: contract layer clears the session panel`);
       // DSH 0.3's native model menu keeps the terminal's sounds: a tick for a cell, a blip for a choice.
-      ctx.effect(()=>{const onClick=event=>{const item=event.target?.closest?.('[data-model-menu] :is([role=menuitem],[role=menuitemradio])');if(!item)return;try{window.dispatchEvent?.(new CustomEvent('acid-sound',{detail:{name:item.getAttribute('role')==='menuitemradio'?'blip':'tick'}}));}catch{}};document.addEventListener?.('click',onClick,true);return()=>document.removeEventListener?.('click',onClick,true);},`${ID}: model menu sounds`);
+      ctx.effect(()=>{const onClick=event=>{const item=event.target?.closest?.('[data-model-menu] :is([role=menuitem],[role=menuitemradio])');if(!item||item.matches(':disabled,[aria-disabled=true]'))return;try{window.dispatchEvent?.(new CustomEvent('acid-sound',{detail:{name:item.getAttribute('role')==='menuitemradio'?'blip':'tick'}}));}catch{}};document.addEventListener?.('click',onClick,true);return()=>document.removeEventListener?.('click',onClick,true);},`${ID}: model menu sounds`);
       let dotMotion;
       ctx.effect(()=>{dotMotion=createDotMotion({getMotion,statusSource:workspaceStatus});return()=>{dotMotion.dispose();dotMotion=undefined;};},`${ID}: dot-matrix motion`);
       ctx.effect(()=>{marathonDirector=createMarathonDirector({getMotion,getScope:()=>marathonStore.get().scope});const dispose=installMarathonProtocol({store:marathonStore,director:marathonDirector});return()=>{dispose();marathonDirector=undefined;};},`${ID}: secret terminal protocol`);
@@ -715,7 +721,8 @@ window.__ModuleLoader__.load({
         // Other parts of the skin (the field terminal) ask for a sound by event.
         const onCue=event=>{const detail=event.detail,name=typeof detail==='string'?detail:detail?.name;if(name)skinSound?.play(name,{variation:detail?.variation});};
         window.addEventListener?.('acid-sound',onCue);
-        return()=>{window.removeEventListener?.('acid-sound',onCue);stop();skinSound?.dispose();skinSound=null;};},`${ID}: interface sounds`);
+        return()=>{window.removeEventListener?.('acid-sound',onCue);stop();linkBus=null;skinSound?.dispose();skinSound=null;};},`${ID}: interface sounds`);
+      ctx.inject(['sessions'], child=>child.effect(()=>installGoalSounds(skinSound,child.sessions?.list),`${ID}: goal sounds`));
       // @fork intro-palette-boot — a pinned classic palette keeps the boot sequence away from the contract.
       ctx.effect(()=>playZoneIntro({getMotion,sound:skinSound,getPalette:()=>preferences.introPalette}),`${ID}: opening sequence`);
       // @endfork

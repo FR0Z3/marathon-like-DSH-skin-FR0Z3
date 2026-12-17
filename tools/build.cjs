@@ -53,6 +53,8 @@ const source = fs.readFileSync(path.join(root, 'src/client.js'), 'utf8')
   ].map(name => fs.readFileSync(path.join(root, 'src', name + '.js'), 'utf8')).join('\n'))
   // @endfork
   .replace('/*__TOKEN_ACTIVITY_CORE__*/', fs.readFileSync(path.join(root, 'src/token-activity-core.js'), 'utf8').replace(/^export /gm, '') + '\n' + fs.readFileSync(path.join(root, 'src/token-activity.js'), 'utf8'))
+  .replace('__INTERFACE_OGG__', () => fs.readFileSync(path.join(root, 'assets/interface.ogg')).toString('base64'))
+  .replace('__ZONE_ENTRY_OGG__', () => fs.readFileSync(path.join(root, 'assets/zone-entry.ogg')).toString('base64'))
   .replace('"__SKIN_CSS__"', JSON.stringify(css))
   .replace('"__MASTHEAD_SVG__"', JSON.stringify(svg));
 // Every module prefix the stylesheet is authored against. The runtime refuses to paint a

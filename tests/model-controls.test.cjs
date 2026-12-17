@@ -179,7 +179,7 @@ function panelHarness(mode='classic') {
     ResizeObserver: class { observe() {} disconnect() {} }, devicePixelRatio: 1,
   });
   const props = { locked: false, available: true, directory: undefined, load() {}, t: key => key,
-    useAppearance: () => ({ mode: 'day', effortPanel: mode, effectiveMotion: 'full', palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
+    useAppearance: () => ({ mode: 'day', effortPanel: mode, effectiveMotion: 'full', modelList: 'flat', providerStripe: 'auto', providerColors: {}, palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
   const find = (node, predicate) => { if (!node || typeof node !== 'object') return undefined; if (predicate(node)) return node; for (const child of node.children || []) { const hit = find(child, predicate); if (hit) return hit; } };
   const render = () => { cursor = 0; return (mode==='classic'?api.IndustrialModelControls:api.CorePanel)(props); };
   const flush = () => { for (const fn of effects.splice(0)) fn(); };
