@@ -171,8 +171,8 @@ window.__ModuleLoader__.load({
     // @fork ops-session-open
     Object.assign(dictionaries.zh,{'ops.unread':'未读'});
     Object.assign(dictionaries.en,{'ops.unread':'Unread'});
-    Object.assign(dictionaries.zh, {'ops.open':'打开会话','ops.pick':'选择会话','ops.close':'关闭','ops.untitled':'未命名会话','ops.agents':'子智能体工作中','ops.empty':'这个工作区已没有待处理的会话。'});
-    Object.assign(dictionaries.en, {'ops.open':'Open session','ops.pick':'Choose session','ops.close':'Close','ops.untitled':'Untitled session','ops.agents':'Subagents running','ops.empty':'No sessions need attention in this workspace.'});
+    Object.assign(dictionaries.zh, {'ops.open':'打开会话','ops.pick':'选择会话','ops.close':'关闭','ops.untitled':'未命名会话','ops.agents':'子智能体工作中','ops.empty':'这个工作区已没有待处理的会话。','ops.subagent':'个子智能体正在运行','ops.subagents':'个子智能体正在运行'});
+    Object.assign(dictionaries.en, {'ops.open':'Open session','ops.pick':'Choose session','ops.close':'Close','ops.untitled':'Untitled session','ops.agents':'Subagents running','ops.empty':'No sessions need attention in this workspace.','ops.subagent':'subagent running','ops.subagents':'subagents running'});
     // @endfork
 
     Object.assign(dictionaries.zh, { 'cs.marks': '工作区图标', 'cs.markAuto': '按工作区编号生成' });
