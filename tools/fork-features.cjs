@@ -739,6 +739,22 @@ const FORK_FEATURES = [
     id: 'relay-build', file: 'tools/build.cjs', marker: ".replace('__RELAY_B3_OGG__'", upstream: 'no', restore: '49d5f81',
     summary: '构建时嵌入 Relay 画面及两版立体声母带',
   },
+  {
+    id: 'agent-sound-events', file: 'src/sound.js', marker: 'function statusSoundEvents(previous,next,ignore,allowChildDone=false,isAgentDone=()=>false)', upstream: 'no', restore: '71aff95',
+    summary: '子智能体完成音效可选放行，启动和等待提示仍不打扰主会话',
+  },
+  {
+    id: 'agent-sound-goal', file: 'src/sound.js', marker: 'function installGoalSounds(bank,list,getAgentSound=()=> \'off\',isAgentDone=summary=>summary?.origin===\'subagent\')', upstream: 'no', restore: '71aff95',
+    summary: '目标完成路径同样按子智能体完成音效开关决定是否播放',
+  },
+  {
+    id: 'agent-sound-pref', file: 'src/client.js', marker: "const AGENT_SOUND_PREF = 'dsh-industrial-acid-skin:agent-sound';", upstream: 'no', restore: '71aff95',
+    summary: 'Fork 专属子智能体完成音效开关，默认关闭并跨窗口同步',
+  },
+  {
+    id: 'agent-sound-row', file: 'src/client.js', marker: 'id:`${prefix}-agent-sound`', upstream: 'no', restore: '71aff95',
+    summary: '设置页 Fork 专属组中的子智能体完成音效选择器',
+  },
 ];
 
 // Files scanned for @fork/@endfork markers. Kept here so the tool and the test agree on the list.
