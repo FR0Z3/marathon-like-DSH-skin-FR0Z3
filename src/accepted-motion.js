@@ -196,7 +196,10 @@ function createAcceptedMotionController(getMotion) {
         parent.append(node);current.nodes.push(node);return node;
       }
     };
-    runs.add(current);current.at(duration,()=>{if(current.finishDeferred)return;current.finish();});return current;
+    runs.add(current);
+    // Keep the deadline handle: the reveal phase re-arms it from the moment the exit really starts.
+    current.finishTimer=setTimeout(()=>{if(current.finishDeferred)return;current.finish();},duration);current.timers.push(current.finishTimer);
+    return current;
   }
   function excluded(node) { return node?.closest?.('[data-acid-motion-owned],.acid-fx'); }
   // Mask v3, the print slab: the shutter stays, but every column is printed from the one workspace
@@ -207,7 +210,9 @@ function createAcceptedMotionController(getMotion) {
     const previous=surfaces.get(node);previous?.finish(false);
     const motion=getMotion();
     if(!node||motion==='off'||disposed){done();return;}
-    const quiet=motion==='quiet',cols=quiet?1:(MASK_COLUMNS[kind]??1),pace=MASK_TIMING[cols],scale=quiet?.6:1;
+    // A hover card is the smallest event: a shorter shutter keeps the reveal quick while it still
+    // covers and pushes out; every larger event keeps the accepted column pacing below.
+    const hover=kind==='hover',quiet=motion==='quiet',cols=quiet?1:(MASK_COLUMNS[kind]??1),pace=hover?{enter:45,hold:10,exit:70}:MASK_TIMING[cols],scale=quiet?.6:1;
     // @fork hold-presets-mask — a workspace mask holds as long as the card, so the two stay in step.
     const enter=Math.round(pace.enter*scale),hold=kind==='workspace'?workspaceHold(acceptedDuration('workspace',motion)):Math.round(pace.hold*scale),exit=Math.round(pace.exit*scale),stagger=quiet?0:MASK_STAGGER;
     // @endfork
@@ -251,12 +256,19 @@ function createAcceptedMotionController(getMotion) {
     current.at(coveredAt,()=>{node.dataset.acidMaskPhase='covered';});
     current.at(revealAt,()=>{
       node.dataset.acidMaskPhase='reveal';
+      const exitEnd=exit+(cols-1)*stagger;
       // Issue #17: a long task can delay this callback past its deadline, so the reveal animation
       // is created only to be cancelled by the run timer in the same batch. Give the exit the
       // frames it never got by re-arming the finish instead of letting it fire immediately.
       if(performance.now()-startedAt>revealAt+16){
         current.finishDeferred=true;
-        current.at(exit+(cols-1)*stagger+32,()=>current.finish());
+        clearTimeout(current.finishTimer);
+        current.at(exitEnd+32,()=>current.finish());
+      }else if(current.finishTimer!==undefined){
+        // Timer callbacks routinely run a few ms late. Measure the push-out from this callback,
+        // not from mask creation, so the exit is never clipped before its own duration elapses.
+        clearTimeout(current.finishTimer);
+        current.at(exitEnd,()=>current.finish());
       }
       // one-frame tear on the ink column as the slab leaves
       const hud=columns.find(column=>column.dataset.face==='hud')?.querySelector?.('.acid-mask-hud');
@@ -490,8 +502,9 @@ function createAcceptedMotionController(getMotion) {
     // @fork lazy-button-layers — eager work is the class only (a write with no style read); the
     // overlay layer is built on first hover or press by decorateButton() in feedback().
     if(root.matches('button'))markButton(root);
-    if(root.matches(composerSelector()))decorateComposer(root);
-    for(const node of root.querySelectorAll('button,'+composerSelector())){
+    const composer=composerSelector();
+    if(root.matches(composer))decorateComposer(root);
+    for(const node of root.querySelectorAll('button,'+composer)){
       if(node.localName==='button')markButton(node);else decorateComposer(node);
     }
     // @endfork

@@ -140,6 +140,7 @@ html[data-acid-chrome] .acid-dialog.acid-ops-dialog{overflow:auto;overscroll-beh
 .acid-ops-session:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .acid-ops-detail{display:grid;gap:5px;min-width:0}
 .acid-ops-detail small{font:11px/1.3 var(--acid-mono);overflow-wrap:anywhere}
+.acid-ops-session[data-unread] .acid-ops-detail strong::before{content:"";display:inline-block;vertical-align:.12em;width:.48em;height:.48em;margin-inline-end:.55em;border-radius:50%;background:currentColor}
 .acid-ops-session[data-state=attention] small{justify-self:start;background:var(--mf-paper);color:var(--mf-ink);padding:1px 4px}
 /* @endfork */
 .acid-workspace-swatch{width:34px;height:34px;padding:0;background:var(--acid-ws-id);border:1px solid var(--acid-rule);opacity:.72;cursor:pointer;transition:opacity .12s ease,border-color .12s ease}

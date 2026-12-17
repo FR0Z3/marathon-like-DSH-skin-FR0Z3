@@ -69,6 +69,7 @@ test('initialization, row readout, whale and actual prompt occur on separate bea
   const S=api.relayIntroSet({ordinal:17,skipLabel:'跳过',faction:'dpsk'});
   function frame(t){const c=commands();api.relayIntroFrame(c.g,1280,720,t,S);assert.equal(c.depth(),0);return c;}
   assert.ok(frame(.22).text.includes('LNK_INIT'));
+  assert.ok(frame(.55).text.includes('跳过'));
   for(const t of [.59,.81,1.23,1.48,1.71,2.34,2.93,3.624])assert.equal(frame(t).paths.length,0);
   const writing=frame(2.57);assert.ok(writing.text.includes('ROUTING'));assert.ok(writing.text.includes('WS017'));
   assert.ok(writing.text.includes('DpSk'));assert.ok(writing.text.includes('跳过'));
@@ -91,7 +92,7 @@ test('the exit samples the frozen board, then leaves a completely transparent fr
 });
 
 // Exercise only the effect's clock, event ownership and disposal. No UI or audio device is opened.
-function clock({motion='full',style='relay-b5',hidden=false}={}){
+function clock({motion='full',style='relay-b5',hidden=false,headerAt=900}={}){
   const doc=new EventTarget(),keys=new EventTarget(),canvas=new EventTarget(),commandsLog=commands(),played=[];
   let now=0,raf,guard,attached=false,fades=0,buses=0,caption=false;
   Object.assign(canvas,{style:{},getContext:()=>commandsLog.g,setAttribute(){},remove(){attached=false;}});
@@ -102,12 +103,26 @@ function clock({motion='full',style='relay-b5',hidden=false}={}){
     addEventListener:(k,f)=>keys.addEventListener(k,f),removeEventListener:(k,f)=>keys.removeEventListener(k,f),
     setTimeout:fn=>{guard=fn;return 2;},clearTimeout:()=>{guard=null;}});
   const sound={bus(){buses++;return {fade(){fades++;}};},play:(name,opts)=>played.push([name,opts])};
-  const stop=skin.playRelayIntro({style,sound,getMotion:()=>motion,read:()=>({ordinal:now<900?0:42})});
+  const stop=skin.playRelayIntro({style,sound,getMotion:()=>motion,read:()=>({ordinal:now<headerAt?0:42})});
   return {stop,played,text:commandsLog.text,doc,canvas,keys,guard:()=>guard(),setMotion:m=>motion=m,
     state:()=>({attached,caption,raf:!!raf,guard:!!guard,buses,fades}),
     run(...times){for(const ms of times){now=ms;const f=raf;raf=null;f?.(ms);}}};
 }
 const idle={attached:false,caption:false,raf:false,guard:false,buses:0,fades:0};
+const keydown=(key,props={})=>Object.assign(new Event('keydown',{cancelable:true}),{key,...props});
+test('Relay keeps looking for a late workspace through the terminal handshake',()=>{
+  const c=clock({headerAt:4250});c.run(16,32,48,64,80,3800,4000,4300);
+  assert.ok(c.text.includes('USER@DSH_WS042:~>'));assert.ok(c.text.includes('ROUTED TO WS042'));c.stop();
+});
+test('ordinary keys skip but reload, shortcuts and IME input stay with the host',()=>{
+  for(const key of ['Escape','a',' ','Enter']){
+    const c=clock();
+    for(const event of [keydown('F5'),keydown('r',{ctrlKey:true}),keydown('Shift'),keydown('a',{isComposing:true}),keydown('AudioVolumeUp')]){
+      assert.ok(c.keys.dispatchEvent(event));assert.ok(c.state().attached);
+    }
+    assert.equal(c.keys.dispatchEvent(keydown(key)),false);assert.deepEqual(c.state(),idle);
+  }
+});
 test('off or hidden does nothing; quiet motion shows only a brief silent still',()=>{
   for(const opts of [{motion:'off'},{hidden:true}])assert.deepEqual(clock(opts).state(),idle);
   const q=clock({motion:'quiet'});q.run(16,350);assert.equal(q.state().attached,true);assert.ok(q.text.includes('LINKED'));
@@ -120,19 +135,19 @@ test('skip, motion change, backgrounding, timeout and teardown remove input and 
       c.run(568,1950,2750);assert.equal(c.played.length,1);assert.equal(c.played[0][0],'relay-b3');
       assert.equal(c.played[0][1].options.elapsed(),2.182);assert.ok(c.text.includes('WS042'));
     }
-    if(action==='key'||action==='early')assert.equal(c.keys.dispatchEvent(new Event('keydown',{cancelable:true})),false);
+    if(action==='key'||action==='early')assert.equal(c.keys.dispatchEvent(keydown('Escape')),false);
     if(action==='pointer')c.canvas.dispatchEvent(new Event('pointerdown'));
     if(action==='hidden'){c.doc.hidden=true;c.doc.dispatchEvent(new Event('visibilitychange'));}
     if(action==='off'){c.setMotion('off');c.run(2800);}
     if(action==='guard')c.guard();if(action==='unload')c.stop();
     const n=action==='early'?0:1;assert.deepEqual(c.state(),{...idle,buses:n,fades:n},action);
     c.stop();assert.equal(c.state().fades,n);
-    assert.ok(c.keys.dispatchEvent(new Event('keydown',{cancelable:true})));
+    assert.ok(c.keys.dispatchEvent(keydown('a')));
   }
 });
 test('the keyboard belongs to the real desk during the final sound tail',()=>{
   const c=clock();c.run(16,32,48,64,80,5305);assert.equal(c.played[0][0],'relay-b5');
   assert.equal(c.state().attached,false);assert.equal(c.state().caption,false);
-  assert.ok(c.keys.dispatchEvent(new Event('keydown',{cancelable:true})));assert.equal(c.state().fades,0);
+  assert.ok(c.keys.dispatchEvent(keydown('a')));assert.equal(c.state().fades,0);
   c.run(5580);assert.deepEqual(c.state(),{...idle,buses:1,fades:1});
 });

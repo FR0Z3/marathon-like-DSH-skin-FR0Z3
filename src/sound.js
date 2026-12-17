@@ -1,6 +1,9 @@
 // Web Audio percussion and voice, with embedded stereo tracks for the interface and map.
 const SOUND_LEVEL=Object.freeze({full:.5,quiet:.2,off:0});
 function normalizeSound(value){return typeof value==='string'&&Object.hasOwn(SOUND_LEVEL,value)?value:'full';}
+// Fork-only sound bank choice: the ported 3.6 recorded cues (default) or the synthesized 3.5.1 set.
+const SOUND_STYLES=Object.freeze(['3.6','3.5.1']);
+function normalizeSoundStyle(value){return value==='3.5.1'?'3.5.1':'3.6';}
 const SFX_NOISE=new WeakMap(),SFX_CURVE=new WeakMap();
 // @fork relay-sound
 // Each launch plays one cut once. Never decode the other one or retain either PCM buffer.
@@ -238,6 +241,47 @@ const SFX={
 };
 const SFX_NAMES=Object.freeze(Object.keys(SFX));
 
+// The 3.5.1 synthesized interface set, kept as a fork-only alternative. Every shared cue uses the
+// pre-3.6 recipe; cues introduced by 3.6 (recorded interface cuts, opening voices, relay tracks)
+// stay on the current bank because 3.5.1 never had them.
+const SFX_351={
+  // A key press on a terminal.
+  tick(ac,o,t,v){sfxHiss(ac,o,t,{dur:.014,gain:.5,type:'highpass',f0:3400,offset:v});sfxTone(ac,o,t,{f0:2100+v*900,dur:.016,gain:.14});},
+  // One block of the snake lighting up: a stepped pitch per block, so the wipe reads as a run of data.
+  blip(ac,o,t,v){const f=880+Math.round(v*7)*110;sfxTone(ac,o,t,{f0:f,f1:f*1.5,glide:.02,dur:.06,gain:.24,crush:true});sfxTone(ac,o,t,{type:'sine',f0:f*2,dur:.04,gain:.1});sfxHiss(ac,o,t,{dur:.012,gain:.3,type:'highpass',f0:5000,offset:v});},
+  // A hard cut closer in: sub drop and a crushed knock.
+  thud(ac,o,t,v){sfxTone(ac,o,t,{type:'sine',f0:110,f1:34,glide:.22,dur:.34,gain:.85,attack:.003});sfxTone(ac,o,t,{f0:220,f1:70,glide:.05,dur:.06,gain:.1,crush:true});sfxHiss(ac,o,t,{dur:.05,gain:.26,type:'lowpass',f0:1800,f1:300,offset:v});},
+  // The card arriving out of black.
+  boom(ac,o,t){sfxTone(ac,o,t,{type:'sine',f0:62,f1:31,glide:1.4,dur:1.6,gain:.7,attack:.01});sfxTone(ac,o,t,{type:'triangle',f0:124,f1:62,glide:1,dur:.9,gain:.14,attack:.01});sfxHiss(ac,o,t,{dur:1.3,gain:.1,type:'lowpass',f0:900,f1:120,attack:.05});sfxTone(ac,o,t+.02,{type:'sine',f0:1760,dur:.5,gain:.025,attack:.01});},
+  // The map reading in: a burble of random terminal tones.
+  scan(ac,o,t,v){let s=v||.37;for(let i=0;i<14;i++){s=(s*9301+.49297)%1;sfxTone(ac,o,t+i*.034+(i%3)*.004,{f0:520+Math.round(s*12)*130,dur:.022,gain:.1,crush:true});}},
+  // A mark found on the map.
+  ping(ac,o,t){sfxTone(ac,o,t,{type:'sine',f0:1480,dur:.24,gain:.26});sfxTone(ac,o,t+.09,{type:'sine',f0:1975,dur:.2,gain:.14});},
+  hum(ac,o,t,v,{dur=2.6}={}){sfxDrone(ac,o,t,{f:55,dur,gain:.06,cutoff:280});},
+  // The image breaking from the bottom up.
+  crumble(ac,o,t,v){sfxHiss(ac,o,t,{dur:.34,gain:.5,type:'bandpass',f0:3200,f1:260,q:.9,offset:v});for(let i=0;i<9;i++)sfxTone(ac,o,t+i*.024,{f0:1400-i*120,dur:.018,gain:.1,crush:true});sfxTone(ac,o,t,{type:'sine',f0:70,f1:40,dur:.3,gain:.32});},
+  // The orange wipe rising across the screen.
+  sweep(ac,o,t,v){
+    const s=ac.createOscillator(),lp=ac.createBiquadFilter(),g=sfxEnvelope(ac,t,.22,.03,.55);
+    s.type='sawtooth';s.frequency.setValueAtTime(110,t);s.frequency.exponentialRampToValueAtTime(880,t+.5);
+    lp.type='lowpass';lp.Q.value=6;lp.frequency.setValueAtTime(300,t);lp.frequency.exponentialRampToValueAtTime(6000,t+.5);
+    s.connect(lp);lp.connect(g);g.connect(o);s.start(t);s.stop(t+.65);
+    sfxHiss(ac,o,t,{dur:.5,gain:.08,type:'highpass',f0:800,f1:8000,attack:.3,offset:v});
+  },
+  // Into the zone: the last block lands.
+  lock(ac,o,t){sfxTone(ac,o,t,{f0:880,dur:.035,gain:.2,crush:true});sfxTone(ac,o,t+.045,{f0:1320,dur:.06,gain:.18,crush:true});sfxTone(ac,o,t,{type:'sine',f0:90,f1:45,dur:.18,gain:.36});},
+  // A message goes out.
+  send(ac,o,t,v){sfxTone(ac,o,t,{f0:520,dur:.04,gain:.2,crush:true});sfxTone(ac,o,t+.045,{f0:780,dur:.06,gain:.2,crush:true});sfxTone(ac,o,t,{type:'sine',f0:140,f1:60,dur:.12,gain:.3});sfxHiss(ac,o,t,{dur:.016,gain:.3,type:'highpass',f0:4000,offset:v});},
+  // The agent finished its run.
+  done(ac,o,t){[660,990,1320].forEach((f,i)=>sfxTone(ac,o,t+i*.065,{type:'triangle',f0:f,dur:.18,gain:.24}));sfxTone(ac,o,t+.13,{type:'sine',f0:2640,dur:.3,gain:.05});},
+  // The agent is waiting on you.
+  alert(ac,o,t){for(const k of [0,.16]){sfxTone(ac,o,t+k,{f0:440,dur:.1,gain:.18,crush:true});sfxTone(ac,o,t+k,{f0:446,dur:.1,gain:.1});}},
+  // Another workspace: the LED digits rolling over.
+  switch(ac,o,t,v){for(let i=0;i<6;i++)SFX_351.tick(ac,o,t+.17*(1-Math.pow(1-i/6,1.7)),(v+i*.13)%1);sfxTone(ac,o,t+.17,{type:'sine',f0:96,f1:48,dur:.15,gain:.28});},
+  // A contract signed.
+  link(ac,o,t,v){SFX_351.boom(ac,o,t,v);SFX_351.sweep(ac,o,t+.12,v);SFX_351.lock(ac,o,t+.64,v);}
+};
+
 // @fork release-return-sound
 // One carriage for all four shutters. Let the air lead, then roll up to speed and brake softly.
 function sfxReturnSlide(ac,out,t,v){
@@ -284,16 +328,34 @@ function returnScore(bank,timeline,calm){
 // @endfork
 
 // What the opening sounds like, against its own clock: [time, sound, variation, options].
-function zoneSoundCues(base=0,speed=1){
+function zoneSoundCues(base=0,speed=1,style='3.6',S=null,W=null,H=null){
+  // 3.5.1 mode keeps the old opening score over the current ZONE clock.
+  if(style==='3.5.1'&&S&&typeof zoneBreak==='function'){
+    W??=globalThis.innerWidth??0;H??=globalThis.innerHeight??0;
+    const {path}=zoneBreak(S,W,H),end=Math.max(...path.map(c=>c.reveal));
+    return [[ZONE.title,'boom',0],[ZONE.map,'scan',(S.seed%997)/997],[ZONE.marks,'ping',0],
+      ...ZONE_JUMPS.map(([at],i)=>[ZONE.jump+at,'thud',i/3]),
+      [ZONE.solid,'hum',0,{dur:ZONE.breakAt-ZONE.solid+.15}],
+      ...path.map((c,k)=>[c.on,'blip',k/path.length]),
+      [ZONE.dissolve,'crumble',.5],[ZONE.orange,'sweep',.2],[end+.04,'lock',0]]
+      .sort((a,b)=>a[0]-b[0]).filter(cue=>cue[0]>=base-.001);
+  }
   // Short openings use the tail at its original pitch, ending on the same frame.
   if(base>=ZONE.title)return [[base,'entry',0,{offset:ZONE.end-ZONE.title-(ZONE.end-base)/speed}]];
   return [[ZONE.logo,'logo',.3],[ZONE.signature,'signature',0],[ZONE.title,'entry',0]];
 }
 // Which sounds a change in the agents' state calls for: a run starting, a run ending, a question waiting.
-function statusSoundEvents(previous,next){
+// `ignore(id, status)` lets the caller leave child sessions (subagents, side runs) out of the
+// score: the host emits running state for every Agent, but only a top-level Session finishing is
+// the user's turn ending.
+// @fork agent-sound-events
+function statusSoundEvents(previous,next,ignore,allowChildDone=false,isAgentDone=()=>false){
   const out=new Set(),asks=s=>s?.pendingInteraction!==undefined&&s?.pendingInteraction!==null;
   for(const [id,status] of next?.entries?.()??[]){
     const before=previous?.get?.(id),run=status?.running===true,was=before?.running===true;
+    const child=ignore?.(id,status);
+    // Child runs stay silent for start/questions; the opt-in only exposes their completion cue.
+    if(child&&!(allowChildDone&&isAgentDone(id,status)&&status?.running===false&&was&&!asks(status)))continue;
     if(asks(status)&&!asks(before))out.add('alert');
     else if(run&&!was)out.add('send');
     else if(status?.running===false&&was&&!asks(status))out.add('done');
@@ -301,7 +363,7 @@ function statusSoundEvents(previous,next){
   return [...out];
 }
 // One audio context for the skin, opened on the first sound. Every sound goes through one level and a limiter.
-function createSoundBank({getLevel=()=> 'full',Context=globalThis.AudioContext??globalThis.webkitAudioContext}={}){
+function createSoundBank({getLevel=()=> 'full',getStyle=()=> '3.6',Context=globalThis.AudioContext??globalThis.webkitAudioContext}={}){
   let ac=null,master=null,disposed=false;const last=new Map();
   const level=()=>SOUND_LEVEL[normalizeSound(getLevel())];
   const open=()=>{
@@ -333,35 +395,43 @@ function createSoundBank({getLevel=()=> 'full',Context=globalThis.AudioContext??
       // @endfork
     },
     play(name,{at=0,variation=Math.random(),bus=null,options,throttle=name==='done'?1.2:.06}={}){
-      const gain=level();if(!gain||!Object.hasOwn(SFX,name)||!open())return false;wake();
+      const classic=getStyle?.()==='3.5.1'&&Object.hasOwn(SFX_351,name),table=classic?SFX_351:SFX;
+      const gain=level();if(!gain||!Object.hasOwn(table,name)||!open())return false;wake();
       const now=ac.currentTime;if(throttle&&now-(last.get(name)??-Infinity)<throttle)return false;last.set(name,now);
       master.gain.setTargetAtTime(gain,now,.02);
-      SFX[name](ac,bus?.node??master,now+.005+Math.max(0,at),variation,options);return true;
+      table[name](ac,bus?.node??master,now+.005+Math.max(0,at),variation,options);return true;
     },
     dispose(){disposed=true;globalThis.removeEventListener?.('pointerdown',wake,true);globalThis.removeEventListener?.('keydown',wake,true);ac?.close?.()?.catch?.(()=>{});ac=null;}
   };
 }
-// An idle goal can also be completed or cleared without a change in running status.
-function installGoalSounds(bank,list){
+// An idle goal can also be completed without a change in running status. Only reaching the
+// complete phase counts: clearing an unfinished goal or a child session's goal is not a finish.
+// @fork agent-sound-goal
+function installGoalSounds(bank,list,getAgentSound=()=> 'off',isAgentDone=summary=>summary?.origin==='subagent'){
   if(!bank||!list?.subscribe)return ()=>{};
   let previous=list.getSnapshot().projectionsBySession;
   return list.subscribe(()=>{
     const {projectionsBySession:next,byId}=list.getSnapshot();
     for(const id of Object.keys(next??{})){
-      if(byId?.[id]?.running)continue; // The run itself will announce its stop.
+      const summary=byId?.[id];
+      if(summary?.running)continue; // The run itself will announce its stop.
+      const child=summary?.origin==='subagent'||summary?.origin==='side'||summary?.parentSessionId;
+      if(child&&!(getAgentSound()==='on'&&isAgentDone(summary)))continue;
       const before=previous?.[id]?.values?.goal?.goal,after=next[id]?.values?.goal;
       if(!before||before.phase==='complete')continue;
-      if(after===null||(after?.goal?.id===before.id&&after.goal.phase==='complete')){
+      if(after?.goal?.id===before.id&&after.goal.phase==='complete'){
         bank.play('done');break;
       }
     }
     previous=next;
   });
 }
+// @endfork
 // Normal completion and manual stop both take running from true to false.
-function installStatusSounds({bank,statusSource}){
+function installStatusSounds({bank,statusSource,isChild,isAgentDone=()=>false,getAgentSound=()=> 'off'}){
   if(!bank||!statusSource?.subscribe)return ()=>{};
   const copy=snapshot=>new Map([...(snapshot?.entries?.()??[])].map(([id,s])=>[id,{running:s?.running,pendingInteraction:s?.pendingInteraction}]));
   let previous=copy(statusSource.getSnapshot());
-  return statusSource.subscribe(()=>{const next=copy(statusSource.getSnapshot());for(const name of statusSoundEvents(previous,next))bank.play(name);previous=next;});
+  return statusSource.subscribe(()=>{const next=copy(statusSource.getSnapshot());for(const name of statusSoundEvents(previous,next,isChild,getAgentSound()==='on',isAgentDone))bank.play(name);previous=next;});
 }
+// @endfork

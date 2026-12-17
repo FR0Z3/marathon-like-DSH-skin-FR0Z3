@@ -52,6 +52,23 @@ test('the level setting reads only its three values', () => {
   assert.ok(api.SOUND_LEVEL.full > api.SOUND_LEVEL.quiet && api.SOUND_LEVEL.quiet > 0 && api.SOUND_LEVEL.off === 0);
 });
 
+test('the fork-only 3.5.1 sound style plays the synth bank and keeps newer cues available', () => {
+  assert.deepEqual(plain(api.SOUND_STYLES), ['3.6', '3.5.1']);
+  assert.equal(api.normalizeSoundStyle('3.5.1'), '3.5.1');
+  for (const bad of [undefined, null, '3.5', 'classic', 'toString']) assert.equal(api.normalizeSoundStyle(bad), '3.6');
+  const modern = fakeAudio(), modernBank = api.createSoundBank({ Context: modern.Context, getStyle: () => '3.6' });
+  assert.equal(modernBank.play('tick'), true);
+  assert.equal(modern.made.some(node => node.kind === 'osc'), false, '3.6 tick waits for the recorded clip');
+  modernBank.dispose();
+  const classic = fakeAudio(), classicBank = api.createSoundBank({ Context: classic.Context, getStyle: () => '3.5.1' });
+  assert.equal(classicBank.play('tick'), true);
+  assert.ok(classic.made.some(node => node.kind === 'osc'), '3.5.1 tick is synthesised synchronously');
+  assert.equal(classicBank.play('send'), true);
+  assert.equal(classicBank.play('done'), true);
+  assert.equal(classicBank.play('open'), true, 'a cue introduced by 3.6 falls back to the current bank');
+  classicBank.dispose();
+});
+
 test('every sound builds a graph that ends at the speakers, through the limiter', async () => {
   for (const name of api.SFX_NAMES) {
     const audio = fakeAudio(), bank = api.createSoundBank({ Context: audio.Context });
@@ -238,16 +255,31 @@ test('the agents are heard: a run starting, a run ending, a question waiting', (
   assert.deepEqual(plain(api.statusSoundEvents(map([['a', { running: true }]]), map([['a', { running: true }]]))), []);
   assert.deepEqual(plain(api.statusSoundEvents(map([]), map([['a', { running: true }], ['b', { running: true }]]))), ['send'], 'one chirp for many');
   assert.deepEqual(plain(api.statusSoundEvents(undefined, undefined)), []);
+  assert.deepEqual(plain(api.statusSoundEvents(map([['child', { running: true }]]), map([['child', { running: false }]]), id => id === 'child')), [], 'a subagent stopping is not the user turn ending');
+  assert.deepEqual(plain(api.statusSoundEvents(map([['child', { running: true }]]), map([['child', { running: false }]]), id => id === 'child', true, id => id === 'child')), ['done'], 'the opt-in exposes child completion only');
+  assert.deepEqual(plain(api.statusSoundEvents(map([['side', { running: true }]]), map([['side', { running: false }]]), id => id === 'side', true, id => id === 'child')), [], 'side sessions remain outside the subagent opt-in');
+  assert.deepEqual(plain(api.statusSoundEvents(map([['child', { running: true }]]), map([['child', { running: false }], ['a', { running: false }]]), id => id === 'child')), [], 'only the child stopped');
   let listener, snapshot = map([['a', { running: false }]]);
   const played = [];
-  const stop = api.installStatusSounds({ bank: { play: name => played.push(name) }, statusSource: { getSnapshot: () => snapshot, subscribe: l => { listener = l; return () => { listener = null; }; } } });
+  const stop = api.installStatusSounds({ bank: { play: name => played.push(name) }, statusSource: { getSnapshot: () => snapshot, subscribe: l => { listener = l; return () => { listener = null; }; } }, isChild: id => id === 'child' });
   snapshot = map([['a', { running: true }]]); listener();
   snapshot = map([['a', { running: false }]]); listener();
+  snapshot = map([['a', { running: false }], ['child', { running: true }]]); listener();
+  snapshot = map([['a', { running: false }], ['child', { running: false }]]); listener();
   assert.deepEqual(played, ['send', 'done']);
+  snapshot = map([['a', { running: false }], ['child', { running: true }]]); listener();
+  snapshot = map([['a', { running: false }], ['child', { running: false }]]); listener();
+  assert.deepEqual(played, ['send', 'done'], 'child completion stays off by default');
+  const enabled = [];
+  snapshot = map([['a', { running: false }], ['child', { running: true }]]);
+  const stopEnabled = api.installStatusSounds({ bank: { play: name => enabled.push(name) }, statusSource: { getSnapshot: () => snapshot, subscribe: l => { listener = l; return () => { listener = null; }; } }, isChild: id => id === 'child', isAgentDone: id => id === 'child', getAgentSound: () => 'on' });
+  snapshot = map([['a', { running: false }], ['child', { running: false }]]); listener();
+  assert.deepEqual(enabled, ['done'], 'child completion can be enabled');
+  stopEnabled();
   stop(); assert.equal(listener, null);
 });
 
-test('a completed or cleared goal plays once, without treating pause, loading or removal as termination', () => {
+test('a completed goal plays once, without treating pause, loading, removal or clearing as termination', () => {
   const install = vm.runInNewContext(fs.readFileSync(path.join(root, 'src/sound.js'), 'utf8') + '\ninstallGoalSounds');
   const played = [];
   let listener, snapshot = {};
@@ -266,7 +298,28 @@ test('a completed or cleared goal plays once, without treating pause, loading or
   change('active'); change('complete'); change('complete'); change(null);
   assert.deepEqual(played, ['done']);
   change('active', 'b'); change(null); change(null);
-  assert.deepEqual(played, ['done', 'done']);
+  assert.deepEqual(played, ['done'], 'clearing an unfinished goal is not a completion');
+  change('active', 'c');
+  snapshot = { byId: { s: { running: false, origin: 'subagent' } }, projectionsBySession: { s: { values: { goal: { goal: { id: 'c', phase: 'complete' } } } } } };
+  listener();
+  assert.deepEqual(played, ['done'], 'a subagent goal is not the user session finishing');
+  snapshot = { byId: { s: { running: false, origin: 'subagent' } }, projectionsBySession: { s: { values: { goal: { goal: { id: 'd', phase: 'active' } } } } } };
+  listener();
+  snapshot = { byId: { s: { running: false, origin: 'subagent' } }, projectionsBySession: { s: { values: { goal: { goal: { id: 'd', phase: 'complete' } } } } } };
+  listener();
+  assert.deepEqual(played, ['done'], 'the goal path also stays off by default');
+  const enabledGoal = [];
+  let goalListener;
+  const stopEnabledGoal = install({ play: name => enabledGoal.push(name) }, {
+    getSnapshot: () => snapshot,
+    subscribe(fn) { goalListener = fn; return () => { goalListener = null; }; }
+  }, () => 'on');
+  snapshot = { byId: { s: { running: false, origin: 'subagent' } }, projectionsBySession: { s: { values: { goal: { goal: { id: 'e', phase: 'active' } } } } } };
+  goalListener();
+  snapshot = { byId: { s: { running: false, origin: 'subagent' } }, projectionsBySession: { s: { values: { goal: { goal: { id: 'e', phase: 'complete' } } } } } };
+  goalListener();
+  assert.deepEqual(enabledGoal, ['done'], 'the goal path can be enabled too');
+  stopEnabledGoal();
   stop();
   assert.equal(listener, null);
 });

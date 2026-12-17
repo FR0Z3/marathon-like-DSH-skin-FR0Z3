@@ -27,9 +27,9 @@ test('a settings section switch takes no page mask and no rail press flash', () 
 });
 
 test('the workspace strips retry until the native tree has mounted', () => {
-  assert.ok(sidebar.includes("const groupsPresent=node=>!!node&&[...node.querySelectorAll(moduleSelector(':scope > .GAkraW_groupSection'))]"));
-  assert.ok(sidebar.includes('if(++attempt>6)return;'));
-  assert.ok(sidebar.includes("60*Math.pow(1.7,attempt)"));
+  assert.ok(sidebar.includes('const groupsPresent=node=>!!node&&[...node.children].filter(isWorkspaceGroup)'));
+  assert.ok(sidebar.includes('if(++attempt>18)return;'));
+  assert.ok(sidebar.includes('Math.min(1000,60*Math.pow(1.7,attempt))'));
   assert.ok(sidebar.includes("root.setAttribute('data-acid-sidebar-ready','')"));
   assert.ok(sidebar.includes("document.documentElement.removeAttribute('data-acid-sidebar-ready')"));
 });

@@ -23,7 +23,7 @@ function relayWord(){
   }
   return path;
 }
-function relayIntroSet({ordinal,faction,mode,palette,skipLabel='CLICK OR PRESS ESC TO SKIP',dpr=1}={}){
+function relayIntroSet({ordinal,faction,mode,palette,skipLabel='CLICK OR PRESS ANY KEY TO SKIP',dpr=1}={}){
   const company=FACTIONS[normalizeFaction(faction)],index=Number.isSafeInteger(ordinal)&&ordinal>0?formatWorkspaceIndex(ordinal):'---';
   // Classic keeps the original violet/cyan study. A colour override never hides a real contract.
   const house=company&&palette!=='classic'?zoneColors(faction,mode):null;
@@ -85,7 +85,7 @@ function relayBadge(g,S,t,L){
     const path=S.cache.word??=relayWord();g.translate(48,338);g.fillStyle=mix(word,'#C4BBFF',.45*relayPulse(t,1.021,.1));
     if(p===1&&(t<=1.2||t>=1.265))g.fill(path);
     else for(let i=0;i<15;i++){
-      const q=relaySmooth(p,relaySeed(i,5)*.4,1),tear=t>1.2&&i%4===2?(relaySeed(i,Math.floor(t*48))-.5)*73:0;
+      const q=relaySmooth(p,relaySeed(i,5)*.4,1),tear=((t>.578&&t<.64)||t>1.2)&&i%4===2?(relaySeed(i,Math.floor(t*48))-.5)*73:0;
       g.save();g.translate((1-q)*(i%2?44:-44)+tear,0);g.beginPath();g.rect(0,i*12,512*q,12);g.clip();g.fill(path);g.restore();
     }
     if(p>.85)relayText(g,'TM',521,12,18,word,'left',0,RELAY_GRID);
@@ -109,7 +109,7 @@ function relayInit(g,S,t,L){
   for(const sign of [-1,1]){
     for(const j of [-1,1])linkCross(g,sign*dist,j*(289+32*enter),11,'#4F59B4',2);
     for(let i=0;i<14;i++)relayBox(g,sign*(dist+24)-6,-99+15*i,i%4?10:19,2,i===Math.floor(t*18)%14?violet:'#332764');
-    if(t<.74)for(let i=0;i<3;i++)if(t>.4+i*.09)relayBar(g,sign*254-37,-123+i*17,75,8,violet,i+5+2*sign);
+    if(t<.74)for(let i=0;i<3;i++)if(t>.4+i*.09)relayBar(g,sign*254-37,-123+i*17,75,8,mix(violet,RELAY_INK,relaySmooth(t,.5,.74)),i+5+2*sign);
   }
   if(t>.694){
     g.globalAlpha*=relaySmooth(t,.69,.83);relayText(g,'D E E P S E E K    H A R N E S S',0,292,17,mono,'center');
@@ -166,8 +166,16 @@ function relayInfo(g,S,t,L){
     relayText(g,part,248,910,30,ice);g.font=`30px ${ZONE_MONO}`;
     if(t<4.198||t>4.32)relayBox(g,249+g.measureText(part).width,895,16,29,lime);
   }
-  relayText(g,S.skipLabel,455,978,Math.min(23,Math.max(16,11/L.k)),mono,'center',1);
   g.restore();
+}
+function relayHint(g,S,t,L,W,H){
+  if(t<.35)return;
+  // Keep the hint in CSS pixels on narrow screens, away from the moving board.
+  const compact=L.k<.52,dock=relaySmooth(t,1.12,1.53);
+  const x=compact?W/2:linkMix(W/2,L.left+(L.tall?755:455)*L.k,dock);
+  const y=compact?H-16:linkMix(L.top+(L.h-92)*L.k,L.top+(L.tall?473:978)*L.k,dock);
+  g.save();g.globalAlpha=relaySmooth(t,.35,.52)*.9;
+  relayText(g,S.skipLabel,x,y,Math.max(12,14*L.k),S.colors.mono,'center',compact?0:1);g.restore();
 }
 // Coordinates below are local to the 872 x 704 routing board.
 function relayCell(g,S,t,u,v){
@@ -266,7 +274,7 @@ function relayScene(g,S,t,L,W,H){
     relayWhale(g,S,t);if(t>=1.34)relayStatus(g,S,t);g.restore();
   }
   if(t<1.35)relayInit(g,S,t,L);
-  relayBadge(g,S,t,L);g.restore();
+  relayBadge(g,S,t,L);g.restore();relayHint(g,S,t,L,W,H);
   // Soft light from a single small surface; no readback or full-size blur on the UI thread.
   if(g.canvas?.width&&typeof document!=='undefined'){
     const glow=S.cache.glow??=document.createElement('canvas'),w=Math.max(1,Math.round(W/5)),h=Math.max(1,Math.round(H/5));
@@ -349,7 +357,9 @@ function playRelayIntro({getMotion=()=> 'full',read=readIntroIdentity,sound,getP
   }
   function visibility(){if(document.hidden)dispose();}
   function skip(e){
-    if(disposed||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||['Shift','Control','Alt','Meta'].includes(e.key))return;
+    if(disposed||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+    // Ordinary keys skip. Leave browser/system commands (F5, volume, etc.) alone.
+    if(e.type==='keydown'&&(!e.key||/^(?:F\d+|Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Process|Dead|Unidentified|PrintScreen|Audio.*|Media.*|Browser.*)$/.test(e.key)))return;
     e.preventDefault();e.stopPropagation();dispose();
   }
   const elapsed=()=>(performance.now()-start)/1000;
@@ -374,7 +384,7 @@ function playRelayIntro({getMotion=()=> 'full',read=readIntroIdentity,sound,getP
     if(t>=RELAY.clear){uncover();raf=requestAnimationFrame(frame);return;}
     // Initial mount precedes the masthead. Re-read it when the address actually appears.
     if(!locked&&t>=1.35){
-      const info=read();locked=info.ordinal>0||(quiet?age>=.4:t>=RELAY.commit);
+      const info=read();locked=info.ordinal>0||(quiet?age>=.4:t>=RELAY.transfer);
       if(locked&&(info.ordinal>0||!quiet))S=relayIntroSet({...info,dpr:S.dpr,palette:getPalette(),skipLabel});
     }
     if(quiet){

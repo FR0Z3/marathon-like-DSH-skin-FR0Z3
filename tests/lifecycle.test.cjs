@@ -536,6 +536,50 @@ test('every initial appearance preference has a key for change detection, includ
   assert.equal(prefs.introStyle,'zone');assert.equal(prefs.introPalette,'contract');
 });
 
+test('the fork-only sound style is stored, reflected on the root and offered beside the moved fork rows',()=>{
+  const r=harness({storage:{'dsh-industrial-acid-skin:sound-style':'3.5.1','dsh-industrial-acid-skin:sidebar-style':'next'}});
+  r.exports.apply(r.ctx);
+  try{
+    const {control,change,head,settings,find}=materialSettings(r);
+    assert.equal(control('sound-style').value,'3.5.1');
+    assert.equal(r.attributes.get('data-acid-sound-style'),'3.5.1');
+    change('sound-style','3.6');
+    assert.equal(r.storage.get('dsh-industrial-acid-skin:sound-style'),'3.6');
+    assert.equal(head.useAppearance().soundStyle,'3.6');
+    head.updateAppearance({soundStyle:'bogus'});
+    assert.equal(control('sound-style').value,'3.6');
+    const all=node=>Array.isArray(node)?[node,...node.slice(2).flatMap(all)]:[];
+    const group=find(settings(),node=>Array.isArray(node)&&node[1]?.className==='acid-setting-group');
+    assert.ok(group,'the fork group exists');
+    const ids=all(group).filter(node=>typeof node[1]?.id==='string').map(node=>node[1].id);
+    for(const id of ['acid-intro-style','acid-intro-palette','acid-send-tone','acid-sound-style']) assert.ok(ids.includes(id),id);
+    const tags=all(group).filter(node=>Array.isArray(node)&&node[1]?.className==='acid-fork-tag');
+    assert.ok(tags.length>=4,'the moved fork options carry a fork-only tag');
+  }finally{r.dispose();}
+  assert.equal(r.attributes.get('data-acid-sound-style'),undefined);
+});
+
+test('subagent completion sound defaults off, validates the fork key and preserves old storage',()=>{
+  const key='dsh-industrial-acid-skin:agent-sound';
+  const r=harness();r.exports.apply(r.ctx);
+  try {
+    const {control,change,head,settings,find}=materialSettings(r);
+    assert.equal(control('agent-sound').value,'off');
+    assert.equal(r.attributes.get('data-acid-agent-sound'),'off');
+    assert.equal(r.storage.has(key),false,'mounting an old profile does not seed the new key');
+    change('agent-sound','on');
+    assert.equal(r.storage.get(key),'on');assert.equal(head.useAppearance().agentSound,'on');
+    assert.equal(control('agent-sound').value,'on');
+    head.updateAppearance({agentSound:'invalid'});
+    assert.equal(control('agent-sound').value,'off');assert.equal(r.storage.get(key),'off');
+    r.storage.set(key,'bogus');r.notifyStorage(key);
+    assert.equal(control('agent-sound').value,'off');assert.equal(r.attributes.get('data-acid-agent-sound'),'off');
+    const all=node=>Array.isArray(node)?[node,...node.slice(2).flatMap(all)]:[];
+    const group=find(settings(),node=>Array.isArray(node)&&node[1]?.className==='acid-setting-group');
+    assert.ok(all(group).some(node=>node[1]?.id==='acid-agent-sound'));
+  } finally { r.dispose(); }
+});
+
 test('opening defaults to ZONE, rejects unknown cuts and never seeds storage on mount',()=>{
   const key='dsh-industrial-acid-skin:intro-style',attr='data-acid-intro-style';
   for(const value of [undefined,'relay-b4','constructor','']){
@@ -571,6 +615,8 @@ test('both Relay cuts sync independently of contract, palette, motion and sound'
   assert.equal(head.useAppearance().faction,'dpsk');assert.equal(control('sound').value,'quiet');
   change('sound','off');assert.equal(help(),'introStyle.muted');
   change('motion','quiet');assert.equal(help(),'introStyle.quiet');
+  change('intro-style','zone');assert.equal(help(),'introStyle.description');
+  change('intro-style','relay-b5');assert.equal(help(),'introStyle.quiet');
   change('motion','off');assert.equal(help(),'introStyle.off');
   assert.equal(r.storage.get(key),'relay-b5');r.storage.delete(key);r.notifyStorage(key);
   assert.equal(control('intro-style').value,'zone');assert.equal(control('intro-palette').value,'classic');

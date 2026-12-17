@@ -12,9 +12,9 @@ function setup(rpc) {
   const poller=api.createOpsPoller(()=>view,(_,body)=>rpc([...body.workspaces]),counts=>updates.push({...counts}));
   return {api,...poller,view,document,updates,advance:ms=>now+=ms};
 }
-test('OPS navigates straight to one live conversation, not its workspace blank or stale unread rows',()=>{
+test('OPS navigates straight to a single target, ignoring read, blank, archived and stale rows',()=>{
   const {api}=setup(),items=[{workspaceId:'A',sessionIds:['old','gone','empty','archived','live','live']},{workspaceId:'B',sessionIds:['other']}];
-  const statuses=new Map([['old',{completionUnread:true}],['live',{running:true}],['gone',{running:true}],['empty',{running:true}],['archived',{running:true}],['other',{running:true}]]);
+  const statuses=new Map([['old',{completionUnread:false}],['live',{running:true}],['gone',{running:true}],['empty',{running:true}],['archived',{completionUnread:true}],['other',{running:true}]]);
   const byId={old:{},empty:{blank:true},archived:{},live:{title:'  Current  '},other:{}};
   const [item]=api.opsWorkspaces(items,['archived']);
   assert.equal(items[0].sessionIds.length,6,'the native workspace membership remains untouched');
@@ -22,7 +22,7 @@ test('OPS navigates straight to one live conversation, not its workspace blank o
   assert.equal(rows.length,1);assert.equal(rows[0].title,'Current');
   api.routeOps({motion:()=>({captureStage:()=>events.push('capture')}),openSession:id=>events.push(id),pickWorkspace:assert.fail},item,rows,assert.fail);
   assert.deepEqual(events,['capture','live']);
-  statuses.set('live',{running:false});byId.live.running=true;
+  statuses.set('old',{completionUnread:true});statuses.set('live',{running:false});byId.live.running=true;
   assert.equal(api.opsSessionTargets(item,statuses,byId)[0].id,'old','explicit stopped status beats stale list info');
   statuses.delete('live');assert.equal(api.opsSessionTargets(item,statuses,byId)[0].id,'live');
 });
@@ -31,7 +31,7 @@ test('OPS shows waiting and running together, prioritizes input and rechecks an 
   const byId={run:{title:'Same'},ask:{title:'Same'},done:{},idle:{}};
   const statuses=new Map([['ask',{pendingInteraction:{kind:'question'},running:true}],['run',{running:true}],['done',{completionUnread:true}]]);
   const targets=()=>api.opsSessionTargets(item,statuses,byId);
-  assert.deepEqual(Array.from(targets(),r=>[r.id,r.state]),[['ask','attention'],['run','working']]);
+  assert.deepEqual(Array.from(targets(),r=>[r.id,r.state]),[['ask','attention'],['run','working'],['done','done']]);
   const events=[],choose=id=>events.push(['picker',id]);
   const props={openSession:id=>events.push(['open',id]),pickWorkspace:assert.fail,sound:id=>events.push(['sound',id]),motion:assert.fail};
   api.routeOps(props,item,targets(),choose);
@@ -46,17 +46,31 @@ test('OPS shows waiting and running together, prioritizes input and rechecks an 
   statuses.clear();api.routeOps(props,item,targets(),choose,'run');
   assert.equal(events.length,4,'stale choice does not create a blank');
 });
-test('child-only OPS follows known parents and never guesses from an aggregate or unrelated unread',()=>{
+test('one running plus one unread opens the picker; multiple unread stay selectable until acknowledged',()=>{
+  const {api}=setup(),item={workspaceId:'A',sessionIds:['old','run','old','read','child','side']};
+  const byId={old:{},run:{},read:{},child:{origin:'subagent'},side:{origin:'side'}};
+  const statuses=new Map([['old',{completionUnread:true}],['run',{running:true,completionUnread:true}],['read',{completionUnread:false}],['child',{completionUnread:true}],['side',{completionUnread:true}]]);
+  const rows=()=>api.opsSessionTargets(item,statuses,byId),events=[],props={openSession:id=>events.push(id),pickWorkspace:assert.fail};
+  const open=id=>api.routeOps(props,item,rows(),value=>events.push(value),id);
+  assert.deepEqual(Array.from(rows(),r=>[r.id,r.state,r.unread]),[['run','working',true],['old','done',true]]);
+  open();assert.deepEqual(events,['A']);open('old');assert.deepEqual(events,['A',null,'old']);
+  statuses.set('run',{running:false,completionUnread:true});assert.deepEqual(Array.from(rows(),r=>r.id),['old','run']);
+  open();statuses.set('old',{completionUnread:false});open('old');assert.equal(events.at(-1),'A');
+  open('run');assert.deepEqual(events.slice(-2),[null,'run']);open();assert.equal(events.at(-1),'run');
+});
+test('child-only OPS keeps known parents ahead of unread, never guesses a parent from totals',()=>{
   const {api}=setup(),item={workspaceId:'A',sessionIds:['old','parent']},byId={old:{},parent:{},child:{running:true}};
   const statuses=new Map([['old',{completionUnread:true}]]),projections={parent:{values:{subagentCatalog:[{id:'child'}]}}};
   const targets=()=>api.opsSessionTargets(item,statuses,byId,projections,true);
   const events=[],props={openSession:id=>events.push(id),pickWorkspace:id=>events.push(id)};
-  assert.equal(targets()[0].state,'agents');api.routeOps(props,item,targets(),assert.fail);
-  statuses.set('child',{running:false});assert.equal(targets().length,0);
+  assert.deepEqual(Array.from(targets(),r=>r.state),['agents','done']);api.routeOps(props,item,targets(),()=>{},'parent');
+  statuses.set('child',{running:false});assert.equal(targets().length,1);
+  api.routeOps(props,item,targets(),assert.fail);
+  statuses.set('old',{completionUnread:false});assert.equal(targets().length,0);
   api.routeOps(props,item,targets(),assert.fail);
   api.routeOps({...props,openSession:null},item,[{id:'old'},{id:'parent'}],assert.fail);
   api.routeOps(props,undefined,[],assert.fail);
-  assert.deepEqual(events,['parent','A','A']);
+  assert.deepEqual(events,['parent','old','A','A']);
 });
 test('OPS never exposes side conversations, orphaned children, cycles or cross-workspace parents',()=>{
   const {api}=setup(),item={workspaceId:'A',sessionIds:['s','c','c2','loop','orphan','external','root']};
@@ -77,6 +91,8 @@ test('OPS dialog exposes the workspace, selection state, keyboard focus and scro
   assert.ok(block.includes("id:'acid-ops-dialog'")&&block.includes("label:`${t('ops.pick')} · ${context}`"));
   assert.ok(block.includes('rows.length<=2')&&block.includes("'acid-workspace-option acid-ops-session'"));
   assert.ok(block.includes('onClick:()=>open(target,id)')&&block.includes("t('ops.empty')"));
+  assert.ok(block.includes("t('ops.unread')")&&block.includes("'data-unread':unread"));
+  assert.ok(css.includes('.acid-ops-session[data-unread] .acid-ops-detail strong::before'));
   assert.match(css,/html\[data-acid-chrome\] \.acid-dialog\.acid-ops-dialog\{overflow:auto/);
   assert.match(css,/\.acid-ops-session:focus-visible\{outline:2px/);
 });

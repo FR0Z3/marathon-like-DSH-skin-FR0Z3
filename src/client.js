@@ -91,6 +91,11 @@ window.__ModuleLoader__.load({
     const PALETTE_PREF = 'dsh-industrial-acid-skin:palettes';
     const MOTION_PREF = 'dsh-industrial-acid-skin:motion';
     const SOUND_PREF = 'dsh-industrial-acid-skin:sound';
+    const SOUND_STYLE_PREF = 'dsh-industrial-acid-skin:sound-style';
+    // @fork agent-sound-pref
+    const AGENT_SOUND_PREF = 'dsh-industrial-acid-skin:agent-sound';
+    const normalizeAgentSound = value => value === 'on' ? 'on' : 'off';
+    // @endfork
     const SIDEBAR_PREF = 'dsh-industrial-acid-skin:sidebar-style';
     const WORKSPACE_ACCENT_PREF = 'dsh-industrial-acid-skin:workspace-accent';
     const COLOR_SET_PREF = 'dsh-industrial-acid-skin:workspace-color-set';
@@ -148,8 +153,14 @@ window.__ModuleLoader__.load({
     };
 
     Object.assign(dictionaries.zh, { 'sound': '音效', 'sound.full': '开启', 'sound.quiet': '轻声', 'sound.off': '关闭' });
+          // @fork agent-sound-row
+    Object.assign(dictionaries.zh, { agentSound:'子智能体完成音效', 'agentSound.description':'是否为子智能体完成单独播放完成提示；主会话完成仍按全局音效设置播放。', 'agentSound.on':'开启', 'agentSound.off':'关闭' });
+    // @endfork
     Object.assign(dictionaries.zh, { 'wsAccent': '工作区配色', 'wsAccent.description': '整套皮肤跟随当前工作区的颜色；悬停其他色条时只点亮那一条。关闭后固定使用待机色。', 'wsAccent.on': '跟随工作区', 'wsAccent.off': '固定调色盘', 'ws.collapse': '收起为色线', 'ws.expand': '展开工作区' });
     Object.assign(dictionaries.en, { 'sound': 'Sound', 'sound.full': 'On', 'sound.quiet': 'Quiet', 'sound.off': 'Off' });
+    // @fork agent-sound-row
+    Object.assign(dictionaries.en, { agentSound:'Subagent completion sound', 'agentSound.description':'Play the completion cue for subagents. Main-session completion still follows the global sound setting.', 'agentSound.on':'On', 'agentSound.off':'Off' });
+    // @endfork
     Object.assign(dictionaries.en, { 'wsAccent': 'Workspace colors', 'wsAccent.description': 'The whole skin follows the current workspace color; hovering another strip lights only that strip. Off keeps the standby color.', 'wsAccent.on': 'Follow workspace', 'wsAccent.off': 'Fixed palette', 'ws.collapse': 'Collapse to lines', 'ws.expand': 'Expand workspaces' });
     Object.assign(dictionaries.zh, { 'cs.title': '配色盘', 'cs.key': '配色盘', 'cs.workspaces': '工作区色票', 'cs.sets': '色票组 · 新工作区自动分到的颜色', 'cs.neon': '霓虹', 'cs.industrial': '工业', 'cs.polar': '极地', 'cs.resetAuto': '恢复自动', 'cs.canvas': '阅读画布', 'cs.signal': '互动与待机', 'signal.description': '按钮、链接、焦点框', 'standby.description': '没有选任何工作区时（首页、设置）使用', 'cs.followNote': '固定＝全局使用待机色', 'cs.live': '改动即时生效', 'sys.label': '系统抽屉' });
     Object.assign(dictionaries.zh, { ...FACTION_SLOGANS.zh, 'contract': '合约', 'contract.pick': '选择合约', 'cs.custom': '自订', 'contract.paused': '合约生效中：自订配色和工作区图标已暂停，解约后恢复。', 'contract.title': '合约 · 选择雇主', 'contract.note': '与「自订」二选一：签下合约后由公司决定整套外观与明暗，工作区配色暂停。DpSk 可单独切换明暗；解约回到自订。', 'contract.release': '解约 · 回到自订', 'contract.current': '当前合约', 'contract.custom': '自订' });
@@ -158,6 +169,8 @@ window.__ModuleLoader__.load({
     Object.assign(dictionaries.zh, { 'ws.color': '工作区颜色', 'ws.color.reset': '恢复默认', 'ws.working': '工作中', 'ws.done': '完成未读', 'ws.attention': '等待确认', 'sidebarStyle': '工作区样式', 'sidebarStyle.description': '切换后立即生效，并保留现有工作区和会话。', 'sidebarStyle.next': '新版色条', 'sidebarStyle.classic': '经典工作区' });
     Object.assign(dictionaries.en, { 'ws.color': 'Workspace color', 'ws.color.reset': 'Reset color', 'ws.working': 'Working', 'ws.done': 'Unread completion', 'ws.attention': 'Needs input', 'sidebarStyle': 'Workspace style', 'sidebarStyle.description': 'Applies immediately and keeps existing workspaces and conversations.', 'sidebarStyle.next': 'Color strips', 'sidebarStyle.classic': 'Classic workspaces' });
     // @fork ops-session-open
+    Object.assign(dictionaries.zh,{'ops.unread':'未读'});
+    Object.assign(dictionaries.en,{'ops.unread':'Unread'});
     Object.assign(dictionaries.zh, {'ops.open':'打开会话','ops.pick':'选择会话','ops.close':'关闭','ops.untitled':'未命名会话','ops.agents':'子智能体工作中','ops.empty':'这个工作区已没有待处理的会话。'});
     Object.assign(dictionaries.en, {'ops.open':'Open session','ops.pick':'Choose session','ops.close':'Close','ops.untitled':'Untitled session','ops.agents':'Subagents running','ops.empty':'No sessions need attention in this workspace.'});
     // @endfork
@@ -179,7 +192,10 @@ window.__ModuleLoader__.load({
       'introStyle.quiet':'下次启动生效。动效为「克制」时，两版 Relay 都只短暂显示静音定格画面。',
       'introStyle.muted':'下次启动生效。两版 Relay 画面相同，开启音效才能听到 B5 和 B3 的区别。',
       'introStyle.off':'动效已关闭或系统已启用减少动态效果。选择会保存，恢复动效后下次启动播放。',
-      'introStyle.skip':'点击或按 Esc 跳过'
+      'introStyle.skip':'点击或按任意键跳过',
+      forkTag:'Fork 专属',
+      soundStyle:'音效方案', 'soundStyle.description':'选择界面交互与请求提示使用哪一版合成音效。3.5.1 方案为纯合成音色；3.6 新增的录制音效（选单、签约、开场等）在旧方案下保留。',
+      'soundStyle.36':'3.6 录制音效（默认）', 'soundStyle.351':'3.5.1 合成音效'
     });
     Object.assign(dictionaries.en, {
       introStyle:'Opening sequence', 'introStyle.zone':'ZONE · Deployment', 'introStyle.relay-b5':'Relay B5 · Cold contacts', 'introStyle.relay-b3':'Relay B3 · Original tones',
@@ -187,7 +203,10 @@ window.__ModuleLoader__.load({
       'introStyle.quiet':'Applies on next launch. With quiet motion, both Relay cuts show a brief, silent still.',
       'introStyle.muted':'Applies on next launch. Both Relay cuts look the same. Turn sound on to hear the difference.',
       'introStyle.off':'Motion is off or reduced by the system. Your choice is saved for the next launch with motion enabled.',
-      'introStyle.skip':'CLICK OR PRESS ESC TO SKIP'
+      'introStyle.skip':'CLICK OR PRESS ANY KEY TO SKIP',
+      forkTag:'Fork only',
+      soundStyle:'Sound bank', 'soundStyle.description':'Which interface and request cue set to play. 3.5.1 uses the pure synth bank; cues introduced in 3.6 (menus, contracts, opening) stay on the current bank.',
+      'soundStyle.36':'3.6 recorded cues (default)', 'soundStyle.351':'3.5.1 synth cues'
     });
     // @endfork
     Object.assign(dictionaries.zh, {
@@ -226,7 +245,7 @@ window.__ModuleLoader__.load({
     /*__MATERIAL_LAB__*/
     // @fork prefs-reader — one key map for storage notifications and sparse writes.
     const preferenceKeys = {
-      canvas:PREF, dpskCanvas:'dsh-industrial-acid-skin:dpsk-canvas', palettes:PALETTE_PREF, motion:MOTION_PREF, sound:SOUND_PREF, sidebarStyle:SIDEBAR_PREF,
+      canvas:PREF, dpskCanvas:'dsh-industrial-acid-skin:dpsk-canvas', palettes:PALETTE_PREF, motion:MOTION_PREF, sound:SOUND_PREF, soundStyle:SOUND_STYLE_PREF, agentSound:AGENT_SOUND_PREF, sidebarStyle:SIDEBAR_PREF,
       workspaceColors:WORKSPACE_COLORS_PREF, workspaceMarks:WORKSPACE_MARKS_PREF,
       workspaceAccent:WORKSPACE_ACCENT_PREF, colorSet:COLOR_SET_PREF, faction:FACTION_PREF,
       question:QUESTION_PREF, tokensAlert:TOKENS_ALERT_PREF, markMotion:MARK_MOTION_PREF,
@@ -263,7 +282,7 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', introStyle: 'zone', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, menuGlyph: 'auto', effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
+      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', soundStyle: '3.6', agentSound: 'off', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', introStyle: 'zone', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, menuGlyph: 'auto', effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
 
       try {
         const stored = localStorage.getItem(PREF);
@@ -273,6 +292,8 @@ window.__ModuleLoader__.load({
       try { preferences.palettes = storedPalettes(JSON.parse(localStorage.getItem(PALETTE_PREF))); } catch { if (base?.palettes) preferences.palettes = base.palettes; /* A malformed palette keeps the last good one. */ }
       try { const storedMotion=localStorage.getItem(MOTION_PREF);if(['full','quiet','off'].includes(storedMotion))preferences.motion=storedMotion; } catch {}
       try { preferences.sound = normalizeSound(localStorage.getItem(SOUND_PREF)); } catch {}
+      try { preferences.soundStyle = normalizeSoundStyle(localStorage.getItem(SOUND_STYLE_PREF)); } catch {}
+      try { preferences.agentSound = normalizeAgentSound(localStorage.getItem(AGENT_SOUND_PREF)); } catch {}
       try { preferences.sidebarStyle = normalizeSidebar(localStorage.getItem(SIDEBAR_PREF)); } catch {}
       try { preferences.workspaceColors = normalizeWorkspaceColors(JSON.parse(localStorage.getItem(WORKSPACE_COLORS_PREF))); } catch {}
       try { preferences.workspaceMarks = normalizeWorkspaceMarks(JSON.parse(localStorage.getItem(WORKSPACE_MARKS_PREF))); } catch {}
@@ -394,6 +415,8 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-model-list', preferences.modelList);
           document.documentElement.setAttribute('data-acid-provider-stripe', preferences.providerStripe);
           document.documentElement.setAttribute('data-acid-menu-glyph', preferences.menuGlyph);
+          document.documentElement.setAttribute('data-acid-sound-style', normalizeSoundStyle(preferences.soundStyle));
+          document.documentElement.setAttribute('data-acid-agent-sound', preferences.agentSound);
           document.documentElement.setAttribute('data-acid-provider-colors', JSON.stringify(preferences.providerColors || {}));
           document.documentElement.setAttribute('data-acid-effort-panel', preferences.effortPanel);
           document.documentElement.setAttribute('data-acid-core-glitch', preferences.coreGlitch);
@@ -427,7 +450,7 @@ window.__ModuleLoader__.load({
       // @endfork
       // @fork prefs-keep — preserve untouched options in memory and in storage.
       function commitAppearance(next) {
-        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), dpskCanvas:dpskCanvas(next.dpskCanvas??preferences.dpskCanvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sound: normalizeSound(next.sound ?? preferences.sound), sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
+        const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), dpskCanvas:dpskCanvas(next.dpskCanvas??preferences.dpskCanvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sound: normalizeSound(next.sound ?? preferences.sound), soundStyle: normalizeSoundStyle(next.soundStyle ?? preferences.soundStyle), agentSound: normalizeAgentSound(next.agentSound ?? preferences.agentSound), sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
           workingPulse: WORKING_PULSES.includes(next.workingPulse) ? next.workingPulse : preferences.workingPulse,
           workingPace: WORKING_PACES.includes(next.workingPace) ? next.workingPace : preferences.workingPace,
           introStyle: INTRO_STYLES.includes(next.introStyle) ? next.introStyle : preferences.introStyle,
@@ -488,7 +511,7 @@ window.__ModuleLoader__.load({
           'data-industrial-acid','data-industrial-canvas','data-industrial-mode','data-industrial-shell',
           'data-industrial-motion','data-industrial-motion-set','data-acid-chrome','data-platform',
           'data-acid-question','data-acid-tokens-alert','data-acid-mark-motion','data-acid-flyout',
-          'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe','data-acid-menu-glyph',
+          'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe','data-acid-menu-glyph','data-acid-sound-style','data-acid-agent-sound',
           'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch',
           'data-acid-working-pulse','data-acid-working-pace',...labAttributes,
           // @fork intro-send-prefs — restore appearance choices with every other root attribute.
@@ -650,6 +673,8 @@ window.__ModuleLoader__.load({
       }
       function CanvasRow({ t, prefix='acid', onRelease }) {
         const state = useAppearance(), palette = state.palettes[state.mode], scheme = makeScheme(state.mode, palette);
+        const introHelp=state.effectiveMotion==='off'?'introStyle.off':state.introStyle==='zone'?'introStyle.description':
+          state.effectiveMotion==='quiet'?'introStyle.quiet':state.sound==='off'?'introStyle.muted':'introStyle.description';
         const presets = useMarathon().unlocked ? { ...PALETTE_PRESETS, rampancy: MARATHON_THEME } : PALETTE_PRESETS;
         const setPalette = colors => updateAppearance({ palettes: { ...state.palettes, [state.mode]: colors } });
         const [providerColorsOpen, setProviderColorsOpen] = React.useState(false);
@@ -667,20 +692,6 @@ window.__ModuleLoader__.load({
             h('select', { id: `${prefix}-canvas`, value: state.faction==='dpsk'?state.dpskCanvas:state.canvas, onChange: event => updateAppearance({[state.faction==='dpsk'?'dpskCanvas':'canvas']:event.target.value}) }, ...['paper', 'night', 'adaptive'].map(value => h('option', { key: value, value }, t(value))))),
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-motion`},t('motion')),h('select',{id:`${prefix}-motion`,value:state.motion,onChange:event=>updateAppearance({motion:event.target.value})},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(value))))),
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-sound`},t('sound')),h('select',{id:`${prefix}-sound`,value:state.sound,onChange:event=>{updateAppearance({sound:event.target.value});cueSound('lock');}},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(`sound.${value}`))))),
-          // @fork relay-row
-          h('div',{className:'acid-setting-row',style:{flexWrap:'wrap',gap:'8px 20px'}},
-            h('div',null,h('label',{htmlFor:`${prefix}-intro-style`},t('introStyle')),
-              h('p',{id:`${prefix}-intro-help`},t(state.effectiveMotion==='off'?'introStyle.off':state.effectiveMotion==='quiet'?'introStyle.quiet':state.sound==='off'?'introStyle.muted':'introStyle.description'))),
-            h('select',{id:`${prefix}-intro-style`,'aria-describedby':`${prefix}-intro-help`,value:state.introStyle,onChange:event=>updateAppearance({introStyle:event.target.value})},
-              ...INTRO_STYLES.map(value=>h('option',{key:value,value},t(`introStyle.${value}`))))),
-          // @endfork
-          // @fork intro-send-rows — two selects next to sound.
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-intro-palette`},t('introPalette')),h('p',null,t('introPalette.description'))),h('select',{id:`${prefix}-intro-palette`,value:state.introPalette,onChange:event=>updateAppearance({introPalette:event.target.value})},...['contract','classic'].map(value=>h('option',{key:value,value},t(`introPalette.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-send-tone`},t('sendTone')),h('p',null,t('sendTone.description'))),h('select',{id:`${prefix}-send-tone`,value:state.sendTone,onChange:event=>updateAppearance({sendTone:event.target.value})},...['contract','marathon','paper','custom'].map(value=>h('option',{key:value,value},t(`sendTone.${value}`))))),
-          // @fork send-color-row
-          state.sendTone==='custom'&&h('div',{className:'acid-setting-row acid-send-tone-color'},h('div',null,h('p',null,t('sendTone.color.description'))),h(ColorField,{field:'sendTone.color',prefix:`${prefix}-send`,value:state.sendColor,t,onColor:color=>updateAppearance({sendColor:color})})),
-          // @endfork
-          // @endfork
           !state.faction && h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-ws-accent`},t('wsAccent')),h('p',null,t('wsAccent.description'))),h('select',{id:`${prefix}-ws-accent`,value:state.workspaceAccent,onChange:event=>updateAppearance({workspaceAccent:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`wsAccent.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sidebar-style`},t('sidebarStyle')),h('p',null,t('sidebarStyle.description'))),h('select',{id:`${prefix}-sidebar-style`,value:state.sidebarStyle,onChange:event=>updateAppearance({sidebarStyle:event.target.value})},...['next','classic'].map(value=>h('option',{key:value,value},t(`sidebarStyle.${value}`))))),
           !state.faction && h(React.Fragment, null,
@@ -693,24 +704,42 @@ window.__ModuleLoader__.load({
       h('div', { className: 'acid-setting-group' },
         h('p', { className: 'acid-setting-group-title' }, t('forkGroup')),
         h('p', { className: 'acid-setting-group-note' }, t('forkGroup.description')),
+          // @fork relay-row
+          h('div',{className:'acid-setting-row',style:{flexWrap:'wrap',gap:'8px 20px'}},
+            h('div',null,h('label',{htmlFor:`${prefix}-intro-style`},t('introStyle'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),
+              h('p',{id:`${prefix}-intro-help`},t(introHelp))),
+            h('select',{id:`${prefix}-intro-style`,'aria-describedby':`${prefix}-intro-help`,value:state.introStyle,onChange:event=>updateAppearance({introStyle:event.target.value})},
+              ...INTRO_STYLES.map(value=>h('option',{key:value,value},t(`introStyle.${value}`))))),
+          // @endfork
+          // @fork intro-send-rows — two selects next to sound.
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-intro-palette`},t('introPalette'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('introPalette.description'))),h('select',{id:`${prefix}-intro-palette`,value:state.introPalette,onChange:event=>updateAppearance({introPalette:event.target.value})},...['contract','classic'].map(value=>h('option',{key:value,value},t(`introPalette.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-send-tone`},t('sendTone'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('sendTone.description'))),h('select',{id:`${prefix}-send-tone`,value:state.sendTone,onChange:event=>updateAppearance({sendTone:event.target.value})},...['contract','marathon','paper','custom'].map(value=>h('option',{key:value,value},t(`sendTone.${value}`))))),
+          // @fork send-color-row
+          state.sendTone==='custom'&&h('div',{className:'acid-setting-row acid-send-tone-color'},h('div',null,h('p',null,t('sendTone.color.description'))),h(ColorField,{field:'sendTone.color',prefix:`${prefix}-send`,value:state.sendColor,t,onColor:color=>updateAppearance({sendColor:color})})),
+          // @endfork
+          // @endfork
+           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-sound-style`},t('soundStyle'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('soundStyle.description'))),h('select',{id:`${prefix}-sound-style`,value:state.soundStyle||'3.6',onChange:event=>{updateAppearance({soundStyle:event.target.value});cueSound('lock');}},...SOUND_STYLES.map(value=>h('option',{key:value,value},t(`soundStyle.${value.replace('.','')}`))))),
+           // @fork agent-sound-row
+           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-agent-sound`},t('agentSound'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('agentSound.description'))),h('select',{id:`${prefix}-agent-sound`,value:state.agentSound||'off',onChange:event=>{updateAppearance({agentSound:event.target.value});cueSound('lock');}},...['off','on'].map(value=>h('option',{key:value,value},t(`agentSound.${value}`))))),
+           // @endfork
           // @fork material-lab-controls
           labSettings(state,prefix,t,updateAppearance),
           // @endfork
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-question`},t('question')),h('p',null,t('question.description'))),h('select',{id:`${prefix}-question`,value:state.question||'on',onChange:event=>updateAppearance({question:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`question.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-mark-motion`},t('markMotion')),h('p',null,t('markMotion.description'))),h('select',{id:`${prefix}-mark-motion`,value:state.markMotion||'shell',onChange:event=>updateAppearance({markMotion:event.target.value})},...['shell','stall','svg'].map(value=>h('option',{key:value,value},t(`markMotion.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-question`},t('question'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('question.description'))),h('select',{id:`${prefix}-question`,value:state.question||'on',onChange:event=>updateAppearance({question:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`question.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-mark-motion`},t('markMotion'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('markMotion.description'))),h('select',{id:`${prefix}-mark-motion`,value:state.markMotion||'shell',onChange:event=>updateAppearance({markMotion:event.target.value})},...['shell','stall','svg'].map(value=>h('option',{key:value,value},t(`markMotion.${value}`))))),
           h('div', { className: 'acid-setting-row' },
-            h('div',null,h('label',{htmlFor:`${prefix}-working-pulse`},t('workingPulse'),
+            h('div',null,h('label',{htmlFor:`${prefix}-working-pulse`},t('workingPulse'),' ',h('span',{className:'acid-fork-tag'},t('forkTag')),
               h('span',{key:`${state.workingPulse}-${state.workingPace}`,className:'acid-ws-fly-dot acid-working-preview','data-status':'working','aria-hidden':true})),
               h('p',null,t('workingPulse.description'))),
             h('select',{id:`${prefix}-working-pulse`,value:state.workingPulse,onChange:event=>updateAppearance({workingPulse:event.target.value})},
               ...WORKING_PULSES.map(value=>h('option',{key:value,value},t(`workingPulse.${value}`))))),
           h('div', { className: 'acid-setting-row' },
-            h('div',null,h('label',{htmlFor:`${prefix}-working-pace`},t('workingPace')),
+            h('div',null,h('label',{htmlFor:`${prefix}-working-pace`},t('workingPace'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),
               h('p',null,t(state.effectiveMotion==='off'?'workingPace.off':state.workingPulse==='steady'?'workingPace.steady':'workingPace.description'))),
             h('select',{id:`${prefix}-working-pace`,value:state.workingPace,disabled:state.workingPulse==='steady',onChange:event=>updateAppearance({workingPace:event.target.value})},
               ...WORKING_PACES.map(value=>h('option',{key:value,value},t(`workingPace.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-tokens-alert-global`},t('tokensAlertGlobal')),h('p',null,t('tokensAlertGlobal.description'))),h('select',{id:`${prefix}-tokens-alert-global`,value:state.tokensAlert||'on',onChange:event=>updateAppearance({tokensAlert:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`tokensAlertGlobal.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',null,t('providerColors')),h('p',null,t('providerColors.description'))),h('button',{type:'button',className:'acid-provider-colors-open',onClick:()=>setProviderColorsOpen(open=>!open)},t('providerColors.edit'))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-tokens-alert-global`},t('tokensAlertGlobal'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('tokensAlertGlobal.description'))),h('select',{id:`${prefix}-tokens-alert-global`,value:state.tokensAlert||'on',onChange:event=>updateAppearance({tokensAlert:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`tokensAlertGlobal.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',null,t('providerColors'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('providerColors.description'))),h('button',{type:'button',className:'acid-provider-colors-open',onClick:()=>setProviderColorsOpen(open=>!open)},t('providerColors.edit'))),
           providerColorsOpen ? h('div', { className: 'acid-provider-colors' },
             ...(providerList.length ? providerList.map(entry => h('label', { key: entry.id, className: 'acid-provider-color-row' },
               h('span', { className: 'acid-provider-color-name' }, entry.name || entry.id),
@@ -718,13 +747,13 @@ window.__ModuleLoader__.load({
                 onChange: event => updateAppearance({ providerColors: { ...(state.providerColors || {}), [entry.id]: event.target.value } }) })
             )) : [h('p', { key: 'empty', className: 'acid-provider-colors-empty' }, t('providerColors.empty'))])
           ) : null,
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-effort-panel`},t('effortPanel')),h('p',null,t('effortPanel.description'))),h('select',{id:`${prefix}-effort-panel`,value:state.effortPanel||'classic',onChange:event=>updateAppearance({effortPanel:event.target.value})},...['classic','core-split','core','terminal'].map(value=>h('option',{key:value,value},t(`effortPanel.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-core-glitch`},t('coreGlitch')),h('p',null,t('coreGlitch.description'))),h('select',{id:`${prefix}-core-glitch`,value:state.coreGlitch||'off',onChange:event=>updateAppearance({coreGlitch:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`coreGlitch.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-model-list`},t('modelList')),h('p',null,t('modelList.description'))),h('select',{id:`${prefix}-model-list`,value:state.modelList||'clustered',onChange:event=>updateAppearance({modelList:event.target.value})},...['clustered','flat'].map(value=>h('option',{key:value,value},t(`modelList.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-provider-stripe`},t('providerStripe')),h('p',null,t('providerStripe.description'))),h('select',{id:`${prefix}-provider-stripe`,value:state.providerStripe||'auto',onChange:event=>updateAppearance({providerStripe:event.target.value})},...['auto','off','accent'].map(value=>h('option',{key:value,value},t(`providerStripe.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-menu-glyph`},t('menuGlyph')),h('p',null,t('menuGlyph.description'))),h('select',{id:`${prefix}-menu-glyph`,value:state.menuGlyph||'auto',onChange:event=>updateAppearance({menuGlyph:event.target.value})},...['auto','on','off'].map(value=>h('option',{key:value,value},t(`menuGlyph.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-hold`},t('transitionHold')),h('p',null,t('transitionHold.description'))),h('select',{id:`${prefix}-hold`,value:state.transitionHold||'standard',onChange:event=>updateAppearance({transitionHold:event.target.value})},...['fast','standard','slow'].map(value=>h('option',{key:value,value},t(`transitionHold.${value}`))))),
-          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-flyout`},t('flyout')),h('p',null,t('flyout.description'))),h('select',{id:`${prefix}-flyout`,value:state.flyout||'wipe',onChange:event=>updateAppearance({flyout:event.target.value})},...['wipe','fade'].map(value=>h('option',{key:value,value},t(`flyout.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-effort-panel`},t('effortPanel'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('effortPanel.description'))),h('select',{id:`${prefix}-effort-panel`,value:state.effortPanel||'classic',onChange:event=>updateAppearance({effortPanel:event.target.value})},...['classic','core-split','core','terminal'].map(value=>h('option',{key:value,value},t(`effortPanel.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-core-glitch`},t('coreGlitch'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('coreGlitch.description'))),h('select',{id:`${prefix}-core-glitch`,value:state.coreGlitch||'off',onChange:event=>updateAppearance({coreGlitch:event.target.value})},...['on','off'].map(value=>h('option',{key:value,value},t(`coreGlitch.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-model-list`},t('modelList'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('modelList.description'))),h('select',{id:`${prefix}-model-list`,value:state.modelList||'clustered',onChange:event=>updateAppearance({modelList:event.target.value})},...['clustered','flat'].map(value=>h('option',{key:value,value},t(`modelList.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-provider-stripe`},t('providerStripe'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('providerStripe.description'))),h('select',{id:`${prefix}-provider-stripe`,value:state.providerStripe||'auto',onChange:event=>updateAppearance({providerStripe:event.target.value})},...['auto','off','accent'].map(value=>h('option',{key:value,value},t(`providerStripe.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-menu-glyph`},t('menuGlyph'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('menuGlyph.description'))),h('select',{id:`${prefix}-menu-glyph`,value:state.menuGlyph||'auto',onChange:event=>updateAppearance({menuGlyph:event.target.value})},...['auto','on','off'].map(value=>h('option',{key:value,value},t(`menuGlyph.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-hold`},t('transitionHold'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('transitionHold.description'))),h('select',{id:`${prefix}-hold`,value:state.transitionHold||'standard',onChange:event=>updateAppearance({transitionHold:event.target.value})},...['fast','standard','slow'].map(value=>h('option',{key:value,value},t(`transitionHold.${value}`))))),
+          h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-flyout`},t('flyout'),' ',h('span',{className:'acid-fork-tag'},t('forkTag'))),h('p',null,t('flyout.description'))),h('select',{id:`${prefix}-flyout`,value:state.flyout||'wipe',onChange:event=>updateAppearance({flyout:event.target.value})},...['wipe','fade'].map(value=>h('option',{key:value,value},t(`flyout.${value}`))))),
       ),
       // @endfork
           h(TokenActivitySettings, { t, store: activityStore, prefix, useAppearance, updateAppearance }));
@@ -761,15 +790,20 @@ window.__ModuleLoader__.load({
       ctx.effect(()=>{dotMotion=createDotMotion({getMotion,statusSource:workspaceStatus});return()=>{dotMotion.dispose();dotMotion=undefined;};},`${ID}: dot-matrix motion`);
       ctx.effect(()=>{marathonDirector=createMarathonDirector({getMotion,getScope:()=>marathonStore.get().scope});const dispose=installMarathonProtocol({store:marathonStore,director:marathonDirector});return()=>{dispose();marathonDirector=undefined;};},`${ID}: secret terminal protocol`);
       // Both openings use the same level, limiter and mute policy as the interface.
-      ctx.effect(()=>{skinSound=createSoundBank({getLevel:()=>preferences.sound});const stop=installStatusSounds({bank:skinSound,statusSource:workspaceStatus});
+      let sessionList=null;
+      const sessionSummary=id=>sessionList?.getSnapshot?.().byId?.[id];
+      const isChildSession=id=>{const summary=sessionSummary(id);return summary?.origin==='subagent'||summary?.origin==='side'||!!summary?.parentSessionId;};
+      const isAgentSession=id=>sessionSummary(id)?.origin==='subagent';
+      ctx.effect(()=>{skinSound=createSoundBank({getLevel:()=>preferences.sound,getStyle:()=>preferences.soundStyle});const stop=installStatusSounds({bank:skinSound,statusSource:workspaceStatus,isChild:isChildSession,isAgentDone:isAgentSession,getAgentSound:()=>preferences.agentSound});
         // Other parts of the skin (the field terminal) ask for a sound by event.
         const onCue=event=>{const detail=event.detail,name=typeof detail==='string'?detail:detail?.name;if(name)skinSound?.play(name,{variation:detail?.variation});};
         window.addEventListener?.('acid-sound',onCue);
         return()=>{window.removeEventListener?.('acid-sound',onCue);stop();linkBus=null;skinSound?.dispose();skinSound=null;};},`${ID}: interface sounds`);
-      ctx.inject(['sessions'], child=>child.effect(()=>installGoalSounds(skinSound,child.sessions?.list),`${ID}: goal sounds`));
+      ctx.inject(['sessions'], child=>child.effect(()=>{sessionList=child.sessions?.list??null;const stop=installGoalSounds(skinSound,sessionList,()=>preferences.agentSound,summary=>summary?.origin==='subagent');return()=>{stop?.();if(sessionList===child.sessions?.list)sessionList=null;};},`${ID}: goal sounds`));
       // @fork intro-palette-boot + relay-boot — choose once; changing the preference never interrupts a session.
       ctx.effect(()=>{
         const opening={getMotion,sound:skinSound,getPalette:()=>preferences.introPalette};
+        opening.getSoundStyle=()=>preferences.soundStyle;
         if(preferences.introStyle==='zone')return playZoneIntro(opening);
         const skipLabel=ctx.locale.bind?.(NS)('introStyle.skip');
         return playRelayIntro({...opening,style:preferences.introStyle,skipLabel});
@@ -796,6 +830,6 @@ window.__ModuleLoader__.load({
       // @endfork
     }
 
-    return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, ZONE, zoneIntroSet, zoneIntroFrame, zoneBreak, zoneTalk, zoneCaptionColor, zoneMap, playZoneIntro, installHouseClearance, SOUND_LEVEL, SFX_NAMES, normalizeSound, zoneSoundCues, statusSoundEvents, createSoundBank, installStatusSounds, MARATHON_GREEN, FACTIONS, FACTION_ORDER, FACTION_HIDDEN, FACTION_FORK, LINK, HOUSE_FILMS, HOUSE_CARDS, linkSet, linkFrame, playFactionLink, houseRoute, lineKeyframes, hudOpLabel, normalizeFaction, factionPalettes, factionMode, factionRamp, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };
+    return { inject: ['slots', 'locale', 'theme', 'layout', 'uiWorkspace', 'connection'], apply, ZONE, zoneIntroSet, zoneIntroFrame, zoneBreak, zoneTalk, zoneCaptionColor, zoneMap, playZoneIntro, installHouseClearance, SOUND_LEVEL, SOUND_STYLES, SFX_NAMES, normalizeSound, normalizeSoundStyle, zoneSoundCues, statusSoundEvents, createSoundBank, installStatusSounds, MARATHON_GREEN, FACTIONS, FACTION_ORDER, FACTION_HIDDEN, FACTION_FORK, LINK, HOUSE_FILMS, HOUSE_CARDS, linkSet, linkFrame, playFactionLink, houseRoute, lineKeyframes, hudOpLabel, normalizeFaction, factionPalettes, factionMode, factionRamp, syncCaptionProbe, createDotMotion, dotRateLevel, dotRingEnergy, tokenOverrides, workspaceContext, formatWorkspaceIndex, normalizePalettes, normalizeCanvas, resolveMode, makeScheme, contrast, DEFAULT_PALETTES, PALETTE_PRESETS, installModelControls, installCoreControls, modelControlSnapshot, effortSelection, modelPopoverPlacement, effortVisual, selectionIdentity, createMaxEpisode, acceptedDuration, ACCEPTED_MOTION, rankWorkspaces, moveInOrder, workspaceNumbers, markWorkspaceReorder, migrateIdentity, MARATHON_EGGS, MARATHON_FINALE, MARATHON_SEQUENCE, MARATHON_SEQUENCE_WINDOW, MARATHON_THEME, MARATHON_PREF, MARATHON_SCENES, normalizeMarathonText, matchMarathonKeyword, normalizeMarathonState, advanceMarathonSequence, createMarathonGate, createMarathonStore, recordMarathonTrigger, installMarathonProtocol, workspaceActivity, createStatusRelay };
   }
 });

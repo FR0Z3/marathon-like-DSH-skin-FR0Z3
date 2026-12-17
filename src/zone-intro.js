@@ -409,7 +409,7 @@ function zoneRead(){
   return {...info,ordinal:info.ordinal||1,talk};
 }
 // Plays once over the app. A click or a key skips ahead to the break; quiet motion plays only the colour and the break.
-function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalette=()=> 'contract'}={}){
+function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalette=()=> 'contract',getSoundStyle=()=> '3.6'}={}){
   const motion=getMotion();if(motion==='off'||document.hidden)return ()=>{};
   const c=document.createElement('canvas'),g=c.getContext?.('2d');if(!g)return ()=>{};
   c.className='acid-zone-intro';c.setAttribute('aria-hidden','true');document.body.append(c);
@@ -427,7 +427,7 @@ function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalett
     bus?.fade();bus=sound?.bus?.();
     start=performance.now();
     if(!bus)return;
-    for(const [at,name,variation,options] of zoneSoundCues(base,speed))
+    for(const [at,name,variation,options] of zoneSoundCues(base,speed,getSoundStyle(),S,innerWidth,innerHeight))
       sound.play(name,{at:(at-base)/speed,variation,bus,options,throttle:0});
   };
   const fit=()=>{dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr);S.dpr=dpr;S.cache.patterns={};};

@@ -84,7 +84,7 @@ function labSettings(state,prefix,t,update) {
   const row=(field,note,sample)=>{
     const id=`${prefix}-${labSuffix(field)}`,disabled=paused && field!=='cyacAttention';
     return h('div',{key:field,className:'acid-setting-row'},
-      h('div',null,h('label',{htmlFor:id},t(field),sample),note&&h('p',{id:id+'-hint'},t(note))),
+      h('div',null,h('label',{htmlFor:id},t(field),' ',h('span',{className:'acid-fork-tag'},t('forkTag')),sample),note&&h('p',{id:id+'-hint'},t(note))),
       h('select',{id,disabled,value:state[field],'aria-describedby':note?id+'-hint':undefined,onChange:e=>update({[field]:e.target.value})},
         ...LAB_FIELDS[field].map(value=>h('option',{key:value,value},value==='dpsk'?DPSK.short:FACTIONS[value]?.name??t(`lab.${value}`)))));
   };
@@ -104,4 +104,3 @@ function labSettings(state,prefix,t,update) {
     state.faction==='cyac'&&frame('cyacAttention'));
 }
 // @endfork
-

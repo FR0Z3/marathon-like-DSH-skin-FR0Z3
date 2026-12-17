@@ -273,8 +273,16 @@ const idleStatusSource={getSnapshot:()=>EMPTY_STATUS,subscribe:()=>()=>{}};
 
 function fallbackName(item){return item?.title||item?.name||item?.path?.split(/[\\/]/).filter(Boolean).at(-1)||'—';}
 function nextSidebarList(){
-  const frame=[...document.querySelectorAll(moduleSelector('.mP3x-q_frame'))].find(node=>!node.closest('[data-acid-motion-owned]'));
-  return frame?.querySelector(moduleSelector('[data-slot="sidebar.workspaces"] .GAkraW_list'))??null;
+  const selector=moduleSelector('[data-slot="sidebar.workspaces"] .GAkraW_list');
+  const lists=[...document.querySelectorAll(moduleSelector('.mP3x-q_frame'))].filter(node=>!node.closest('[data-acid-motion-owned]')).map(frame=>frame.querySelector(selector)).filter(Boolean);
+  // During a cold start the host can briefly hold more than one list (a skeleton or the rail's
+  // old seat); the tree that already owns workspace rows is the one the strips belong to.
+  return lists.find(list=>list.querySelector('[data-row-key^="workspace:"]'))??lists[0]??null;
+}
+// A group section is recognised by its host class, with a suffix fallback for a cold start whose
+// module mapping is not complete yet (the authored hash is literal on this host).
+function isWorkspaceGroup(node){
+  return !!node&&(node.classList?.contains?.(moduleClass('GAkraW_groupSection'))||/(?:^|\s)\S+_groupSection(?:\s|$)/.test(String(node.className??'')));
 }
 const isReviewCommand=button=>button.querySelector('[data-plugin="@deepseek-ai/dsh-experimental-client-ui-forge"]');
 function nativeCommands(){
@@ -513,16 +521,16 @@ function WorkspaceFlyout({state,color,custom,faction,onColor,t,onEnter,onLeave,o
     const node=ref.current;if(!node)return;
     // The fade mode never builds a mask: CSS reveals the card on the compositor.
     if(typeof document!=='undefined'&&document.documentElement.getAttribute('data-acid-flyout')==='fade')return;
-    // Build the wipe while the card is still invisible, then reveal it inside the frame callback
-    // that runs before the first paint. The first painted frame therefore already carries the mask
-    // columns: no bare card to flash, and the mask work never blocks the card's own paint.
+    // Hold the card invisible until the next frame, then build the wipe in the same callback that
+    // reveals it. The first painted frame already carries the mask columns (no bare card to flash),
+    // and a stalled first frame can no longer consume the shutter timeline while the card is still
+    // hidden — that used to drop the reveal/push-out phase before the card was ever shown.
     node.style.visibility='hidden';
-    activeAcceptedMotion?.mask(node,{kind:'hover',direction:'left-right'});
-    let frame=0;
-    const show=()=>{frame=0;node.style.visibility='';};
+    let frame=0,run=null;
+    const show=()=>{frame=0;run=activeAcceptedMotion?.mask(node,{kind:'hover',direction:'left-right'})||null;node.style.visibility='';};
     if(typeof requestAnimationFrame==='function')frame=requestAnimationFrame(show);
     else show();
-    return()=>{if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);node.style.visibility='';};
+    return()=>{if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);run?.finish?.(false);node.style.visibility='';};
   },[]);
   // The blink is a plain attribute toggle, not a CSS animation: the skin repaints its whole
   // stylesheet when new class names appear (token streaming does that several times a second while
@@ -679,8 +687,9 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       setCollapsed(!!main?.hasAttribute('data-sidebar-collapsed'));
       const current=flyRef.current;
       if(current&&(!next?.contains(current.group)||current.group.querySelector('[data-row-key^="workspace:"]')?.dataset.rowKey!=='workspace:'+current.id))timers.current.api?.close();
-      const groups=next?next.querySelectorAll(moduleSelector(':scope > .GAkraW_groupSection')).length:0;
-      const value=groups+'|'+(next?.childElementCount??0)+'|'+nativeCommands().map(button=>button.className+(button.textContent||'')+button.getAttribute('aria-current')).join('/');
+      const groups=next?[...next.children].filter(isWorkspaceGroup).length:0;
+      const rows=next?next.querySelectorAll('[data-row-key^="workspace:"]').length:0;
+      const value=groups+'|'+rows+'|'+(next?.childElementCount??0)+'|'+nativeCommands().map(button=>button.className+(button.textContent||'')+button.getAttribute('aria-current')).join('/');
       if(value!==signature){signature=value;setTick(x=>x+1);}
     };
     // Collapse/expand is applied in the same task as the native flip (flushSync), so no frame
@@ -701,12 +710,14 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
     // (no flyout, dead strips) until the user switches style by hand.
     let disposed=false,attempt=0;
     const retries=[];
-    const groupsPresent=node=>!!node&&[...node.querySelectorAll(moduleSelector(':scope > .GAkraW_groupSection'))].some(group=>group.querySelector(':scope [data-row-key^="workspace:"]'));
+    const groupsPresent=node=>!!node&&[...node.children].filter(isWorkspaceGroup).some(group=>group.querySelector(':scope [data-row-key^="workspace:"]'));
     const settle=()=>{
       if(disposed)return;
       if(groupsPresent(nextSidebarList())){sync();return;}
-      if(++attempt>6)return;
-      retries.push(setTimeout(()=>{if(!disposed)settle();},60*Math.pow(1.7,attempt)));
+      // Keep trying well past a slow first launch; the observer still covers late mounts, this is
+      // the floor for a tree that appears without an observable mutation (e.g. a replayed layout).
+      if(++attempt>18)return;
+      retries.push(setTimeout(()=>{if(!disposed)settle();},Math.min(1000,60*Math.pow(1.7,attempt))));
     };
     // @endfork
     settle();return()=>{
@@ -723,7 +734,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   // that re-render was the bulk of the perceived open delay. The thin rail keeps its hover preview
   // (a separate, collapsed-mode affordance).
   React.useEffect(()=>()=>onPreview?.(null),[]);
-  const groups=list?[...list.children].filter(node=>node.classList?.contains(moduleClass('GAkraW_groupSection'))&&node.querySelector(':scope [data-row-key^="workspace:"]')):[];
+  const groups=list?[...list.children].filter(node=>isWorkspaceGroup(node)&&node.querySelector(':scope [data-row-key^="workspace:"]')):[];
   const active=groups.length>0;
   const unfold=React.useRef(false);
   React.useLayoutEffect(()=>{if(collapsed)unfold.current=true;},[collapsed]);
@@ -757,7 +768,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
     });
     // Unfold: the lines captured before the expand fly out into these strips.
     if(unfold.current){unfold.current=false;railMorph.play('next');}
-    else railMorph.capture();
+    else if(!flyRef.current)railMorph.capture();
   });
   React.useEffect(()=>keepStripWheel(list),[list]);
   React.useEffect(()=>()=>{
@@ -783,7 +794,10 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   // @endfork
   // Interaction: strips open their workspace; hover/focus opens the flyout.
   React.useEffect(()=>{
-    if(!list||!active)return;
+    // Attach as soon as the native list exists: a cold-start tree can gain its groups after the
+    // first render, and waiting for `active` left the strips without any hover listener until a
+    // later render (or a manual style toggle) finally re-ran this effect.
+    if(!list)return;
     const clear=name=>{clearTimeout(timers.current[name]);timers.current[name]=undefined;};
     const cancelOpen=()=>{clear('open');timers.current.pending=undefined;};
     const restore=group=>{if(group&&expanded.current.has(group)){expanded.current.delete(group);const row=group.querySelector('[data-row-key^="workspace:"]');if(row?.getAttribute('aria-expanded')==='true')row.click();}};
@@ -794,13 +808,15 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       const id=row.dataset.rowKey.slice(10);
       if(flyRef.current?.group===group)return;
       if(flyRef.current){restore(flyRef.current.group);flyRef.current.group.removeAttribute('data-acid-ws-open');}
-      if(row.getAttribute('aria-expanded')==='false'){expanded.current.add(group);row.click();}
+      // Measure before the native expand: reading the rect after row.click() forced a synchronous
+      // layout on top of the host re-render, which is what made the card late and dropped frames.
       const rect=group.getBoundingClientRect();
+      if(row.getAttribute('aria-expanded')==='false'){expanded.current.add(group);row.click();}
       group.setAttribute('data-acid-ws-open','');
       setFly({group,id,anchor:{top:rect.top,bottom:rect.bottom,left:rect.right}});
     };
     // Give the pointer time to cross neighbouring strips on its way to the flyout.
-    const schedule=(group,delay=flyRef.current?350:90)=>{
+    const schedule=(group,delay=flyRef.current?350:40)=>{
       clear('close');if(flyRef.current?.group===group){cancelOpen();return;}
       if(delay&&timers.current.pending===group)return;
       clear('open');timers.current.pending=group;
@@ -828,7 +844,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
     const scroll=()=>{close();railMorph.capture();};list.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',scroll);
     return()=>{list.removeEventListener('pointerover',over);list.removeEventListener('pointerout',out);list.removeEventListener('focusin',focus);
       list.removeEventListener('click',pick,true);list.removeEventListener('keydown',pick,true);list.removeEventListener('drop',dropped,true);list.removeEventListener('dragend',dropped,true);list.removeEventListener('scroll',scroll);window.removeEventListener('resize',scroll);close();};
-  },[list,active]);
+  },[list]);
   if(collapsed)return h(ThinRail,{items,numbers,identity,marks,workspaceId,activity,onPick,onPreview,toggleSidebar,t});
   if(!list||!active)return null;
   const api=timers.current.api||{enter(){},leave(){},close(){}};
