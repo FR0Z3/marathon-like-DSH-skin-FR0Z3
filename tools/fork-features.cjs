@@ -756,7 +756,7 @@ const FORK_FEATURES = [
     summary: '设置页 Fork 专属组中的子智能体完成音效选择器',
   },
   {
-    id: 'sound-style-cues', file: 'src/sound.js', marker: 'const SFX_351={', upstream: 'no', restore: '71aff95',
+    id: 'sound-style-cues', file: 'src/sound.js', marker: "const table=getStyle?.()==='3.5.1'?SFX_351:SFX;", upstream: 'no', restore: '61319fb',
     summary: '3.5.1 补齐五个合成交互提示，ZONE 跟随上游版本，Relay 和归还动画音效共用',
   },
 ];
