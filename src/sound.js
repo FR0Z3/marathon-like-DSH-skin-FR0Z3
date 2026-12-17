@@ -282,8 +282,12 @@ const SFX_351={
   // Fork synth counterparts for five interactions added in 3.6. Opening and backing out mirror each other.
   open(ac,o,t,v){sfxTone(ac,o,t,{type:'triangle',f0:330,f1:660,glide:.026,dur:.12,gain:.2});sfxHiss(ac,o,t,{type:'highpass',f0:2400,f1:5600,dur:.04,gain:.15,offset:v});},
   back(ac,o,t,v){sfxTone(ac,o,t,{type:'triangle',f0:660,f1:330,glide:.03,dur:.12,gain:.18});sfxHiss(ac,o,t,{type:'bandpass',f0:2800,f1:420,dur:.07,gain:.12,offset:v});},
-  // One dry contact per highlighted contract, shorter than the two-note lock.
-  pick(ac,o,t,v){const f=880+Math.round(v*2)*110;sfxTone(ac,o,t,{f0:f,dur:.035,gain:.14,crush:true});sfxTone(ac,o,t+.012,{type:'sine',f0:f*1.5,dur:.06,gain:.085});},
+  // One solid key press, not a second confirmation note. Only the contact noise varies between cards.
+  pick(ac,o,t,v){
+    sfxTone(ac,o,t,{type:'triangle',f0:320,f1:155,glide:.018,attack:.0015,dur:.075,gain:.19});
+    sfxTone(ac,o,t,{f0:940,f1:620,glide:.009,attack:.001,dur:.024,gain:.082,crush:true});
+    sfxHiss(ac,o,t,{f0:3400,f1:1700,attack:.0007,dur:.014,gain:.16,offset:v});
+  },
   // Sealing the choice: a low latch and one crushed contact.
   seal(ac,o,t){sfxTone(ac,o,t,{type:'sine',f0:180,f1:48,glide:.2,dur:.24,gain:.38});sfxTone(ac,o,t,{f0:1320,f1:330,glide:.06,dur:.07,gain:.1,crush:true});},
   // With motion off, a short release replaces the entire return film.
