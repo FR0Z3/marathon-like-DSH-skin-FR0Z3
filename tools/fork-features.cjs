@@ -610,12 +610,36 @@ const FORK_FEATURES = [
     summary: '签入和归还共用单一可取消播放器，停止时完成切换，卸载时撤回',
   },
   {
-    id: 'release-handoff', file: 'src/client.js', marker: 'playFactionLink(null,{getMotion,lang,onSwap:()=>commitAppearance(next)})', upstream: 'no', restore: '44e136c',
+    id: 'release-handoff', file: 'src/client.js', marker: 'playFactionLink(null,{getMotion,lang,sound:skinSound,onSwap:()=>commitAppearance(next)})', upstream: 'no', restore: '2f2b1be',
     summary: '只有本地主动解约走归还片，改签和跨窗口同步不插播',
   },
   {
     id: 'release-surface', file: 'src/shell.js', marker: 'setPaletteOpen(false);setPicker(false);setColorTarget(null);setContractPick(null);', upstream: 'no', restore: '44e136c',
     summary: '解约先关配色盘和浮层，归还后露出原工作台',
+  },
+  {
+    id: 'ops-session-target', file: 'src/shell.js', marker: 'function opsSessionTargets(item,statuses,byId,projections,hasChildren)', upstream: 'no', restore: '2f2b1be',
+    summary: 'BGD OPS 单一活跃会话直达，多会话进入选择框',
+  },
+  {
+    id: 'ops-session-picker', file: 'src/shell.js', marker: "className:'acid-workspace-option acid-ops-session'", upstream: 'no', restore: '2f2b1be',
+    summary: '在工作区包含多个活跃会话时显示可访问的会话选择框',
+  },
+  {
+    id: 'ops-session-open', file: 'src/client.js', marker: 'id=>ctx.uiWorkspace.openSession(id)', upstream: 'no', restore: '2f2b1be',
+    summary: 'OPS 打开已有会话，不调用可能新建空白对话的工作区接口',
+  },
+  {
+    id: 'ops-session-style', file: 'src/planar.css', marker: '.acid-ops-session:focus-visible{outline:', upstream: 'no', restore: '2f2b1be',
+    summary: '会话列表复用工作区对话框，支持键盘焦点和工作区色标',
+  },
+  {
+    id: 'return-score-clock', file: 'src/house-link.js', marker: 'returning?returnScore(sound,timeline,calm)', upstream: 'no', restore: '2f2b1be',
+    summary: '归还声按实际动画帧推进，跳过、替换和撤销时淡出',
+  },
+  {
+    id: 'release-return-sound', file: 'src/sound.js', marker: "bank.play('return',{bus,options:{part},throttle:0})", upstream: 'no', restore: '2f2b1be',
+    summary: '解约归还动画的原创 Marathon 风格返回音效，跟随静音和动效跳过',
   },
   {
     id: 'echo-build', file: 'tools/build.cjs', marker: "'ground-scenes', 'dpsk-echo', 'return-film'", upstream: 'no', restore: '44e136c',
