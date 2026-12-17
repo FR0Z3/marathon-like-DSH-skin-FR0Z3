@@ -49,12 +49,19 @@ const source = fs.readFileSync(path.join(root, 'src/client.js'), 'utf8')
   // @fork echo-build
   .replace('/*__PALETTE_CORE__*/', () => [
     'palette', 'dpsk', 'faction', 'faction-house', 'house-line', 'house-link', 'house-films',
-    'house-board', 'ground', 'ground-scenes', 'dpsk-echo', 'return-film', 'zone-intro', 'sound'
+    'house-board', 'ground', 'ground-scenes', 'dpsk-echo', 'return-film', 'zone-intro', 'sound',
+    // @fork relay-build
+    'relay-intro'
+    // @endfork
   ].map(name => fs.readFileSync(path.join(root, 'src', name + '.js'), 'utf8')).join('\n'))
   // @endfork
   .replace('/*__TOKEN_ACTIVITY_CORE__*/', fs.readFileSync(path.join(root, 'src/token-activity-core.js'), 'utf8').replace(/^export /gm, '') + '\n' + fs.readFileSync(path.join(root, 'src/token-activity.js'), 'utf8'))
   .replace('__INTERFACE_OGG__', () => fs.readFileSync(path.join(root, 'assets/interface.ogg')).toString('base64'))
   .replace('__ZONE_ENTRY_OGG__', () => fs.readFileSync(path.join(root, 'assets/zone-entry.ogg')).toString('base64'))
+  // @fork relay-build
+  .replace('__RELAY_B5_OGG__', () => fs.readFileSync(path.join(root, 'assets/relay-b5.ogg')).toString('base64'))
+  .replace('__RELAY_B3_OGG__', () => fs.readFileSync(path.join(root, 'assets/relay-b3.ogg')).toString('base64'))
+  // @endfork
   .replace('"__SKIN_CSS__"', JSON.stringify(css))
   .replace('"__MASTHEAD_SVG__"', JSON.stringify(svg));
 // Every module prefix the stylesheet is authored against. The runtime refuses to paint a

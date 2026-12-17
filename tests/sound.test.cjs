@@ -15,7 +15,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 // A Web Audio stand-in that keeps every node and every start, enough to see what a sound builds.
 function fakeAudio() {
   const made = [], started = [];
-  const param = value => ({ value, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) { if (!(v > 0)) throw new RangeError('exponential ramp to ' + v); }, setTargetAtTime() {} });
+  const param = value => ({ value, ramps:[], setValueAtTime() {}, linearRampToValueAtTime(v,t) { this.ramps.push([v,t]); }, exponentialRampToValueAtTime(v) { if (!(v > 0)) throw new RangeError('exponential ramp to ' + v); }, setTargetAtTime() {} });
   const node = kind => { const n = { kind, connected: [], connect(to) { n.connected.push(to); return to; }, disconnect() {} }; made.push(n); return n; };
   class Context {
     constructor() { this.currentTime = 1; this.sampleRate = 8000; this.state = 'running'; this.destination = node('destination'); Context.count = (Context.count ?? 0) + 1; }
@@ -91,6 +91,45 @@ test('the return score uses the film clock, one cancellable bus and no decoded s
   const master=bus.node.connected[0],levels=[];master.gain.setTargetAtTime=g=>levels.push(g);
   for(level of ['full','quiet','off'])bank.syncLevel();
   assert.deepEqual(levels,[.5,.2,0]);bank.dispose();
+});
+
+test('the shutters slide under the pressure release, then brake to silence before the film ends',()=>{
+  const {Context,made}=fakeAudio(),bank=api.createSoundBank({Context}),bus=bank.bus();
+  bank.play('return',{bus,options:{part:'lift'}});
+  const [air,rollers]=made.filter(n=>n.kind==='sample');
+  const motor=made.find(n=>n.kind==='osc'),rail=rollers.connected[0],travel=rail.connected[0];
+  assert.equal(air.connected[0].connected[0].gain.ramps[0][0],.13,'preserve the original hiss');
+  assert.ok(rollers.time>air.time&&rollers.time-air.time<.04);
+  assert.equal(motor.connected[0].connected[0],travel);assert.equal(travel.connected[0],bus.node);
+  const gains=travel.gain.ramps.map(([gain])=>gain),peak=Math.max(...gains);
+  assert.ok(peak>0&&peak<.13/4&&peak*motor.connected[0].gain.value<.003);
+  assert.ok(gains[0]<peak&&gains.at(-2)<peak);assert.equal(gains.at(-1),0);
+  assert.ok(travel.gain.ramps.at(-1)[1]-air.time<(api.RETURN_LINK.end-api.RETURN_LINK.lift)/1000);
+  bank.dispose();
+});
+
+test('Relay decodes only its selected master and seeks to the film clock on a late start',async()=>{
+  for(const name of ['relay-b5','relay-b3']){
+    const {Context,made}=fakeAudio(),bank=api.createSoundBank({Context}),bus=bank.bus();
+    bank.play(name,{bus,options:{elapsed:()=>.184}});await new Promise(setImmediate);
+    assert.equal(bank.context.decodes,1);
+    assert.ok(bank.context.encoded.equals(fs.readFileSync(path.join(root,`assets/${name}.ogg`))));
+    const sample=made.find(n=>n.kind==='sample');assert.equal(sample.connected[0],bus.node);assert.equal(sample.offset,.184);
+    const stops=[];sample.stop=at=>stops.push(at);bus.fade(.055);bus.fade();assert.deepEqual(stops,[1.055]);bank.dispose();
+  }
+});
+
+test('Relay never starts after skip, close, autoplay denial, elapsed film or failed decode',async()=>{
+  for(const why of ['skip','closed','suspended','late','broken']){
+    const {Context,started}=fakeAudio(),bank=api.createSoundBank({Context}),bus=bank.bus();
+    let calls=0;
+    bank.context.decodeAudioData=async()=>{calls++;if(why==='broken')throw Error('unsupported');return {duration:5.5};};
+    bank.play('relay-b3',{bus,options:{elapsed:()=>why==='late'?5.51:0}});
+    if(why==='skip')bus.fade();if(why==='closed')bank.dispose();if(why==='suspended')bank.context.state='suspended';
+    await new Promise(setImmediate);assert.equal(calls,1);assert.deepEqual(started,[],why);bank.dispose();bus.fade();
+  }
+  const bank=api.createSoundBank({Context:fakeAudio().Context,getLevel:()=> 'off'});
+  assert.equal(bank.play('relay-b5'),false);assert.equal(bank.context,null);bank.dispose();
 });
 
 test('interface cuts share a decode, include three choices and leave a gap between cues', async () => {

@@ -387,10 +387,26 @@ function zoneCaptionColor(t,S,W,H){
   if(t<corner.reveal)return S.colors.hot[0];
   return null;
 }
-function zoneRead(){
+// @fork relay-common — both cuts read the same header; only ZONE needs to measure the conversation.
+function readIntroIdentity(){
   const index=document.querySelector('#workspace-index'),name=document.querySelector('#workspace-name')?.textContent?.trim(),ordinal=Number(index?.dataset.ordinal)||parseInt(index?.textContent?.replace(/\D+/g,'')||'',10)||0;
+  return {name:name||'HARNESS',ordinal,mode:document.documentElement.getAttribute('data-industrial-mode'),faction:document.documentElement.getAttribute('data-acid-faction')||null};
+}
+function introCaption(){
+  const titlebar=document.documentElement.hasAttribute('data-windows-titlebar');
+  let caption=null,style;
+  return color=>{
+    if(!titlebar||color===caption)return;caption=color;
+    if(!color){style?.remove();style=null;return;}
+    if(!style){style=document.createElement('style');style.dataset.acidZoneCaption='';document.head.append(style);}
+    style.textContent=`${ZONE_CAPTION}{--dsw-specific-sidebar-fill:${color}!important;--dsw-alias-label-primary:${color}!important}`;
+  };
+}
+// @endfork
+function zoneRead(){
+  const info=readIntroIdentity();
   const talk=[...document.querySelectorAll(moduleSelector('.mP3x-q_centerCol'))].map(e=>e.getBoundingClientRect()).filter(b=>b.width>40&&b.height>40).map(b=>[b.left/innerWidth,b.top/innerHeight,b.width/innerWidth,b.height/innerHeight]);
-  return {name:name||'HARNESS',ordinal:ordinal||1,mode:document.documentElement.getAttribute('data-industrial-mode'),faction:document.documentElement.getAttribute('data-acid-faction')||null,talk};
+  return {...info,ordinal:info.ordinal||1,talk};
 }
 // Plays once over the app. A click or a key skips ahead to the break; quiet motion plays only the colour and the break.
 function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalette=()=> 'contract'}={}){
@@ -401,14 +417,8 @@ function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalett
   // the palette resolves; 'contract' keeps the intro following the active contract.
   const readIntro=()=>{const info=read();return getPalette()==='classic'?{...info,faction:null}:info;};
   // @endfork
-  let dpr=1,S=zoneIntroSet({...readIntro(),dpr}),locked=false,placed=false,raf=0,disposed=false,caption=null;
-  const titlebar=document.documentElement.hasAttribute('data-windows-titlebar');
-  const setCaption=color=>{
-    if(!titlebar||color===caption)return;caption=color;let style=document.head.querySelector('style[data-acid-zone-caption]');
-    if(!color){style?.remove();return;}
-    if(!style){style=document.createElement('style');style.dataset.acidZoneCaption='';document.head.append(style);}
-    style.textContent=`${ZONE_CAPTION}{--dsw-specific-sidebar-fill:${color}!important;--dsw-alias-label-primary:${color}!important}`;
-  };
+  let dpr=1,S=zoneIntroSet({...readIntro(),dpr}),locked=false,placed=false,raf=0,disposed=false;
+  const setCaption=introCaption();
   let base=motion==='quiet'?ZONE.hide-.55:0,speed=motion==='quiet'?1.5:1,start=null;
   const now=()=>start===null?base:base+(performance.now()-start)/1000*speed;
   // Schedule against the audio clock so map loading and dropped frames cannot interrupt the score.

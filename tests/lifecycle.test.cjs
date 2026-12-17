@@ -526,6 +526,56 @@ function materialSettings(r) {
   return {settings,find,control,change,head};
 }
 
+test('every initial appearance preference has a key for change detection, including with storage unavailable',()=>{
+  let api;
+  const code=fs.readFileSync(path.join(root,'lib/client.js'),'utf8')
+    .replace("return { inject: ['slots'","return { preferenceKeys,loadPreferences,inject: ['slots'");
+  vm.runInNewContext(code,{window:{__ModuleLoader__:{load:m=>api=m.factory(()=>({}))}}});
+  const prefs=api.loadPreferences();
+  assert.deepEqual(Object.keys(prefs).sort(),Object.keys(api.preferenceKeys).sort());
+  assert.equal(prefs.introStyle,'zone');assert.equal(prefs.introPalette,'contract');
+});
+
+test('opening defaults to ZONE, rejects unknown cuts and never seeds storage on mount',()=>{
+  const key='dsh-industrial-acid-skin:intro-style',attr='data-acid-intro-style';
+  for(const value of [undefined,'relay-b4','constructor','']){
+    const r=harness({storage:value===undefined?{}:{[key]:value}});
+    r.attributes.set(attr,'previous');r.exports.apply(r.ctx);
+    try{
+      const {control,head,settings,find}=materialSettings(r);
+      assert.equal(control('intro-style').value,'zone');assert.equal(r.attributes.get(attr),'zone');
+      assert.equal(control('intro-palette').value,'contract');
+      const select=find(settings(),n=>n[1]?.id==='acid-intro-style');
+      assert.deepEqual(select.slice(2).map(n=>n[1].value),['zone','relay-b5','relay-b3']);
+      assert.ok(find(settings(),n=>n[1]?.id===select[1]['aria-describedby']));
+      head.updateAppearance({introStyle:'relay-b4'});assert.equal(control('intro-style').value,'zone');
+      assert.equal(r.storage.get(key),value);
+    }finally{r.dispose();}
+    assert.equal(r.attributes.get(attr),'previous');
+  }
+});
+
+test('both Relay cuts sync independently of contract, palette, motion and sound',t=>{
+  const prefix='dsh-industrial-acid-skin:',key=prefix+'intro-style',attr='data-acid-intro-style';
+  const r=harness({storage:{[prefix+'faction']:'dpsk',[prefix+'sound']:'quiet'}});r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {control,change,find,settings,head}=materialSettings(r);
+  const help=()=>find(settings(),n=>n[1]?.id==='acid-intro-help')[2];
+  for(const cut of ['relay-b5','relay-b3']){
+    change('intro-style',cut);assert.equal(control('intro-style').value,cut);assert.equal(r.storage.get(key),cut);
+    change('intro-palette','classic');assert.equal(control('intro-palette').value,'classic');
+    assert.equal(head.useAppearance().introStyle,cut);assert.equal(r.attributes.get(attr),cut);
+    const next=harness({storage:Object.fromEntries(r.storage)});next.exports.apply(next.ctx);
+    try{assert.equal(materialSettings(next).control('intro-style').value,cut);}finally{next.dispose();}
+  }
+  r.storage.set(key,'relay-b5');r.notifyStorage(key);assert.equal(control('intro-style').value,'relay-b5');
+  assert.equal(head.useAppearance().faction,'dpsk');assert.equal(control('sound').value,'quiet');
+  change('sound','off');assert.equal(help(),'introStyle.muted');
+  change('motion','quiet');assert.equal(help(),'introStyle.quiet');
+  change('motion','off');assert.equal(help(),'introStyle.off');
+  assert.equal(r.storage.get(key),'relay-b5');r.storage.delete(key);r.notifyStorage(key);
+  assert.equal(control('intro-style').value,'zone');assert.equal(control('intro-palette').value,'classic');
+});
+
 test('selecting the field terminal survives a refresh without resetting sound or the DpSk canvas', t => {
   const prefix='dsh-industrial-acid-skin:', r=harness({storage:{[prefix+'faction']:'dpsk',[prefix+'dpsk-canvas']:'paper'}});
   r.exports.apply(r.ctx);t.after(()=>r.dispose());

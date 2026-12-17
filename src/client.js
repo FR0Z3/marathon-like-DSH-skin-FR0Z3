@@ -104,6 +104,10 @@ window.__ModuleLoader__.load({
     // Boot sequence palette. 'contract' (default) lends the active contract's colours, which is what
     // the intro always did; 'classic' pins the ultramarine field and yellow-green card instead.
     const INTRO_PALETTE_PREF = 'dsh-industrial-acid-skin:intro-palette';
+    // @fork relay-prefs
+    const INTRO_STYLE_PREF = 'dsh-industrial-acid-skin:intro-style';
+    const INTRO_STYLES = ['zone','relay-b5','relay-b3'];
+    // @endfork
     // Composer primary key colour. 'contract' (default) keeps the contract's own send key; 'marathon'
     // pins the Marathon green even under a contract; 'paper' restores the pre-3.5.1 inverted block.
     const SEND_TONE_PREF = 'dsh-industrial-acid-skin:send-tone';
@@ -168,6 +172,24 @@ window.__ModuleLoader__.load({
       'menuGlyph': 'Menu glyph', 'menuGlyph.description': 'DSH 0.3 menus carry their own icon; the decorative glyph can hide with it, always show, or be off.',
       'menuGlyph.auto': 'Follow icon', 'menuGlyph.on': 'Always show', 'menuGlyph.off': 'Off'
     });
+    // @fork relay-prefs
+    Object.assign(dictionaries.zh, {
+      introStyle:'启动动画样式', 'introStyle.zone':'ZONE · 区域部署', 'introStyle.relay-b5':'Relay B5 · 冷触点', 'introStyle.relay-b3':'Relay B3 · 原版三音',
+      'introStyle.description':'下次启动生效。ZONE 为地图进场（11 秒）；两版 Relay 画面相同（5.5 秒），B5 偏机械，B3 更柔和。',
+      'introStyle.quiet':'下次启动生效。动效为「克制」时，两版 Relay 都只短暂显示静音定格画面。',
+      'introStyle.muted':'下次启动生效。两版 Relay 画面相同，开启音效才能听到 B5 和 B3 的区别。',
+      'introStyle.off':'动效已关闭或系统已启用减少动态效果。选择会保存，恢复动效后下次启动播放。',
+      'introStyle.skip':'点击或按 Esc 跳过'
+    });
+    Object.assign(dictionaries.en, {
+      introStyle:'Opening sequence', 'introStyle.zone':'ZONE · Deployment', 'introStyle.relay-b5':'Relay B5 · Cold contacts', 'introStyle.relay-b3':'Relay B3 · Original tones',
+      'introStyle.description':'Next launch: ZONE opens on the map (11 s). Both Relay cuts share the same visuals (5.5 s), with a mechanical B5 or softer B3 score.',
+      'introStyle.quiet':'Applies on next launch. With quiet motion, both Relay cuts show a brief, silent still.',
+      'introStyle.muted':'Applies on next launch. Both Relay cuts look the same. Turn sound on to hear the difference.',
+      'introStyle.off':'Motion is off or reduced by the system. Your choice is saved for the next launch with motion enabled.',
+      'introStyle.skip':'CLICK OR PRESS ESC TO SKIP'
+    });
+    // @endfork
     Object.assign(dictionaries.zh, {
       'introPalette': '启动动画配色', 'introPalette.description': '启动 DSH 时那段终端动画使用哪套颜色。',
       'introPalette.contract': '跟随合约', 'introPalette.classic': '保留经典',
@@ -211,6 +233,7 @@ window.__ModuleLoader__.load({
       workingPulse:'dsh-industrial-acid-skin:working-pulse', workingPace:'dsh-industrial-acid-skin:working-pace',
       flyout:FLYOUT_PREF, transitionHold:HOLD_PREF, modelList:MODEL_LIST_PREF,
       providerStripe:PROVIDER_STRIPE_PREF, providerColors:PROVIDER_COLORS_PREF, menuGlyph:MENU_GLYPH_PREF,
+      introStyle:INTRO_STYLE_PREF,
       effortPanel:EFFORT_PANEL_PREF, coreGlitch:CORE_GLITCH_PREF, introPalette:INTRO_PALETTE_PREF, sendTone:SEND_TONE_PREF, sendColor:SEND_COLOR_PREF, ...labKeys
     };
     const appearanceKeys = new Set(Object.values(preferenceKeys));
@@ -240,7 +263,7 @@ window.__ModuleLoader__.load({
     // rebuilt a partial object, which silently dropped every preference added after it was written
     // (effortPanel, tokensAlert, the model list settings...).
     function loadPreferences(config = {}, base = null) {
-      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, menuGlyph: 'auto', effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
+      const preferences = { canvas: normalizeCanvas(config.canvas), dpskCanvas:'night', palettes: normalizePalettes(), motion: 'full', sound: 'full', sidebarStyle: 'next', workspaceColors: {}, workspaceMarks: {}, workspaceAccent: 'on', colorSet: 'neon', faction: null, question: 'on', tokensAlert: 'on', markMotion: 'shell', workingPulse: 'steps', workingPace: 'standard', introStyle: 'zone', flyout: 'wipe', transitionHold: 'standard', modelList: 'clustered', providerStripe: 'auto', providerColors: {}, menuGlyph: 'auto', effortPanel: 'classic', coreGlitch: 'off', introPalette: 'contract', sendTone: 'contract', sendColor: '#C1FE04', ...readLab() };
 
       try {
         const stored = localStorage.getItem(PREF);
@@ -269,6 +292,7 @@ window.__ModuleLoader__.load({
       try { const raw = localStorage.getItem(PROVIDER_COLORS_PREF); const parsed = raw ? JSON.parse(raw) : {}; if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) preferences.providerColors = parsed; } catch {}
       try { const raw = localStorage.getItem(EFFORT_PANEL_PREF); preferences.effortPanel = ['core','core-split','terminal'].includes(raw) ? raw : 'classic'; } catch {}
       try { const raw = localStorage.getItem(CORE_GLITCH_PREF); preferences.coreGlitch = raw === 'on' ? 'on' : 'off'; } catch {}
+      try { const raw=localStorage.getItem(INTRO_STYLE_PREF); if(INTRO_STYLES.includes(raw))preferences.introStyle=raw; } catch {}
       try { const raw = localStorage.getItem(INTRO_PALETTE_PREF); if (raw === 'classic' || raw === 'contract') preferences.introPalette = raw; } catch {}
       try { const raw = localStorage.getItem(SEND_TONE_PREF); if (['contract','marathon','paper','custom'].includes(raw)) preferences.sendTone = raw; } catch {}
       try { const raw = localStorage.getItem(SEND_COLOR_PREF); const hex = normalizeHex(raw, null); if (hex) preferences.sendColor = hex; } catch {}
@@ -373,7 +397,8 @@ window.__ModuleLoader__.load({
           document.documentElement.setAttribute('data-acid-provider-colors', JSON.stringify(preferences.providerColors || {}));
           document.documentElement.setAttribute('data-acid-effort-panel', preferences.effortPanel);
           document.documentElement.setAttribute('data-acid-core-glitch', preferences.coreGlitch);
-          // @fork intro-send-prefs — the two appearance choices the stylesheet and the intro read.
+          // @fork intro-send-prefs — the appearance choices the stylesheet and the intro read.
+          document.documentElement.setAttribute('data-acid-intro-style', preferences.introStyle);
           document.documentElement.setAttribute('data-acid-intro-palette', preferences.introPalette);
           document.documentElement.setAttribute('data-acid-send-tone', preferences.sendTone);
           // @endfork
@@ -382,7 +407,10 @@ window.__ModuleLoader__.load({
           // @endfork
           if(getMotion()==='off')motionController?.cancel();
         }
-        if (view.canvas !== preferences.canvas || view.dpskCanvas !== preferences.dpskCanvas || view.palettes !== preferences.palettes || view.mode !== mode || view.motion !== preferences.motion || view.sound !== preferences.sound || view.effectiveMotion !== getMotion() || view.sidebarStyle !== preferences.sidebarStyle || view.workspaceColors !== preferences.workspaceColors || view.workspaceMarks !== preferences.workspaceMarks || view.workspaceAccent !== preferences.workspaceAccent || view.colorSet !== preferences.colorSet || view.faction !== preferences.faction || view.question !== preferences.question || view.tokensAlert !== preferences.tokensAlert || view.markMotion !== preferences.markMotion || view.workingPulse !== preferences.workingPulse || view.workingPace !== preferences.workingPace || view.flyout !== preferences.flyout || view.transitionHold !== preferences.transitionHold || view.modelList !== preferences.modelList || view.providerStripe !== preferences.providerStripe || view.providerColors !== preferences.providerColors || view.effortPanel !== preferences.effortPanel || view.coreGlitch !== preferences.coreGlitch || Object.keys(labKeys).some(key=>view[key]!==preferences[key]) || view.effectivePalettes !== palettes) {
+        // Compare the complete preference map: a new setting must not depend on an unrelated
+        // palette or workspace object changing identity before its control re-renders.
+        if (view.mode !== mode || view.effectiveMotion !== getMotion() || view.effectivePalettes !== palettes ||
+            Object.keys(preferenceKeys).some(key=>view[key]!==preferences[key])) {
           view = { ...preferences, mode, effectiveMotion: getMotion(), effectivePalettes: palettes };
           for (const listener of listeners) listener();
         }
@@ -402,6 +430,7 @@ window.__ModuleLoader__.load({
         const updated = { canvas: normalizeCanvas(next.canvas ?? preferences.canvas), dpskCanvas:dpskCanvas(next.dpskCanvas??preferences.dpskCanvas), palettes: normalizePalettes(next.palettes ?? preferences.palettes), motion: ['full','quiet','off'].includes(next.motion)?next.motion:preferences.motion, sound: normalizeSound(next.sound ?? preferences.sound), sidebarStyle: normalizeSidebar(next.sidebarStyle ?? preferences.sidebarStyle), workspaceColors: normalizeWorkspaceColors(next.workspaceColors ?? preferences.workspaceColors), workspaceMarks: normalizeWorkspaceMarks(next.workspaceMarks ?? preferences.workspaceMarks), workspaceAccent: normalizeWorkspaceAccent(next.workspaceAccent ?? preferences.workspaceAccent), colorSet: normalizeColorSet(next.colorSet ?? preferences.colorSet), faction: next.faction === undefined ? preferences.faction : normalizeFaction(next.faction), question: next.question === 'off' ? 'off' : next.question === 'on' ? 'on' : preferences.question, tokensAlert: next.tokensAlert === 'off' ? 'off' : next.tokensAlert === 'on' ? 'on' : preferences.tokensAlert, markMotion: ['shell','stall','svg'].includes(next.markMotion) ? next.markMotion : preferences.markMotion,
           workingPulse: WORKING_PULSES.includes(next.workingPulse) ? next.workingPulse : preferences.workingPulse,
           workingPace: WORKING_PACES.includes(next.workingPace) ? next.workingPace : preferences.workingPace,
+          introStyle: INTRO_STYLES.includes(next.introStyle) ? next.introStyle : preferences.introStyle,
           flyout: next.flyout === 'fade' ? 'fade' : next.flyout === 'wipe' ? 'wipe' : preferences.flyout, transitionHold: ['fast','standard','slow'].includes(next.transitionHold) ? next.transitionHold : preferences.transitionHold, modelList: ['clustered','flat'].includes(next.modelList) ? next.modelList : preferences.modelList, providerStripe: ['auto','off','accent'].includes(next.providerStripe) ? next.providerStripe : preferences.providerStripe, menuGlyph: ['auto','on','off'].includes(next.menuGlyph) ? next.menuGlyph : preferences.menuGlyph, providerColors: next.providerColors && typeof next.providerColors === 'object' ? next.providerColors : preferences.providerColors, effortPanel: ['classic','core','core-split','terminal'].includes(next.effortPanel) ? next.effortPanel : preferences.effortPanel, coreGlitch: next.coreGlitch === 'on' ? 'on' : next.coreGlitch === 'off' ? 'off' : preferences.coreGlitch, introPalette: ['contract','classic'].includes(next.introPalette) ? next.introPalette : preferences.introPalette, sendTone: ['contract','marathon','paper','custom'].includes(next.sendTone) ? next.sendTone : preferences.sendTone, sendColor: normalizeHex(next.sendColor, preferences.sendColor), ...labValues(next,preferences) };
         if(next.sidebarStyle==='next')activateSidebar('next');
         if (JSON.stringify(updated) === JSON.stringify(preferences)) return;
@@ -462,8 +491,8 @@ window.__ModuleLoader__.load({
           'data-acid-transition-hold','data-acid-model-list','data-acid-provider-stripe','data-acid-menu-glyph',
           'data-acid-provider-colors','data-acid-effort-panel','data-acid-core-glitch',
           'data-acid-working-pulse','data-acid-working-pace',...labAttributes,
-          // @fork intro-send-prefs — the two appearance choices restore with every other root attribute.
-          'data-acid-intro-palette','data-acid-send-tone',
+          // @fork intro-send-prefs — restore appearance choices with every other root attribute.
+          'data-acid-intro-style','data-acid-intro-palette','data-acid-send-tone',
           // @endfork
           'data-acid-faction','data-acid-busy','data-acid-ground'
         ].map(key => [key, root.getAttribute(key)]);
@@ -638,6 +667,13 @@ window.__ModuleLoader__.load({
             h('select', { id: `${prefix}-canvas`, value: state.faction==='dpsk'?state.dpskCanvas:state.canvas, onChange: event => updateAppearance({[state.faction==='dpsk'?'dpskCanvas':'canvas']:event.target.value}) }, ...['paper', 'night', 'adaptive'].map(value => h('option', { key: value, value }, t(value))))),
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-motion`},t('motion')),h('select',{id:`${prefix}-motion`,value:state.motion,onChange:event=>updateAppearance({motion:event.target.value})},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(value))))),
           h('div', { className: 'acid-setting-row' },h('label',{htmlFor:`${prefix}-sound`},t('sound')),h('select',{id:`${prefix}-sound`,value:state.sound,onChange:event=>{updateAppearance({sound:event.target.value});cueSound('lock');}},...['full','quiet','off'].map(value=>h('option',{key:value,value},t(`sound.${value}`))))),
+          // @fork relay-row
+          h('div',{className:'acid-setting-row',style:{flexWrap:'wrap',gap:'8px 20px'}},
+            h('div',null,h('label',{htmlFor:`${prefix}-intro-style`},t('introStyle')),
+              h('p',{id:`${prefix}-intro-help`},t(state.effectiveMotion==='off'?'introStyle.off':state.effectiveMotion==='quiet'?'introStyle.quiet':state.sound==='off'?'introStyle.muted':'introStyle.description'))),
+            h('select',{id:`${prefix}-intro-style`,'aria-describedby':`${prefix}-intro-help`,value:state.introStyle,onChange:event=>updateAppearance({introStyle:event.target.value})},
+              ...INTRO_STYLES.map(value=>h('option',{key:value,value},t(`introStyle.${value}`))))),
+          // @endfork
           // @fork intro-send-rows — two selects next to sound.
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-intro-palette`},t('introPalette')),h('p',null,t('introPalette.description'))),h('select',{id:`${prefix}-intro-palette`,value:state.introPalette,onChange:event=>updateAppearance({introPalette:event.target.value})},...['contract','classic'].map(value=>h('option',{key:value,value},t(`introPalette.${value}`))))),
           h('div', { className: 'acid-setting-row' },h('div',null,h('label',{htmlFor:`${prefix}-send-tone`},t('sendTone')),h('p',null,t('sendTone.description'))),h('select',{id:`${prefix}-send-tone`,value:state.sendTone,onChange:event=>updateAppearance({sendTone:event.target.value})},...['contract','marathon','paper','custom'].map(value=>h('option',{key:value,value},t(`sendTone.${value}`))))),
@@ -724,15 +760,20 @@ window.__ModuleLoader__.load({
       let dotMotion;
       ctx.effect(()=>{dotMotion=createDotMotion({getMotion,statusSource:workspaceStatus});return()=>{dotMotion.dispose();dotMotion=undefined;};},`${ID}: dot-matrix motion`);
       ctx.effect(()=>{marathonDirector=createMarathonDirector({getMotion,getScope:()=>marathonStore.get().scope});const dispose=installMarathonProtocol({store:marathonStore,director:marathonDirector});return()=>{dispose();marathonDirector=undefined;};},`${ID}: secret terminal protocol`);
-      // Opening the app is entering a zone (zone-intro.js): eleven seconds, a click or a key skips to the break.
+      // Both openings use the same level, limiter and mute policy as the interface.
       ctx.effect(()=>{skinSound=createSoundBank({getLevel:()=>preferences.sound});const stop=installStatusSounds({bank:skinSound,statusSource:workspaceStatus});
         // Other parts of the skin (the field terminal) ask for a sound by event.
         const onCue=event=>{const detail=event.detail,name=typeof detail==='string'?detail:detail?.name;if(name)skinSound?.play(name,{variation:detail?.variation});};
         window.addEventListener?.('acid-sound',onCue);
         return()=>{window.removeEventListener?.('acid-sound',onCue);stop();linkBus=null;skinSound?.dispose();skinSound=null;};},`${ID}: interface sounds`);
       ctx.inject(['sessions'], child=>child.effect(()=>installGoalSounds(skinSound,child.sessions?.list),`${ID}: goal sounds`));
-      // @fork intro-palette-boot — a pinned classic palette keeps the boot sequence away from the contract.
-      ctx.effect(()=>playZoneIntro({getMotion,sound:skinSound,getPalette:()=>preferences.introPalette}),`${ID}: opening sequence`);
+      // @fork intro-palette-boot + relay-boot — choose once; changing the preference never interrupts a session.
+      ctx.effect(()=>{
+        const opening={getMotion,sound:skinSound,getPalette:()=>preferences.introPalette};
+        if(preferences.introStyle==='zone')return playZoneIntro(opening);
+        const skipLabel=ctx.locale.bind?.(NS)('introStyle.skip');
+        return playRelayIntro({...opening,style:preferences.introStyle,skipLabel});
+      },`${ID}: opening sequence`);
       // @endfork
       const register = (name, id, Component, extra = {}) => ctx.slots.inject(name, () => ctx.slots.register({ name, id, locale: NS, ...extra }, Component));
       // @fork ops-session-open — opening a workspace would create or reuse a blank instead.

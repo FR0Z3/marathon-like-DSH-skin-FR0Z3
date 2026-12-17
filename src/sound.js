@@ -2,6 +2,26 @@
 const SOUND_LEVEL=Object.freeze({full:.5,quiet:.2,off:0});
 function normalizeSound(value){return typeof value==='string'&&Object.hasOwn(SOUND_LEVEL,value)?value:'full';}
 const SFX_NOISE=new WeakMap(),SFX_CURVE=new WeakMap();
+// @fork relay-sound
+// Each launch plays one cut once. Never decode the other one or retain either PCM buffer.
+const relaySources=new WeakMap();
+function relayScore(encoded){
+  return async(ac,out,t,v,{elapsed=()=>0}={})=>{
+    try{
+      const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+      const buffer=await ac.decodeAudioData(bytes.buffer);
+      // A skipped bus stays cancelled even when decoding finishes during the fade.
+      if(ac.state!=='running'||relaySources.get(out)===null)return;
+      const when=Math.max(t,ac.currentTime),offset=Math.max(when-t,elapsed());
+      if(offset>=buffer.duration)return;
+      const source=ac.createBufferSource();source.buffer=buffer;source.connect(out);
+      relaySources.set(out,source);
+      source.onended=()=>{if(relaySources.get(out)===source)relaySources.delete(out);};
+      source.start(when,offset);
+    }catch{/* A missing decoder must never block the opening or spin on a rejected promise. */}
+  };
+}
+// @endfork
 // One second of white noise per context, from a fixed seed so a rendered sound is the same every time.
 function sfxNoise(ac){
   let buffer=SFX_NOISE.get(ac);if(buffer)return buffer;
@@ -145,6 +165,10 @@ const SFX={
     source.buffer=buffer;source.connect(fade);fade.connect(o);source.start(when,start);
     sfxInterface(ac);
   },
+  // @fork relay-sound
+  'relay-b5':relayScore('__RELAY_B5_OGG__'),
+  'relay-b3':relayScore('__RELAY_B3_OGG__'),
+  // @endfork
   tick:sfxClip(0,.1),blip:sfxClip(.15,.15,3),
   open:sfxClip(.75,.4),back:sfxClip(1.2,.25),switch:sfxClip(1.5,.8),
   lock:sfxClip(2.35,.55),send:sfxClip(2.95,.45),alert:sfxClip(3.45,.65),
@@ -205,14 +229,35 @@ const SFX={
       sfxCatch(ac,o,t,0,.043);
       sfxTone(ac,o,t,{type:'sine',f0:196,f1:73.42,glide:.073,dur:.45,gain:.28,attack:.006});
       sfxTone(ac,o,t+.018,{type:'triangle',f0:294,dur:.35,gain:.08});
-    }else if(part==='lift')sfxHiss(ac,o,t,{f0:2500,f1:200,dur:.23,attack:.01,gain:.13,offset:v});
-    else if(part==='settle')sfxTone(ac,o,t,{type:'sine',f0:147,dur:.26,gain:.12,attack:.007});
+    }else if(part==='lift'){
+      sfxHiss(ac,o,t,{f0:2500,f1:200,dur:.23,attack:.01,gain:.13,offset:v});
+      sfxReturnSlide(ac,o,t+.024,v);
+    }else if(part==='settle')sfxTone(ac,o,t,{type:'sine',f0:147,dur:.26,gain:.12,attack:.007});
   },
   // @endfork
 };
 const SFX_NAMES=Object.freeze(Object.keys(SFX));
 
 // @fork release-return-sound
+// One carriage for all four shutters. Let the air lead, then roll up to speed and brake softly.
+function sfxReturnSlide(ac,out,t,v){
+  const rollers=ac.createBufferSource(),rail=ac.createBiquadFilter(),travel=ac.createGain();
+  rollers.buffer=sfxNoise(ac);rail.type='bandpass';rail.Q.value=1.8;
+  rollers.connect(rail);rail.connect(travel);
+  const motor=ac.createOscillator(),trim=ac.createGain();
+  motor.type='triangle';trim.gain.value=.09;
+  motor.connect(trim);trim.connect(travel);travel.connect(out);
+  travel.gain.setValueAtTime(0,t);
+  rail.frequency.setValueAtTime(230,t);motor.frequency.setValueAtTime(92,t);
+  for(const [elapsed,speed] of [[.046,.35],[.12,1],[.154,.84],[.212,0]]){
+    rail.frequency.linearRampToValueAtTime(230+310*speed,t+elapsed);
+    motor.frequency.linearRampToValueAtTime(92+64*speed,t+elapsed);
+    travel.gain.linearRampToValueAtTime(.031*speed,t+elapsed);
+  }
+  rollers.start(t,(v+.37)%.75);motor.start(t);
+  rollers.stop(t+.212);motor.stop(t+.212);
+}
+
 // The film clock is clamped on slow frames. Start each phrase from that clock, not a wall timer.
 function returnScore(bank,timeline,calm){
   if(!bank)return;
@@ -276,7 +321,16 @@ function createSoundBank({getLevel=()=> 'full',Context=globalThis.AudioContext??
     // A sub-mix for one sequence, so a skipped opening can fade what it already started.
     bus(){
       if(!level()||!open())return null;const node=ac.createGain();node.connect(master);
-      return {node,fade(sec=.08){node.gain.setTargetAtTime(0,ac.currentTime,sec/3);setTimeout(()=>node.disconnect(),sec*1000+200);}};
+      // @fork relay-sound — a bus may be disposed after the bank, or before decode resolves.
+      return {node,fade(sec=.08){
+        const source=relaySources.get(node);if(source===null)return;
+        relaySources.set(node,null);
+        if(!ac||ac.state==='closed'){node.disconnect();return;}
+        node.gain.setTargetAtTime(0,ac.currentTime,sec/3);
+        source?.stop(ac.currentTime+sec);
+        setTimeout(()=>node.disconnect(),sec*1000+200);
+      }};
+      // @endfork
     },
     play(name,{at=0,variation=Math.random(),bus=null,options,throttle=name==='done'?1.2:.06}={}){
       const gain=level();if(!gain||!Object.hasOwn(SFX,name)||!open())return false;wake();

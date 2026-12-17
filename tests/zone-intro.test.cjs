@@ -186,8 +186,10 @@ test('after eleven seconds a frame leaves the screen clear', () => {
   assert.deepEqual(calls, ['setTransform', 'clearRect']);
 });
 
-test('the opening sequence is the zone intro, and the old lime wipe is gone', () => {
-  assert.match(source, /ctx\.effect\(\(\)=>playZoneIntro\(\{getMotion,sound:skinSound,getPalette:\(\)=>preferences\.introPalette\}\),`\$\{ID\}: opening sequence`\)/);
+test('the default opening stays ZONE, both cuts share palette and sound, and the old lime wipe is gone', () => {
+  assert.match(source, /const opening=\{getMotion,sound:skinSound,getPalette:\(\)=>preferences\.introPalette\}/);
+  assert.match(source, /if\(preferences\.introStyle==='zone'\)return playZoneIntro\(opening\)/);
+  assert.match(source, /playRelayIntro\(\{\.\.\.opening,style:preferences\.introStyle/);
   assert.doesNotMatch(css, /\.acid-intro\b/);
   assert.match(css, /\.acid-zone-intro\{position:fixed/);
   assert.match(css, /html\[data-industrial-motion=off\] \.acid-fx,html\[data-industrial-motion=off\] \.acid-zone-intro\{display:none\}/);
