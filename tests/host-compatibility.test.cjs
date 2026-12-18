@@ -6,6 +6,14 @@ const { execFileSync } = require('node:child_process');
 const { hostStyles } = require('../tools/host-styles.cjs');
 const { mapModules, modulesFromStylesheets } = require('../src/module-map.cjs');
 
+test('rc.4 is additive: the fork and theme peer retain the older host ranges including rc.2', () => {
+  const pkg = require('../package.json');
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-client-ui-theme'], pkg.engines.dsh);
+  const ranges = pkg.engines.dsh.split(' || ');
+  for (const version of ['>=0.2.0-rc.2 <0.2.2-0', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.5',
+    '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.4', '0.3.0']) assert.ok(ranges.includes(version), version);
+});
+
 test('installed host maps right sidebar and font controls to their actual stylesheets', { skip: !process.env.DSH_ASAR }, () => {
   const sheets = hostStyles(process.env.DSH_ASAR);
   const doc = { querySelectorAll: selector => selector === 'style' ? sheets : [] };
