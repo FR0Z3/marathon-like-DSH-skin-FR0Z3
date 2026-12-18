@@ -70,8 +70,8 @@ const FORK_FEATURES = [
     file: 'src/accepted-motion.js',
     marker: 'function markButton(button) {',
     upstream: 'partial',
-    restore: '8cdb5ab',
-    summary: '装饰批次只写 class，不读样式；.acid-fx 图层与那次 getComputedStyle 推迟到首次 hover/press',
+    restore: '99717ee',
+    summary: '装饰批次只写 class，不读样式；普通按钮按下才建层，关键按钮首次悬停或聚焦即建层',
   },
   {
     id: 'composer-blur',
@@ -416,9 +416,9 @@ const FORK_FEATURES = [
   {
     id: 'focus-corners',
     file: 'src/accepted-motion.js',
-    marker: "decorateButton(button)&&keyButton(button))button.dataset.acidKey=''",
+    marker: "keyButton(button)&&decorateButton(button))button.dataset.acidKey=''",
     upstream: 'partial',
-    restore: 'a68b5c3',
+    restore: '99717ee',
     summary: '首次 Tab 进入关键按钮时也启用角标',
   },
 
