@@ -27,11 +27,12 @@ function harness(options = {}) {
     Element: class Element {},AbortController,MutationObserver:class{constructor(callback){observers.push(callback);}observe(){}disconnect(){}},setTimeout,clearTimeout,innerHeight:1000,
     ...options.clock,
     window: { addEventListener: (name, fn) => { if (!windowEvents.has(name)) windowEvents.set(name, new Set()); windowEvents.get(name).add(fn); }, removeEventListener: (name, fn) => windowEvents.get(name)?.delete(fn), __ModuleLoader__: { load: declaration => { exports = declaration.factory(() => ({ createElement: (...args) => args, useState: value => [value, () => {}], useEffect: () => {}, useLayoutEffect: options.useLayoutEffect ?? (() => {}), useRef: current => ({ current }), useId: () => ':acid:', useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() })); } } },
-    document: { documentElement: html, head: { appendChild: node => styles.add(node) },body:{append:node=>bodies.add(node)},addEventListener(){},removeEventListener(){},querySelectorAll(selector){if(selector==='style')stylesheetReads++;return [];},querySelector(){return null},createElement:makeNode },
+    document: { documentElement: html, head: { appendChild: node => styles.add(node) },body:{append:node=>bodies.add(node)},addEventListener(){},removeEventListener(){},querySelectorAll(selector){if(selector==='style'){stylesheetReads++;return options.sheets??[];}return [];},querySelector(){return null},createElement:makeNode },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
   });
   const code=fs.readFileSync(path.join(root,'lib/client.js'),'utf8');
-  vm.runInContext(options.lab ? code.replace("return { inject: ['slots'", "return { ContractPanel, dpskModePicker, WorkspaceMark, workspaceMarks, houseKey, materialDirection, houseShutter, inject: ['slots'") : code, context);
+  const extra=options.lab?'ContractPanel, dpskModePicker, WorkspaceMark, workspaceMarks, houseKey, materialDirection, houseShutter, ':'';
+  vm.runInContext(code.replace("return { inject: ['slots'", `return { ${extra}currentMapping, moduleSelector, authored, structural, inject: ['slots'`), context);
   // Enable film scheduling only after mount, so unrelated controllers stay on the existing test clock.
   const enableFilms = () => {
     const create = context.document.createElement, frames = new Set();
@@ -409,6 +410,46 @@ test('the workspace colour follow can be switched off and syncs across windows',
   runtime.storage.set(key,'bogus');runtime.notifyStorage(key);
   assert.equal(masthead().useAppearance().workspaceAccent,'on');
   runtime.dispose();
+});
+
+test('unchanged host mappings reuse the compiled skin, while same-size hash replacements repaint', t => {
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:0});
+  const sheets=[];
+  const runtime=harness({sheets,clock:{Date,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout}});
+  const {authored,structural,currentMapping,moduleSelector}=runtime.exports;
+  assert.deepEqual([...structural].sort(),['GAkraW','GRgSLq','OUqwTW','RlGAzG','WOwLGG','mP3x-q','wnFoaW','wtg9ga']);
+  const sheet=hash=>({nodeType:1,tagName:'STYLE',textContent:authored.flatMap(([prefix,names])=>
+    names.map(name=>`.${prefix==='wtg9ga'?hash:prefix}_${name}{}`)).join('')});
+  sheets.push(sheet('first'));
+  runtime.exports.apply(runtime.ctx,{});t.after(()=>runtime.dispose());
+  const initial=currentMapping(),reads=runtime.stylesheetReads();
+  assert.equal(initial.complete,true);
+  assert.equal(moduleSelector('.wtg9ga_root'),'.first_root');
+  const [rules]=runtime.styles;
+  assert.ok(rules.textContent.includes('.first_root'));
+  t.mock.timers.tick(4200);
+  assert.equal(runtime.stylesheetReads(),reads,'the bounded fallback skips a complete shell');
+  sheets.push({nodeType:1,tagName:'STYLE',textContent:'.unrelated_anotherRule{}'});
+  runtime.observers[0]([{addedNodes:[sheets[1]]}]);t.mock.timers.tick(1);
+  assert.equal(currentMapping(),initial,'no full CSS rewrite for an unrelated bundle');
+  sheets[0]=sheet('second');
+  runtime.observers[0]([{addedNodes:[sheets[0]]}]);t.mock.timers.tick(1100);
+  assert.equal(currentMapping().mapping.size,initial.mapping.size);
+  assert.equal(moduleSelector('.wtg9ga_root'),'.second_root');
+  assert.ok(rules.textContent.includes('.second_root'));
+  assert.ok(!rules.textContent.includes('.first_root'));
+});
+
+test('the grace timer can paint a partial host even when its hashes have not changed', t => {
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:0});
+  const sheets=[{textContent:'.RIGHT_panel{} .RIGHT_tabBody{}'}];
+  const runtime=harness({sheets,clock:{Date,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout}});
+  runtime.exports.apply(runtime.ctx,{});t.after(()=>runtime.dispose());
+  const [rules]=runtime.styles;
+  assert.equal(rules.textContent,'');
+  t.mock.timers.tick(4101);
+  assert.equal(runtime.exports.currentMapping().complete,true);
+  assert.ok(rules.textContent.includes('.RIGHT_panel'));
 });
 
 test('late host styles received during the throttle window get a trailing refresh', t => {
