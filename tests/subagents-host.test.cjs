@@ -137,6 +137,19 @@ test('only live roots cost I/O, even beyond index 12; overlapping windows share 
   live.pop(); assert.equal(await get(),0,'unloaded trees disappear even within the cache TTL');
 });
 
+test('the next eight-second OPS poll sees both starting and finishing children', async t => {
+  t.mock.timers.enable({apis:['Date'],now:0});
+  let active=false,reads=0;
+  const call=await mount({list:()=>[{id:'w',sessionIds:['root']}]},{async listDescendants(){
+    reads++;return active?[child('agent','running')]:[];
+  }});
+  const count=async()=>(await call({workspaces:['w']})).body.result.value.w;
+  assert.equal(await count(),0);assert.equal(await count(),0);assert.equal(reads,1);
+  active=true;t.mock.timers.tick(8000);assert.equal(await count(),1);
+  active=false;t.mock.timers.tick(8000);assert.equal(await count(),0);
+  assert.equal(reads,3);
+});
+
 test('branch diagnostics are partial; retry just that root and keep its healthy siblings', async () => {
   for (const reason of ['corrupt','unsupported','unavailable']) {
     const reads = [];

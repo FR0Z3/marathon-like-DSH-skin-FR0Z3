@@ -37,6 +37,43 @@ test('126 daily cells follow Monday columns across year, leap-day and Beijing mi
   assert.equal(tokenDayKey(Date.UTC(2026,9,6,16)), '2026-10-07');
 });
 
+test('HUD and calendar reuse the day grid across hover, then refresh data, language, thresholds and Beijing midnight', () => {
+  let api, now=Date.UTC(2026,9,6,15,59,59), cursor, cells=0, locale='en';
+  const hooks=[];
+  const React={
+    createElement(type,props,...children){if(props?.className==='acid-token-cell')cells++;return {type,props,children};},
+    useSyncExternalStore:(_subscribe,snapshot)=>snapshot(),useId:()=>':calendar:',
+    useState(initial){const i=cursor++;if(!(i in hooks))hooks[i]=initial;return [hooks[i],value=>{hooks[i]=value;}];},
+    useMemo(fn,deps){const i=cursor++,prev=hooks[i];if(!prev||deps.some((d,k)=>!Object.is(d,prev.deps[k])))hooks[i]={deps,value:fn()};return hooks[i].value;}
+  };
+  const code=fs.readFileSync(path.join(__dirname,'../lib/client.js'),'utf8')
+    .replace("return { inject: ['slots'","return { TokenActivity, todayTokenTotal, inject: ['slots'");
+  vm.runInNewContext(code,{Date:class extends Date{static now(){return now;}},window:{__ModuleLoader__:{load:module=>api=module.factory(()=>React)}}});
+  const state={thresholds:[1,5,10],collapsed:false,status:'ready',data:{days:[{date:'2026-10-06',input:5,output:2},{date:'2026-10-07',input:0,output:0}]}};
+  const props={t:key=>locale+':'+key,store:{getSnapshot:()=>state,setCollapsed:value=>{state.collapsed=value;}},
+    useAppearance:()=>({mode:'night',effectivePalettes:{night:{activityColors:['a','b','c','d']}}})};
+  function render(wide=true){cursor=0;return api.TokenActivity({...props,wide});}
+  const chart=()=>render().children[1].children[0];
+  assert.equal(api.todayTokenTotal(state),7);
+  render(false);assert.equal(cells,0);
+  const grid=chart().children[1],today=grid.children.find(n=>n.props['data-token-today']);
+  assert.equal(cells,126);assert.equal(today.props['data-token-level'],3);
+  today.props.onMouseEnter();assert.equal(chart().children[1],grid);
+  assert.equal(chart().children[2].children[2].children[0],'7 token');
+  today.props.onBlur();assert.equal(chart().children[2],null);
+  today.props.onFocus();assert.equal(cells,126);
+  state.data={days:[{date:'2026-10-06',input:10,output:2},{date:'2026-10-07',input:1,output:0}]};
+  assert.equal(chart().children[2].children[2].children[0],'12 token');
+  state.thresholds=[10,20,30];locale='zh';
+  const updated=chart().children[1].children.find(n=>n.props['data-token-today']);
+  assert.equal(updated.props['data-token-level'],2);assert.match(updated.props.title,/zh:activity.total/);
+  now+=1000;
+  assert.equal(api.todayTokenTotal(state),1);
+  assert.equal(chart().children[1].children.find(n=>n.props['data-token-today']).props['data-token-date'],'2026-10-07');
+  render().children[0].children[0].props.onClick();
+  assert.equal(render().children[1].props.hidden,true);assert.equal(chart().children[2],null);
+});
+
 test('fold counts input plus output once, excludes inherited forks and tracks missing usage', async () => {
   const { foldTokenActivity } = await load();
   const time = Date.UTC(2026,9,6,16);

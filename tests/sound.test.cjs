@@ -282,6 +282,30 @@ test('a continuous stereo entry follows the three syllables, with an aligned tai
   }
 });
 
+test('ZONE shares one decode across rapid skips, ignores faded buses and retries failed audio', async () => {
+  const {Context,made}=fakeAudio(), bank=api.createSoundBank({Context}), entryCache={};
+  const start=offset=>{
+    const bus=bank.bus();bank.play('entry',{bus,throttle:0,options:{offset,entryCache}});return bus;
+  };
+  const first=start(0);first.fade();const second=start(4);
+  await new Promise(setImmediate);
+  const tracks=()=>made.filter(n=>n.kind==='sample');
+  assert.equal(tracks().length,1);assert.equal(tracks()[0].offset,4);
+  assert.equal(tracks()[0].connected[0].connected[0],second.node);
+  start(6);await new Promise(setImmediate);
+  assert.equal(bank.context.decodes,2,'only ZONE and interface priming');
+  assert.equal(tracks()[1].buffer,tracks()[0].buffer);assert.equal(tracks()[1].offset,6);
+  bank.dispose();
+
+  const retry=api.createSoundBank({Context}), bus=retry.bus(), options={entryCache:{}};
+  let attempts=0;
+  retry.context.decodeAudioData=async()=>{if(++attempts===1)throw Error('temporary');return {duration:8.35};};
+  retry.play('entry',{options,bus,throttle:0});await new Promise(setImmediate);
+  assert.equal(tracks().length,2);
+  retry.play('entry',{options,bus,throttle:0});await new Promise(setImmediate);
+  assert.equal(tracks().length,3);retry.dispose();
+});
+
 test('the agents are heard: a run starting, a run ending, a question waiting', () => {
   const map = entries => new Map(entries);
   assert.deepEqual(plain(api.statusSoundEvents(map([]), map([['a', { running: true }]]))), ['send']);

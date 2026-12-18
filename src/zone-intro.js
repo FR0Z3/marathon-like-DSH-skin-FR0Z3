@@ -423,12 +423,13 @@ function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalett
   const now=()=>start===null?base:base+(performance.now()-start)/1000*speed;
   // Schedule against the audio clock so map loading and dropped frames cannot interrupt the score.
   let bus;
+  const entryCache={};
   const score=()=>{
     bus?.fade();bus=sound?.bus?.();
     start=performance.now();
     if(!bus)return;
     for(const [at,name,variation,options] of zoneSoundCues(base,speed,getSoundStyle(),S,innerWidth,innerHeight))
-      sound.play(name,{at:(at-base)/speed,variation,bus,options,throttle:0});
+      sound.play(name,{at:(at-base)/speed,variation,bus,options:name==='entry'?{...options,entryCache}:options,throttle:0});
   };
   const fit=()=>{dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr);S.dpr=dpr;S.cache.patterns={};};
   const skip=()=>{
@@ -438,7 +439,7 @@ function playZoneIntro({getMotion=()=> 'full',read=zoneRead,sound=null,getPalett
     else return;
     score();
   };
-  const dispose=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(raf);clearTimeout(guard);removeEventListener('resize',fit);removeEventListener('keydown',skip,true);c.remove();setCaption(null);};
+  const dispose=()=>{if(disposed)return;disposed=true;delete entryCache.ready;cancelAnimationFrame(raf);clearTimeout(guard);removeEventListener('resize',fit);removeEventListener('keydown',skip,true);c.remove();setCaption(null);};
   // Keep the wall clock for cues and skips. The full-screen canvas only needs 60 draws/s.
   let lastDraw=-Infinity;
   const frame=stamp=>{

@@ -57,10 +57,10 @@ test('the mark tears vertically, stabilizes, then individual letters blink back 
 });
 
 test('a slow desktop first paint cannot consume the glitch or start sound early', () => {
-  let skin, frame, now = 0, strips = 0;
-  const noop = () => {}, played = [];
+  let skin, frame, skip, now = 0, strips = 0;
+  const noop = () => {}, played = [], caches = [];
   const g = new Proxy({ canvas: {}, rect: () => strips++ }, { get: (target, key) => target[key] ?? noop });
-  const canvas = { getContext: () => g, style: {}, addEventListener: noop, setAttribute: noop, remove: noop };
+  const canvas = { getContext: () => g, style: {}, addEventListener: (name,fn) => {if(name==='pointerdown')skip=fn;}, setAttribute: noop, remove: noop };
   vm.runInNewContext(source, {
     window: { __ModuleLoader__: { load: module => { skin = module.factory(() => ({})); } } },
     document: { body: { append: noop }, documentElement: { hasAttribute: () => false }, createElement: () => canvas },
@@ -68,14 +68,20 @@ test('a slow desktop first paint cannot consume the glitch or start sound early'
     requestAnimationFrame: fn => { frame = fn; }, cancelAnimationFrame: noop,
     addEventListener: noop, removeEventListener: noop, setTimeout: noop, clearTimeout: noop
   });
-  const stop = skin.playZoneIntro({ read: () => ({}), sound: { bus: () => ({ fade: noop }), play: name => played.push(name) } });
+  const stop = skin.playZoneIntro({ read: () => ({}), sound: { bus: () => ({ fade: noop }), play(name,{options}) {
+    played.push(name);
+    if(name==='entry'){caches.push(options.entryCache);options.entryCache.ready=true;}
+  } } });
   for (const ms of [80, 200, 900, 917, 934, 951]) frame(now = ms);
   assert.deepEqual(played, []);
   frame(now = 968);
   frame(now = 1108);
   assert.deepEqual(played, ['logo', 'signature', 'entry']);
   assert.equal(strips, 2);
+  skip();skip();
+  assert.equal(caches.length,3);assert.equal(new Set(caches).size,1);
   stop();
+  assert.equal(caches[0].ready,undefined,'release the recording after the intro');
 });
 
 test('each workspace gets its own zone, and the same workspace always gets the same one', () => {

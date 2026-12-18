@@ -90,21 +90,54 @@ function TokenActivitySettings({ t, store, prefix = 'acid', useAppearance, updat
     !valid ? h('p', { className: 'acid-token-error', role: 'alert' }, t('activity.invalid')) : null,
     h('p', { className: 'acid-token-scope' }, t('activity.scope')));
 }
+// The HUD and drawer share a Beijing day, not a calendar per render. Recheck on the first
+// render in each minute (including midnight), even if the RPC snapshot has not changed.
+let activityMinute, activityDate;
+function activityToday(now = Date.now()) {
+  const minute = Math.floor(now / 60000);
+  if (activityMinute !== minute) {
+    activityDate = tokenDayKey(now);
+    activityMinute = minute;
+  }
+  return activityDate;
+}
 function TokenActivity({ wide, t, store, useAppearance, updateAppearance }) {
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot), appearance = useAppearance();
-  const [settingsOpen, setSettingsOpen] = React.useState(false), [hovered, setHovered] = React.useState(null);
+  const [settingsOpen, setSettingsOpen] = React.useState(false), [hoverDate, setHovered] = React.useState(null);
   const calendarId = React.useId();
   // @fork activity-ramp
   const palette = (appearance.effectivePalettes ?? appearance.palettes)[appearance.mode];
   const colors = palette.activityColors ?? [palette.surface, palette.text, palette.signal, palette.accent];
   // @endfork
-  const calendar = tokenActivityCalendar(), records = new Map(state.data?.days.map(day => [day.date, day]) ?? []);
-  const days = calendar.map(day => ({ ...(records.get(day.date) ?? { input: 0, output: 0, missingUsage: 0 }), ...day }));
-  const today = days.find(day => day.today), available = !!state.data;
-  const dayLabel = day => `${day.date} · ${day.future ? t('activity.future') : !available ? t('activity.unavailable') : `${t('activity.total')} ${(day.input + day.output).toLocaleString()} token · ${t('activity.input')} ${day.input.toLocaleString()} · ${t('activity.output')} ${day.output.toLocaleString()}${day.missingUsage ? ` · ${t('activity.missing')}` : ''}`}`;
+  const now = Date.now(), date = activityToday(now), available = !!state.data;
+  const records = state.data?.days;
+  const {today, days, byDate} = React.useMemo(() => {
+    const usage = new Map(records?.map(day => [day.date, day]) ?? []);
+    const calendar = wide ? tokenActivityCalendar(now) : [{date, today:true, future:false}];
+    const days = calendar.map(day => ({ ...(usage.get(day.date) ?? { input: 0, output: 0, missingUsage: 0 }), ...day }));
+    const byDate = new Map(days.map(day => [day.date, day]));
+    return {today:byDate.get(date), days, byDate};
+  }, [records, date, wide]);
+  const hovered = byDate.get(hoverDate);
+  const future=t('activity.future'), unavailable=t('activity.unavailable'), sum=t('activity.total');
+  const input=t('activity.input'), output=t('activity.output'), missing=t('activity.missing'), range=t('activity.range');
+  const dayLabel = day => `${day.date} · ${day.future ? future : !available ? unavailable : `${sum} ${(day.input + day.output).toLocaleString()} token · ${input} ${day.input.toLocaleString()} · ${output} ${day.output.toLocaleString()}${day.missingUsage ? ` · ${missing}` : ''}`}`;
   const total = available ? compactTokens(today.input + today.output) : '—';
   const warning = ['loading','unavailable','partial','stale'].includes(state.status) ? t(`activity.${state.status}`) : today.missingUsage ? t('activity.missing') : null;
-  const months = days.filter((day, i) => i % 7 === 0).map((day, i, all) => i === 0 || day.date.slice(0, 7) !== all[i - 1].date.slice(0, 7) ? `${Number(day.date.slice(5, 7))}月` : '');
+  // Keep the grid element stable while only the hovered date (and its tooltip) changes.
+  const grid = React.useMemo(() => {
+    if (!wide) return null;
+    const months = days.filter((day, i) => i % 7 === 0).map((day, i, all) => i === 0 || day.date.slice(0, 7) !== all[i - 1].date.slice(0, 7) ? `${Number(day.date.slice(5, 7))}月` : '');
+    return [
+      h('div', { className: 'acid-token-months', 'aria-hidden': true }, ...months.map((month, i) => h('span', { key: i }, month))),
+      h('div', { className: 'acid-token-grid', role: 'group', 'aria-label': range }, ...days.map(day => {
+        const label=dayLabel(day), show=()=>setHovered(day.date);
+        return h('button', { key: day.date, type: 'button', className: 'acid-token-cell', 'data-token-date': day.date,
+          'data-token-level': available ? tokenActivityLevel(day.input + day.output, state.thresholds) : 0, 'data-token-today': day.today, 'data-token-future': day.future,
+          'aria-label': label, title: label, disabled: day.future, onMouseEnter: show, onFocus: show, onBlur: () => setHovered(null), onClick: show });
+      }))
+    ];
+  }, [wide, days, available, state.thresholds, future, unavailable, sum, input, output, missing, range]);
   return h('section', { className: `acid-token-activity${wide ? '' : ' acid-token-rail'}`, 'aria-label': t('activity.title'), 'data-token-status': state.status, 'data-token-collapsed': state.collapsed,
     style: Object.fromEntries(colors.map((color, i) => [`--acid-token-color-${i + 1}`, color])) },
     wide ? h('div', { className: 'acid-token-heading' },
@@ -115,10 +148,7 @@ function TokenActivity({ wide, t, store, useAppearance, updateAppearance }) {
       h('button', { type: 'button', className: 'acid-token-rail-button', title: `${t('activity.today')} ${total} token`, 'aria-label': `${t('activity.settings')} · ${t('activity.today')} ${total} token`, onClick: () => setSettingsOpen(true) }, h('span', { 'data-token-level': available ? tokenActivityLevel(today.input + today.output, state.thresholds) : 0 }), h('small', null, total)),
     wide ? h('div', { id: calendarId, className: 'acid-token-calendar', hidden: state.collapsed },
       h('div', { className: 'acid-token-chart', onMouseLeave: () => setHovered(null) },
-      h('div', { className: 'acid-token-months', 'aria-hidden': true }, ...months.map((month, i) => h('span', { key: i }, month))),
-      h('div', { className: 'acid-token-grid', role: 'group', 'aria-label': t('activity.range') }, ...days.map(day => h('button', { key: day.date, type: 'button', className: 'acid-token-cell', 'data-token-date': day.date,
-        'data-token-level': available ? tokenActivityLevel(day.input + day.output, state.thresholds) : 0, 'data-token-today': day.today, 'data-token-future': day.future,
-        'aria-label': dayLabel(day), title: dayLabel(day), disabled: day.future, onMouseEnter: () => setHovered(day), onFocus: () => setHovered(day), onBlur: () => setHovered(null), onClick: () => setHovered(day) }))),
+      ...grid,
       hovered && !state.collapsed ? h('div', { className: 'acid-token-tooltip', role: 'tooltip' }, h('strong', null, hovered.date),
         h('span', null, !available ? t('activity.unavailable') : `${t('activity.input')} ${hovered.input.toLocaleString()} · ${t('activity.output')} ${hovered.output.toLocaleString()}`),
         h('b', null, available ? `${(hovered.input + hovered.output).toLocaleString()} token` : '—'), hovered.missingUsage ? h('span', null, t('activity.missing')) : null) : null),

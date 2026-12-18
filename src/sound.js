@@ -157,10 +157,18 @@ const SFX={
     for(const f of [1312,1778])sfxTone(ac,o,t+.07,{type:'sine',f0:f,dur:1.22,gain:.023,attack:.08});
   },
   signature:sfxReply,
-  async entry(ac,o,t,v,{offset=0}={}){
-    const data=Uint8Array.from(atob('__ZONE_ENTRY_OGG__'),ch=>ch.charCodeAt(0));
+  async entry(ac,o,t,v,{offset=0,entryCache={}}={}){
+    // Skipping re-scores this same intro at a new offset, often before decode has finished.
+    // Share the pending decode, not the source, bus, clock or gain used by each playback.
     let buffer;
-    try{buffer=await ac.decodeAudioData(data.buffer);}catch{return;}
+    try{
+      if(!entryCache.ready){
+        const data=Uint8Array.from(atob('__ZONE_ENTRY_OGG__'),ch=>ch.charCodeAt(0));
+        entryCache.ready=ac.decodeAudioData(data.buffer).catch(()=>{delete entryCache.ready;});
+      }
+      buffer=await entryCache.ready;
+    }catch{return;}
+    if(!buffer||relaySources.get(o)===null)return;
     const when=Math.max(ac.currentTime,t),start=offset+when-t;
     if(ac.state==='closed'||start>=buffer.duration)return;
     const source=ac.createBufferSource(),fade=ac.createGain();
