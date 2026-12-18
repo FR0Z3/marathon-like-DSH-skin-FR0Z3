@@ -433,10 +433,10 @@ function createAcceptedMotionController(getMotion) {
     // the whole rail cell on every section switch and read as the page blinking.
     if(kind==='press'&&button.closest?.(moduleSelector('.AnXs9G_nav')))return;
     // @endfork
-    // @fork lazy-button-layers — decoration first, like upstream: the layer is built here for any
-    // hovered button, and a hover the skin never animates bails before running a frame.
-    if(button.disabled||getMotion()==='off'||disposed||!decorateButton(button))return;
+    // @fork lazy-button-layers — ordinary hover needs neither a layer nor a computed style read.
+    if(button.disabled||getMotion()==='off'||disposed)return;
     if(kind==='hover'&&!keyButton(button))return;
+    if(!decorateButton(button))return;
     // @endfork
     buttonRuns.get(button)?.finish(false);
     const duration=Math.round((kind==='hover'?120:160)*(getMotion()==='quiet'?.6:1));
@@ -768,6 +768,25 @@ function createAcceptedMotionController(getMotion) {
     });return current;
   }
   prepare(document.body);scanPanels();
+  // A host class can expose a panel even on a distant ancestor. Ignore only changes to our
+  // own decoration classes, never a mixed host + decoration update in the same delivery.
+  const decorationClasses=new Set(['acid-layered','acid-layer-positioned','acid-mask-positioned','acid-accepted-composer','acid-composer-focused']);
+  const hostClasses=value=>(value||'').split(/\s+/).filter(name=>name&&!decorationClasses.has(name)).join(' ');
+  function motionOnly(record){
+    if(record.type==='attributes'){
+      if(excluded(record.target))return true;
+      return record.attributeName==='class'&&hostClasses(record.oldValue)===hostClasses(record.target.getAttribute('class'));
+    }
+    if(record.type==='childList'){
+      let text=false;
+      for(const node of record.addedNodes){if(node.nodeType===3)text=true;else if(!excluded(node))return false;}
+      for(const node of record.removedNodes){if(node.nodeType===3)text=true;else if(!excluded(node))return false;}
+      if(!text)return true;
+    }else if(record.type!=='characterData')return false;
+    // Text changes still matter in live regions, except inside our own proxies and masks.
+    const target=record.type==='characterData'?record.target.parentElement:record.target;
+    return !target?.closest('[role="status"],[role="alert"]')||!!excluded(target);
+  }
   // Scan in the mutation callback. The callback already sees the DOM after the records, and a
   // panel is found by a document query, not by how deep or how far along it sits in the added tree.
   // Decoration stays synchronous (it must land before the frame is painted) but is deduplicated: a
@@ -776,15 +795,7 @@ function createAcceptedMotionController(getMotion) {
   // per record, which is what made `prepare` the most expensive function in a recorded session
   // (37.7 s of JavaScript time).
   const observer=new MutationObserver(records=>{
-    // Editing a draft or streaming text cannot open a panel. Live regions still need signal().
-    if(records.every(record=>{
-      if(record.type==='childList'){
-        for(const node of record.addedNodes)if(node.nodeType!==3)return false;
-        for(const node of record.removedNodes)if(node.nodeType!==3)return false;
-      }else if(record.type!=='characterData')return false;
-      const target=record.type==='characterData'?record.target.parentElement:record.target;
-      return !target?.closest('[role="status"],[role="alert"]');
-    }))return;
+    if(records.every(motionOnly))return;
     // Collapse the batch without comparing every pair: a node is covered when one of its ancestors
     // also arrived in the same batch. `contains()` over every earlier node was O(n^2) and could
     // block the main thread for a long batch.
@@ -801,7 +812,7 @@ function createAcceptedMotionController(getMotion) {
     for(const node of added)if(node.isConnected)prepare(node);
     scanPanels();
   });
-  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['open','hidden','aria-expanded','aria-selected','aria-hidden','class','data-state','data-sidebar-collapsed','data-sidebar-right-open','data-sidebar-right-panel']});
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['open','hidden','aria-expanded','aria-selected','aria-hidden','class','data-state','data-sidebar-collapsed','data-sidebar-right-open','data-sidebar-right-panel']});
   document.addEventListener('pointerover',event=>{const button=event.target.closest('button');if(button&&!excluded(button)&&!button.contains(event.relatedTarget))feedback(button,'hover');},{signal:controller.signal});
   document.addEventListener('pointerdown',event=>{
     capturePanels(event);const button=event.target.closest('button');
@@ -835,7 +846,7 @@ function createAcceptedMotionController(getMotion) {
     // @fork lazy-button-layers + focus-corners — the CSS focus-visible hover corners need the layer to exist, and a
     // keyboard-only focus never fires pointerover. Build it here without starting an animation.
     const button=event.target.closest('button');
-    if(button&&!excluded(button)&&getMotion()!=='off'&&!disposed&&decorateButton(button)&&keyButton(button))button.dataset.acidKey='';
+    if(button&&!excluded(button)&&getMotion()!=='off'&&!disposed&&keyButton(button)&&decorateButton(button))button.dataset.acidKey='';
     // @endfork
   },{signal:controller.signal});
   document.addEventListener('focusout',event=>{const card=event.target.closest(composerSelector());if(card&&!card.contains(event.relatedTarget))blurComposer(card);},{signal:controller.signal});

@@ -303,6 +303,22 @@ test('large pages still keep the old-picture proxy in on and quiet, and motion o
   assert.equal(stage.pendingFrames(), 0);
 });
 
+test('plain hover and focus read no styles; a real press still builds the layer once', () => {
+  const stage = motionHarness(), button = stage.button();
+  stage.body.append(button);
+  stage.main.fn([{type:'childList',target:stage.body,addedNodes:[button],removedNodes:[]}]);
+  stage.resetStyleReads();
+  for(let i=0;i<20;i++)stage.fire('pointerover',{target:button,relatedTarget:null});
+  stage.fire('focusin',{target:button});
+  assert.equal(stage.styleReads(),0);
+  assert.equal(button.children.length,0);
+  for(let i=0;i<2;i++)stage.fire('click',{target:button,detail:0});
+  assert.equal(stage.styleReads(),1);
+  assert.equal(button.querySelectorAll(':scope > .acid-fx').length,1);
+  assert.equal(button.dataset.acidFeedback,'press');
+  stage.controller.dispose();
+});
+
 test('inserted buttons are decorated before paint, and the first hover, press and keyboard activation keep their motion', () => {
   const stage = motionHarness();
   const { controller, main, fire, animations } = stage;
@@ -411,6 +427,27 @@ test('typing and token updates skip panel scans unless a live region or structur
   parentElement.closest = selector => selector.includes('[role="status"]') ? parentElement : null;
   stage.main.fn([edit]);
   assert.equal(stage.panelQueries(), 2);
+});
+
+test('motion-only mutations skip rescans, but mixed classes and real dialogs are synchronous', () => {
+  const stage=motionHarness(), button=stage.button(), layer=new stage.Element('span');
+  stage.body.append(button);button.append(layer);layer.className='acid-fx';
+  const classes={type:'attributes',attributeName:'class',target:button,oldValue:'native'};
+  const add={type:'childList',target:button,addedNodes:[layer],removedNodes:[]};
+  button.setAttribute('class','native acid-layered acid-layer-positioned');
+  stage.resetPanelQueries();
+  stage.main.fn([classes,add]);
+  layer.remove();stage.main.fn([{...add,addedNodes:[],removedNodes:[layer]}]);
+  const mask=new stage.Element('span');mask.dataset.acidMotionOwned='';button.append(mask);
+  stage.main.fn([{...add,addedNodes:[mask]},{...classes,target:mask,attributeName:'aria-hidden'}]);
+  assert.equal(stage.panelQueries(),0);
+  button.setAttribute('class','other acid-layered');stage.main.fn([classes]);
+  assert.equal(stage.panelQueries(),1);
+  const dialog=placeDialog(stage,stage.body,'static');
+  stage.main.fn([add,{...add,target:stage.body,addedNodes:[dialog]}]);
+  assert.equal(stage.panelQueries(),2);
+  assert.equal(dialog.dataset.acidMaskPhase,'cover');
+  stage.controller.dispose();
 });
 
 test('a connected panel is masked and then exit-proxied in the mutation callbacks, at any depth or sibling index', () => {

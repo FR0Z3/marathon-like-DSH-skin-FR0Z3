@@ -39,12 +39,14 @@ test('native menu buttons skip decoration; regular buttons are decorated, and on
     assert.equal(target.dataset.acidFeedback,undefined);
     assert.equal(target.classList.contains('acid-layered'),false);
   }
-  // @fork lazy-button-layers — the eager pass built no layer; the first hover does, and a hover
-  // the skin never animates still runs no frames.
-  assert.equal(regular.layer.className,'acid-fx');
+  // @fork lazy-button-layers — only keys need a layer for hover or keyboard focus.
+  assert.equal(regular.layer,undefined);
   assert.equal(regular.dataset.acidFeedback,undefined,'plain buttons no longer flash on hover');
   assert.equal(key.layer.className,'acid-fx');
   assert.equal(key.dataset.acidFeedback,'hover');
+  r.events.click({target:regular,detail:0});
+  assert.equal(regular.layer.className,'acid-fx');
+  assert.equal(regular.dataset.acidFeedback,'press');
   r.controller.dispose();
 });
 test('a menu gets the one-column slab: falls in, keeps falling away, and restores the original clip',()=>{

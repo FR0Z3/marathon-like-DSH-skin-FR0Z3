@@ -305,7 +305,7 @@ function sessionRows(group){
 // there to where the same workspace sits after it, then hands over to the real strip or line.
 const RAIL_MORPH_EASE='cubic-bezier(.7,0,.2,1)';
 function createRailMorph(){
-  let snap=null,strips=null,stop=null;
+  let snap=null,strips=null,stop=null,pending;
   const speed=()=>{
     const value=document.documentElement.getAttribute('data-industrial-motion');
     if(value==='off'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
@@ -319,17 +319,26 @@ function createRailMorph(){
       .map(node=>({id:node.querySelector('[data-row-key^="workspace:"]')?.dataset.rowKey.slice(10),node,box:node.parentElement})).filter(entry=>entry.id);
   }
   function visible(rect,box){return rect.width>0&&rect.height>0&&rect.bottom>box.top&&rect.top<box.bottom;}
+  // The explicit controls and Ctrl+B capture synchronously. Native layout changes also need a
+  // fallback, but a scroll burst should only update that snapshot once, after the rail settles.
+  function cancelPending(){if(pending!==undefined){clearTimeout(pending);pending=undefined;}}
+  function settle(){
+    cancelPending();
+    if(document.documentElement.getAttribute('data-acid-sidebar')==='next'&&speed())pending=setTimeout(capture,100);
+  }
   function capture(){
+    cancelPending();
     const mode=document.documentElement.getAttribute('data-acid-sidebar');
     if((mode!=='next'&&mode!=='thin')||!speed())return;
     // Once the host has flipped to collapsed, its own collapsed layout has already squeezed the
     // strips; measuring them now would overwrite the real positions with the squeezed ones.
     const main=[...document.querySelectorAll(moduleSelector('.mP3x-q_frame'))].find(node=>!owned(node));
     if(mode==='next'&&main?.hasAttribute('data-sidebar-collapsed'))return;
-    const items=new Map();
+    const items=new Map(),bounds=new Map();
     for(const entry of collect(mode)){
-      const rect=entry.node.getBoundingClientRect();
-      if(visible(rect,(entry.box??entry.node).getBoundingClientRect()))items.set(entry.id,{rect,color:getComputedStyle(entry.node).backgroundColor});
+      const rect=entry.node.getBoundingClientRect(),box=entry.box??entry.node;
+      if(!bounds.has(box))bounds.set(box,box.getBoundingClientRect());
+      if(visible(rect,bounds.get(box)))items.set(entry.id,{rect,color:getComputedStyle(entry.node).backgroundColor});
     }
     // Native collapse can empty the strip list before our observer runs; keep the earlier capture.
     if(!items.size)return;
@@ -370,7 +379,7 @@ function createRailMorph(){
     const timer=setTimeout(()=>stop?.(),longest+40);
     stop=()=>{clearTimeout(timer);for(const animation of animations)animation.cancel();layer.remove();if(root.getAttribute('data-acid-rail-morph')===mode)root.removeAttribute('data-acid-rail-morph');stop=null;};
   }
-  return {capture,play,cancel(){snap=strips=null;stop?.();}};
+  return {capture,settle,play,cancel(){cancelPending();snap=strips=null;stop?.();}};
 }
 const railMorph=createRailMorph();
 
@@ -701,9 +710,9 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       if(!frame)frame=requestAnimationFrame(sync);
     });
     observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-current','data-sidebar-collapsed','data-row-key']});
-    // Ctrl+B or any pointer press may collapse the sidebar: record the strips while they still exist.
-    const before=event=>{if(event.type==='pointerdown'||((event.ctrlKey||event.metaKey)&&event.key?.toLowerCase()==='b'))railMorph.capture();};
-    window.addEventListener('pointerdown',before,true);window.addEventListener('keydown',before,true);
+    // Both rail buttons capture in their own click handlers, including keyboard activation.
+    const before=event=>{if((event.ctrlKey||event.metaKey)&&event.key?.toLowerCase()==='b')railMorph.capture();};
+    window.addEventListener('keydown',before,true);
     flipped();sync();
     // @fork sidebar-cold-start - the native workspace tree can mount a few frames after this one, and
     // a restart replay can land it even later. Without a retry the strips stay on the native grouping
@@ -724,7 +733,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
       // @fork sidebar-cold-start
       disposed=true;for(const id of retries)clearTimeout(id);
       // @endfork
-      observer.disconnect();window.removeEventListener('pointerdown',before,true);window.removeEventListener('keydown',before,true);railMorph.cancel();if(frame)cancelAnimationFrame(frame);document.documentElement.removeAttribute('data-acid-sidebar');};
+      observer.disconnect();window.removeEventListener('keydown',before,true);railMorph.cancel();if(frame)cancelAnimationFrame(frame);document.documentElement.removeAttribute('data-acid-sidebar');};
   },[]);
   // Two widths: the 113px strips, or (native collapse / Ctrl+B) one thin colour line per workspace.
   // A flyout belongs to the strips, so collapsing closes it.
@@ -738,37 +747,50 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
   const active=groups.length>0;
   const unfold=React.useRef(false);
   React.useLayoutEffect(()=>{if(collapsed)unfold.current=true;},[collapsed]);
-  // Arrange strips and paint identity colours on every render of the tree.
+  // Host rows can be replaced and sessionIds mutated in place without a new props reference.
+  // Reconcile against the real nodes on every render, but leave unchanged rows alone.
   React.useLayoutEffect(()=>{
     const root=document.documentElement;
     // Collapsed: the thin line rail owns the sidebar column (ThinRail); the strips stay unpainted.
     if(collapsed){if(root.getAttribute('data-acid-sidebar')!=='thin')root.setAttribute('data-acid-sidebar','thin');return;}
     // @fork sidebar-cold-start - a readiness marker the tests (and a future probe) can read.
     if(!list||!active){root.removeAttribute('data-acid-sidebar');root.removeAttribute('data-acid-sidebar-ready');return;}
-    if(root.getAttribute('data-acid-sidebar')!=='next')root.setAttribute('data-acid-sidebar','next');
+    let changed=root.getAttribute('data-acid-sidebar')!=='next';
+    if(changed)root.setAttribute('data-acid-sidebar','next');
     if(root.getAttribute('data-acid-sidebar-ready')==null)root.setAttribute('data-acid-sidebar-ready','');
     // @endfork
-    list.setAttribute('data-acid-ws-grid','');
+    if(!list.hasAttribute('data-acid-ws-grid')){list.setAttribute('data-acid-ws-grid','');changed=true;}
+    const titleSelector=moduleSelector('.wnFoaW_title');
+    const setData=(node,key,value)=>{
+      if(node.dataset[key]===value)return;
+      if(value===undefined)delete node.dataset[key];else node.dataset[key]=value;
+      changed=true;
+    };
     groups.forEach((group,k)=>{
       const row=group.querySelector('[data-row-key^="workspace:"]'),id=row.dataset.rowKey.slice(10),i=(numbers?.[id]??k+1)-1;
       const place=stripPlacement(i),color=identity[id]||IDENTITY_COLORS[i%IDENTITY_COLORS.length];
       const count=byId.get(id)?.item.sessionIds?.length??sessionRows(group).length;
-      group.style.gridColumn=String(place.column);group.style.gridRow=`${place.row} / span ${place.span}`;
-      group.style.setProperty('--acid-ws-id',color);group.style.setProperty('--acid-ws-id-fore',identityInk(color,!!colors[id]));
-      group.style.setProperty('--acid-ws-fill',Math.min(1,count/12).toFixed(3));
-      group.dataset.acidWsStrip=place.lead?'lead':'strip';group.dataset.acidWsCount=row.dataset.acidCount=String(count).padStart(2,'0');
-      if(id===String(workspaceId))group.dataset.acidWsActive='';else delete group.dataset.acidWsActive;
-      const state=activity[id];if(state)group.dataset.acidWsStatus=state;else delete group.dataset.acidWsStatus;
+      const style=group.style,column=String(place.column),gridRow=`${place.row} / span ${place.span}`;
+      if(style.gridColumn!==column){style.gridColumn=column;changed=true;}
+      if(style.gridRow!==gridRow){style.gridRow=gridRow;changed=true;}
+      if(style.getPropertyValue('--acid-ws-id')!==color){style.setProperty('--acid-ws-id',color);changed=true;}
+      const ink=identityInk(color,!!colors[id]),fill=Math.min(1,count/12).toFixed(3);
+      if(style.getPropertyValue('--acid-ws-id-fore')!==ink)style.setProperty('--acid-ws-id-fore',ink);
+      if(style.getPropertyValue('--acid-ws-fill')!==fill)style.setProperty('--acid-ws-fill',fill);
+      const countLabel=String(count).padStart(2,'0'),state=activity[id];
+      setData(group,'acidWsStrip',place.lead?'lead':'strip');setData(group,'acidWsCount',countLabel);setData(row,'acidCount',countLabel);
+      setData(group,'acidWsActive',id===String(workspaceId)?'':undefined);setData(group,'acidWsStatus',state||undefined);
       // Native rows are not focusable; give each strip a tab stop so focus opens its card.
       if(row.getAttribute('tabindex')!=='0'){row.setAttribute('tabindex','0');row.dataset.acidTab='';}
-      row.setAttribute('aria-label',`${formatWorkspaceIndex(i+1)} ${row.querySelector(moduleSelector('.wnFoaW_title'))?.textContent||fallbackName(byId.get(id)?.item)}${state?` · ${t(`ws.${state}`)}`:''}`);
-      const item=byId.get(id)?.item,title=row.querySelector(moduleSelector('.wnFoaW_title')),fallback=item?.title||item?.name||item?.path?.split(/[\\/]/).filter(Boolean).at(-1)||'—';
+      const item=byId.get(id)?.item,title=row.querySelector(titleSelector),fallback=item?.title||item?.name||item?.path?.split(/[\\/]/).filter(Boolean).at(-1)||'—';
+      const label=`${formatWorkspaceIndex(i+1)} ${title?.textContent||fallbackName(item)}${state?` · ${t(`ws.${state}`)}`:''}`;
+      if(row.getAttribute('aria-label')!==label)row.setAttribute('aria-label',label);
       if(title&&title.dataset.acidFallback!==fallback)title.dataset.acidFallback=fallback;
 
     });
     // Unfold: the lines captured before the expand fly out into these strips.
-    if(unfold.current){unfold.current=false;railMorph.play('next');}
-    else if(!flyRef.current)railMorph.capture();
+    if(unfold.current){unfold.current=false;railMorph.play('next');changed=true;}
+    if(changed)railMorph.settle();
   });
   React.useEffect(()=>keepStripWheel(list),[list]);
   React.useEffect(()=>()=>{
@@ -841,7 +863,7 @@ function SidebarNext({items,numbers,workspaceId,colors={},markChoices={},colorSe
     const dropped=event=>{if(!event.target.closest?.('[data-row-key^="session:"]'))markWorkspaceReorder();};
     list.addEventListener('drop',dropped,true);list.addEventListener('dragend',dropped,true);
     timers.current.api={enter:()=>{cancelOpen();clear('close');},leave,close};
-    const scroll=()=>{close();railMorph.capture();};list.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',scroll);
+    const scroll=()=>{close();railMorph.settle();};list.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',scroll);
     return()=>{list.removeEventListener('pointerover',over);list.removeEventListener('pointerout',out);list.removeEventListener('focusin',focus);
       list.removeEventListener('click',pick,true);list.removeEventListener('keydown',pick,true);list.removeEventListener('drop',dropped,true);list.removeEventListener('dragend',dropped,true);list.removeEventListener('scroll',scroll);window.removeEventListener('resize',scroll);close();};
   },[list]);

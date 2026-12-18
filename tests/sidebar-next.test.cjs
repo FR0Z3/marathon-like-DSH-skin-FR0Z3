@@ -230,7 +230,28 @@ test('custom workspace colours override identity without changing numbering or t
   for(const color of ['#000000','#FFFFFF','#777777','#123ABC'])assert.ok(api.contrast(api.identityInk(color,true),color)>=4.5);
 });
 
-test('next-strip decoration follows native rebuilds and in-place session changes on every render',()=>{
+test('rail snapshots coalesce scroll bursts, reuse each viewport and cancel on toggle or teardown',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let api,boxes=0,rects=0,colors=0;
+  const box={getBoundingClientRect(){boxes++;return {top:0,bottom:100};}};
+  const strips=Array.from({length:4},(_,i)=>({parentElement:box,closest:()=>null,
+    querySelector:()=>({dataset:{rowKey:'workspace:'+i}}),
+    getBoundingClientRect(){rects++;return {width:40,height:45,top:i*50,bottom:i*50+45};}}));
+  const document={documentElement:{getAttribute:name=>name==='data-acid-sidebar'?'next':'full'},
+    querySelectorAll:selector=>selector==='[data-acid-ws-strip]'?strips:[]};
+  const code=fs.readFileSync(path.join(__dirname,'../lib/client.js'),'utf8').replace("return { inject: ['slots'","return { railMorph, inject: ['slots'");
+  vm.runInNewContext(code,{document,setTimeout,clearTimeout,performance,getComputedStyle(){colors++;return {backgroundColor:'#000'};},
+    window:{__ModuleLoader__:{load:module=>api=module.factory(()=>({}))}}});
+  for(let i=0;i<20;i++){api.railMorph.settle();t.mock.timers.tick(10);}
+  assert.equal(rects,0);
+  t.mock.timers.tick(100);assert.deepEqual([rects,boxes,colors],[4,1,2]);
+  api.railMorph.settle();api.railMorph.capture();assert.equal(rects,8);
+  t.mock.timers.tick(200);assert.equal(rects,8,'no stale scroll capture after an immediate toggle');
+  api.railMorph.settle();api.railMorph.cancel();t.mock.timers.tick(200);assert.equal(rects,8);
+});
+
+test('next-strip decoration follows native rebuilds and in-place session changes on every render',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
   const store={};
   const layouts=[];
   const memory=[];
@@ -269,7 +290,7 @@ test('next-strip decoration follows native rebuilds and in-place session changes
     };
     const group={
       classList:{contains:name=>name==='GAkraW_groupSection'},
-      style:{gridColumn:'',gridRow:'',vars:{},setProperty(name,value){this.vars[name]=value;},removeProperty(name){delete this.vars[name];}},
+      style:{gridColumn:'',gridRow:'',vars:{},getPropertyValue(name){return this.vars[name]??'';},setProperty(name,value){this.vars[name]=value;},removeProperty(name){delete this.vars[name];}},
       dataset:{},
       querySelector:selector=>String(selector).includes('workspace')||String(selector).includes('row-key')||String(selector).includes(':scope')?row:null,
       querySelectorAll:()=>[]
@@ -277,7 +298,7 @@ test('next-strip decoration follows native rebuilds and in-place session changes
     return {group,row};
   }
   const first=workspaceGroup('a','Alpha');
-  const list={children:[first.group],attrs:{},setAttribute:(name,value)=>{list.attrs[name]=value;},querySelectorAll:()=>[]};
+  const list={children:[first.group],attrs:{},hasAttribute:name=>name in list.attrs,setAttribute:(name,value)=>{list.attrs[name]=value;},querySelectorAll:()=>[]};
   states[0]=list;states[1]=0;states[2]=null;
   const items=[{workspaceId:'a',title:'Alpha',sessionIds:['s1','s2']}];
   const numbers={a:1};
@@ -289,7 +310,7 @@ test('next-strip decoration follows native rebuilds and in-place session changes
   };
   const code=fs.readFileSync(path.join(__dirname,'../lib/client.js'),'utf8').replace("return { inject: ['slots'","return { SidebarNext, inject: ['slots'");
   vm.runInNewContext(code,{
-    document,localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=String(value);}},
+    document,setTimeout,clearTimeout,localStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=String(value);}},
     window:{__ModuleLoader__:{load:module=>api=module.factory(name=>name==='react'?React:{createPortal:element=>element,flushSync:fn=>fn()})}}
   });
   const props={items,numbers,workspaceId:'a',colors:{},t:key=>key,statusSource:{getSnapshot:()=>statuses,subscribe:()=>()=>{}}};
@@ -318,6 +339,12 @@ test('next-strip decoration follows native rebuilds and in-place session changes
   assert.equal(first.row.attrs.tabindex,'0');
   assert.equal(first.row.attrs['aria-label'],'001 Alpha · ws.working');
   assert.equal(attributes.get('data-acid-sidebar'),'next');
+  let writes=0;
+  const track=obj=>new Proxy(obj,{set(target,key,value){writes++;return Reflect.set(target,key,value);},deleteProperty(target,key){writes++;return Reflect.deleteProperty(target,key);}});
+  first.group.style.vars=track(first.group.style.vars);first.group.style=track(first.group.style);
+  first.group.dataset=track(first.group.dataset);first.row.dataset=track(first.row.dataset);
+  first.row.attrs=track(first.row.attrs);list.attrs=track(list.attrs);
+  render();assert.equal(writes,0,'unchanged native attributes, inline colours and grid placement are left alone');
 
   const rebuilt=workspaceGroup('a','Renamed');
   list.children=[rebuilt.group];
