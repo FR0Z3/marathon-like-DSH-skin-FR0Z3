@@ -165,7 +165,7 @@ const FORK_FEATURES = [
     file: 'src/model-core.js',
     marker: "'data-terminal':'', disabled,",
     upstream: 'no',
-    restore: '16af09c',
+    restore: '48532fa',
     summary: '战地终端单触发器显示 [模型] · [推理强度]，不再渲染第二个强度按钮',
   },
   {
