@@ -5,13 +5,13 @@ const CORE_MODEL_DICTIONARIES = {
     'models.none':'当前模型未提供推理等级。', 'models.unavailable':'当前保存的等级已不可用，请选择一个支持的等级。',
     'models.partial':'部分提供方加载失败，已加载的模型仍可选择。', 'models.close':'关闭模型选择', 'models.retry':'重试',
     'models.saving':'正在保存选择…', 'models.next':'应用于下一条消息', 'models.snap':'拖动会吸附到最近一格 · ←→ 调整', 'models.inUse':'会话正由其他连接使用，请稍后重试。',
-    'term.session':'选择模型', 'term.deployed':'模型已部署', 'term.deploy':'部署', 'term.stow':'收起' },
+    'term.session':'选择模型', 'models.terminalTitle':'配置模型与智能体协作', 'models.back':'返回', 'term.deployed':'模型已部署', 'term.deploy':'部署', 'term.stow':'收起' },
   en: { 'models.title':'Model & agent team', 'models.model':'Model', 'models.effort':'Reasoning effort', 'models.effortTitle':'Reasoning Effort & Agent Co-op', 'models.search':'Search configured models',
     'models.default':'Default', 'models.choose':'Select model', 'models.loading':'Loading models…', 'models.empty':'No matching models',
     'models.none':'This model provides no reasoning levels.', 'models.unavailable':'The saved level is unavailable. Choose a supported level.',
     'models.partial':'Some providers failed to load. Loaded models remain available.', 'models.close':'Close model selection', 'models.retry':'Retry',
     'models.saving':'Saving selection…', 'models.next':'Applies to the next message', 'models.snap':'Snaps to the nearest level · ←→ to adjust', 'models.inUse':'This session is in use by another connection. Try again later.',
-    'term.session':'Select model', 'term.deployed':'Model deployed', 'term.deploy':'Deploy', 'term.stow':'Stow' }
+    'term.session':'Select model', 'models.terminalTitle':'Configure model & agent team', 'models.back':'Back', 'term.deployed':'Model deployed', 'term.deploy':'Deploy', 'term.stow':'Stow' }
 };
 
 // Stable hue per provider: the left stripe groups providers without adding a header row.
@@ -444,6 +444,9 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   const [open, setOpen] = React.useState(false), [query, setQuery] = React.useState('');
   const [position, setPosition] = React.useState(null), [error, setError] = React.useState('');
   const [draft, setDraft] = React.useState(null);
+  // @fork model-pane — plugins register rows into the options slot; their detail panes live in the keyed child slot.
+  const [pane, setPane] = React.useState(null);
+  // @endfork
   const coreRef = React.useRef(null);
   const anchor = React.useRef(null), panel = React.useRef(null), search = React.useRef(null), range = React.useRef(null), readout = React.useRef(null);
   const trigger = React.useRef(null), modelButton = React.useRef(null), effortButton = React.useRef(null);
@@ -476,10 +479,10 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     } catch {}
   }, [state.groups.map(group => group.id + ':' + (group.name ?? '')).join('|')]);
   // @endfork
-  React.useEffect(() => { setDraft(null); setOpen(false); setQuery(''); setError(''); }, [directory]);
+  React.useEffect(() => { setDraft(null); setOpen(false); setQuery(''); setError(''); setPane(null); }, [directory]);
   React.useEffect(() => { if (disabled) { setOpen(false); dragging.current = false; } }, [locked, available]);
   function close(restore = false) {
-    const finish=()=>{if(!mounted.current)return;setOpen(false);setDraft(null);setQuery('');dragging.current=false;if(restore)trigger.current?.focus({preventScroll:true});};
+    const finish=()=>{if(!mounted.current)return;setOpen(false);setDraft(null);setQuery('');setPane(null);dragging.current=false;if(restore)trigger.current?.focus({preventScroll:true});};
     if(panel.current&&activeAcceptedMotion)activeAcceptedMotion.closeSurface(panel.current,finish,'menu');else finish();
   }
   React.useEffect(() => {
@@ -602,7 +605,12 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   // itself — otherwise those plugins register successfully and never appear.
   const optionsRow = () => typeof renderSlot !== 'function' ? null
     : h('div', { className:'acid-model-team' }, renderSlot('conversation.input.model.options',
-      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }));
+      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)), openPane:next=>setPane(next) }));
+  // @fork model-pane — the host's agent-team pane is registered on the keyed child slot; open it inside this popover.
+  const paneContent = () => pane && typeof renderSlot === 'function'
+    ? h('div', { className:'acid-model-pane' }, renderSlot('conversation.input.model.pane', { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }, { entryKey:pane.key }))
+    : null;
+  // @endfork
   // The effort chip opens the core on its own (#28); the model chip keeps the catalogue with the core under it.
   const effortOnly = intent.current === 'effort';
   // @fork core-team-fallback — CORE visuals in the split layout: model chip shows only the catalogue, the effort
@@ -651,6 +659,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     // @fork core-team-fallback — no chip means the catalog owns the options slot.
     showEffort || snapshot.effortLabel === undefined ? optionsRow() : null,
     // @endfork
+    pane ? h('div', { className:'acid-model-pane' }, h('button', { type:'button', className:'acid-model-pane-back', onClick:()=>setPane(null) }, '← ', t('models.back')), paneContent()) : null,
     h('footer', { className:'acid-model-note', role:'status', 'data-gl-row':'' }, glText('DSH CORE', { className:'acid-model-note-code', 'aria-hidden':true }), h('span', null, busy ? t('models.saving') : t('models.next')))) : null;
   const providerName = snapshot.group?.name ?? state.current?.provider;
   const terminal = open && terminalMode && TerminalBlock({ levels: snapshot.levels, nearest: visual.nearest, landed: snapshot.index,
@@ -661,11 +670,12 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
     h('header', { className: 'acid-model-popover-head acid-term-head' },
       h('span', { className: 'acid-term-head-icon', 'aria-hidden': true }),
-      h('div', null, h('span', { className: 'acid-model-eyebrow' }, 'FIELD_TERMINAL / LOADOUT'), h('h2', null, t('models.title'))),
+      h('div', null, h('span', { className: 'acid-model-eyebrow' }, 'FIELD_TERMINAL / LOADOUT'), h('h2', null, t('models.terminalTitle'))),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
     terminal,
     snapshot.index < 0 && snapshot.levels.length ? h('p',{className:'acid-model-notice'},t('models.unavailable')) : null,
-    h('div', { className: 'acid-term-log' },
+    pane ? h('div', { className:'acid-model-pane' }, h('button', { type:'button', className:'acid-model-pane-back', onClick:()=>setPane(null) }, '← ', t('models.back')), paneContent())
+    : h('div', { className: 'acid-term-log' },
       h('div', { className: 'acid-term-log-head' }, h('label', { htmlFor: `${id}-search` }, t('term.session')),
         h('input', { ref: search, id: `${id}-search`, type: 'search', className: 'acid-model-search', value: query, 'aria-label': t('models.model'),
           placeholder: t('models.search'), autoComplete: 'off', onChange: event => setQuery(event.target.value) })),

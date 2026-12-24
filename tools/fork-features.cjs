@@ -161,6 +161,14 @@ const FORK_FEATURES = [
     summary: '原生面板已占用选项子槽时保留单一原生三合一菜单，不再并排挂第二个面板',
   },
   {
+    id: 'model-pane',
+    file: 'src/model-core.js',
+    marker: 'const [pane, setPane] = React.useState(null);',
+    upstream: 'no',
+    restore: '247266f',
+    summary: '皮肤模型面板向选项行提供 openPane 并渲染 keyed pane 子槽，让智能体协作设置可点开',
+  },
+  {
     id: 'provider-list-write',
     file: 'src/model-core.js',
     marker: "localStorage.setItem('dsh-industrial-acid-skin:providers'",

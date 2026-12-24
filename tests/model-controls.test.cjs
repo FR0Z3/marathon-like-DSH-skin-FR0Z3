@@ -51,7 +51,7 @@ test('the model slot declares the options child slot so plugin rows keep an outl
   api.installCoreControls({ inject: (_deps, factory) => factory(scope) }, () => ({}));
   assert.equal(registered.length, 1);
   assert.equal(registered[0].options.name, 'conversation.input.model');
-  assert.deepEqual(normalize(registered[0].options.children), { 'conversation.input.model.options': { kind: 'list', scope: 'session' } });
+  assert.deepEqual(normalize(registered[0].options.children), { 'conversation.input.model.options': { kind: 'list', scope: 'session' }, 'conversation.input.model.pane': { kind: 'keyed', scope: 'session' } });
 });
 
 for (const install of [api.installModelControls, api.installCoreControls]) {

@@ -4,12 +4,12 @@ const MODEL_DICTIONARIES = {
     'models.default':'Default', 'models.choose':'选择模型', 'models.loading':'正在加载模型…', 'models.empty':'没有匹配的模型',
     'models.none':'当前模型未提供推理等级。', 'models.unavailable':'当前保存的等级已不可用，请选择一个支持的等级。',
     'models.partial':'部分提供方加载失败，已加载的模型仍可选择。', 'models.close':'关闭模型选择', 'models.retry':'重试',
-    'models.saving':'正在保存选择…', 'models.next':'应用于下一条消息', 'models.inUse':'会话正由其他连接使用，请稍后重试。' },
+    'models.saving':'正在保存选择…', 'models.next':'应用于下一条消息', 'models.inUse':'会话正由其他连接使用，请稍后重试。', 'models.back':'返回' },
   en: { 'models.title':'Model Selection', 'models.team':'Agent team', 'models.model':'Model', 'models.effort':'Reasoning effort', 'models.effortTitle':'Reasoning Effort & Agent Co-op', 'models.search':'Search configured models',
     'models.default':'Default', 'models.choose':'Select model', 'models.loading':'Loading models…', 'models.empty':'No matching models',
     'models.none':'This model provides no reasoning levels.', 'models.unavailable':'The saved level is unavailable. Choose a supported level.',
     'models.partial':'Some providers failed to load. Loaded models remain available.', 'models.close':'Close model selection', 'models.retry':'Retry',
-    'models.saving':'Saving selection…', 'models.next':'Applies to the next message', 'models.inUse':'This session is in use by another connection. Try again later.' }
+    'models.saving':'Saving selection…', 'models.next':'Applies to the next message', 'models.inUse':'This session is in use by another connection. Try again later.', 'models.back':'Back' }
 };
 
 // Stable hue per provider: the left stripe groups providers without adding a header row.
@@ -113,6 +113,9 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const [open, setOpen] = React.useState(false), [query, setQuery] = React.useState('');
   const [position, setPosition] = React.useState(null), [error, setError] = React.useState('');
   const [draft, setDraft] = React.useState(null), [impact, setImpact] = React.useState(false);
+  // @fork classic-panel — options-slot plugins open their detail panes through the keyed child slot.
+  const [pane, setPane] = React.useState(null);
+  // @endfork
   const anchor = React.useRef(null), panel = React.useRef(null), search = React.useRef(null), range = React.useRef(null), readout = React.useRef(null);
   const trigger = React.useRef(null), modelButton = React.useRef(null), effortButton = React.useRef(null);
   const dragging = React.useRef(false), pending = React.useRef(false), mounted = React.useRef(true), impactTimer = React.useRef(null);
@@ -133,7 +136,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     }
   }, [state.current?.provider, state.current?.model, state.current?.reasoningEffort, levelsSignature]);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; clearTimeout(impactTimer.current); }; }, []);
-  React.useEffect(() => { setDraft(null); setOpen(false); setQuery(''); setError(''); }, [directory]);
+  React.useEffect(() => { setDraft(null); setOpen(false); setQuery(''); setError(''); setPane(null); }, [directory]);
   // Remember the provider list so the settings panel can offer a colour per provider.
   React.useEffect(() => {
     try {
@@ -143,7 +146,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   }, [state.groups.map(group => group.id + ':' + (group.name ?? '')).join('|')]);
   React.useEffect(() => { if (disabled) { setOpen(false); dragging.current = false; } }, [locked, available]);
   function close(restore = false) {
-    const finish=()=>{if(!mounted.current)return;setOpen(false);setDraft(null);setQuery('');dragging.current=false;if(restore)trigger.current?.focus({preventScroll:true});};
+    const finish=()=>{if(!mounted.current)return;setOpen(false);setDraft(null);setQuery('');setPane(null);dragging.current=false;if(restore)trigger.current?.focus({preventScroll:true});};
     if(panel.current&&activeAcceptedMotion)activeAcceptedMotion.closeSurface(panel.current,finish,'menu');else finish();
   }
   function flash() { clearTimeout(impactTimer.current); setImpact(true); impactTimer.current = setTimeout(() => { if (mounted.current) setImpact(false); }, 750); }
@@ -253,7 +256,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
   const optionsRow = () => {
     if (typeof renderSlot !== 'function') return null;
     const slot = renderSlot('conversation.input.model.options',
-      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) });
+      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)), openPane:next=>setPane(next) });
     return slot && h('div', { className:'acid-model-team' },
       h('div', { className: 'acid-model-section' }, h('span', null, targetEffort ? '02' : '01'), t('models.team')), slot);
   };
@@ -307,6 +310,7 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     // @endfork
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
+    pane && typeof renderSlot === 'function' ? h('div', { className:'acid-model-pane' }, h('button', { type:'button', className:'acid-model-pane-back', onClick:()=>setPane(null) }, '← ', t('models.back')), renderSlot('conversation.input.model.pane', { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }, { entryKey:pane.key })) : null,
     h('footer', { className:'acid-model-note', role:'status' }, busy ? t('models.saving') : t('models.next'))) : null;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
@@ -348,7 +352,7 @@ function installModelControls(ctx, useAppearance, Panel = IndustrialModelControl
       if (slots.spec?.(options)) return besideNative();
       try {
         return slots.register({ ...registration, name:model, priority:-100,
-          children:{[options]:{kind:'list',scope:'session'}}
+          children:{[options]:{kind:'list',scope:'session'},[model+'.pane']:{kind:'keyed',scope:'session'}}
         }, Panel);
       } catch (error) {
         // Older registries may expose register/inject only. Never swallow other setup failures.
