@@ -700,12 +700,13 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
       h('span', { className:'acid-term-status' }, busy ? t('models.saving') : t('models.next')))) : coreModal;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
-    // @fork terminal-trigger — the field terminal shows one readout: [model] · [effort].
-    terminalMode ? h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', 'data-terminal':'', disabled,
-      'aria-label':`${t('models.terminalTitle')}：[${modelLabel}]${snapshot.effortLabel !== undefined ? ` · [${snapshot.effortLabel}]` : ''}`, title:`[${modelLabel}]${snapshot.effortLabel !== undefined ? ` · [${snapshot.effortLabel}]` : ''}`, 'aria-expanded':open, 'aria-controls':open?id:undefined,
+    // @fork terminal-trigger — the field terminal shows one readout: [terminal icon] model / [effort].
+    terminalMode ? h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', 'data-terminal':'', 'data-max':snapshot.max?'':undefined, disabled,
+      'aria-label':`${t('models.terminalTitle')}：${modelLabel}${snapshot.effortLabel !== undefined ? ` / [${snapshot.effortLabel}]` : ''}`, title:`${modelLabel}${snapshot.effortLabel !== undefined ? ` / [${snapshot.effortLabel}]` : ''}`, 'aria-expanded':open, 'aria-controls':open?id:undefined,
       onClick:event=>toggle('model',event.currentTarget) },
-      h('span',{className:'acid-model-name'},'[',modelLabel,']'),
-      snapshot.effortLabel !== undefined ? h('span',{className:'acid-term-trigger-effort'},'· [',glText(snapshot.effortLabel),']') : null,
+      h('span',{className:'acid-term-trigger-icon','aria-hidden':true}),
+      h('span',{className:'acid-model-name'},modelLabel),
+      snapshot.effortLabel !== undefined ? h('span',{className:'acid-term-trigger-effort'},' / [',glText(snapshot.effortLabel),']') : null,
       h(ModelGlyph,{kind:'chevron'}))
     : h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', disabled,
       'aria-label':`${t('models.model')}：${modelLabel}`, title:modelLabel, 'aria-expanded':open && !effortOnly, 'aria-controls':open && !effortOnly?id:undefined,

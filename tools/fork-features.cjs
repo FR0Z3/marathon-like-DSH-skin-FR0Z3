@@ -163,10 +163,10 @@ const FORK_FEATURES = [
   {
     id: 'terminal-trigger',
     file: 'src/model-core.js',
-    marker: "'data-terminal':'', disabled,",
+    marker: "'data-terminal':'', 'data-max':snapshot.max?'':undefined, disabled,",
     upstream: 'no',
     restore: '48532fa',
-    summary: '战地终端单触发器显示 [模型] · [推理强度]，不再渲染第二个强度按钮',
+    summary: '战地终端单触发器显示 [终端图标] 模型 / [推理强度]，MAX 时强度用工作区色',
   },
   {
     id: 'model-pane',
