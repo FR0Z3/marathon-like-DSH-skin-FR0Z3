@@ -34,7 +34,8 @@ function fixture(selectResult = { ok: true }, effortPanel = 'core') {
   function render() { cursor=0; const tree=api.CorePanel(props); for(const fn of effects.splice(0)) fn(); return tree; }
   function find(tree, predicate) { if (!tree || typeof tree!=='object') return; if(predicate(tree))return tree; for(const child of tree.children || []) { const found=find(child,predicate);if(found)return found; } }
   render(); let tree=render();
-  find(tree,node=>node.props.className==='acid-effort-trigger').props.onClick({currentTarget:{focus(){}}});
+  const trigger=effortPanel==='terminal'?'acid-model-trigger':'acid-effort-trigger';
+  find(tree,node=>node.props.className===trigger).props.onClick({currentTarget:{focus(){}}});
   render();
   return {api, calls, state, render, range:()=>find(render(),node=>node.type==='input'&&node.props.type==='range'),
     output:()=>find(render(),node=>node.type==='output'), async settle(){await Promise.resolve(); await Promise.resolve();render();} };
@@ -87,7 +88,7 @@ test('the effort chip opens the terminal alone, one key per level over a stepped
   const f=fixture(undefined,'terminal'), range=f.range(), tree=f.render();
   const find=(node,p)=>{if(!node||typeof node!=='object')return;if(p(node))return node;for(const c of node.children||[]){const r=find(c,p);if(r)return r;}};
   assert.equal(range.props.step,1);
-  assert.equal(find(tree,n=>n.props?.className==='acid-model-list'),undefined);
+  assert.ok(find(tree,n=>n.props?.className==='acid-model-list'),'the single terminal trigger also carries the model list');
   const keys=find(tree,n=>n.props?.className==='acid-term-keys');
   assert.equal(keys.props.role,'radiogroup');
   const lit=keys.children.filter(n=>n.props?.className==='acid-term-key');

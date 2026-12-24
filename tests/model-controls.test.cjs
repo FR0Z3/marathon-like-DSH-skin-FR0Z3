@@ -211,7 +211,8 @@ for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat
   for(const levels of [false,true]){
     const {render,find,props}=openPanel(mode,levels),panel=render();
     assert.equal(find(panel,n=>n.props.className==='acid-model-trigger').props['aria-expanded'],true);
-    if(levels)assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],false);
+    if(levels&&mode!=='terminal')assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],false);
+    if(mode==='terminal')assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger'),undefined,'the field terminal has one trigger');
     assert.equal(!!find(panel,slot),!levels||mode==='core'||mode==='terminal');
     props.renderSlot=()=>null;
     assert.equal(find(render(),n=>n.children?.includes('models.team')),undefined,'no empty team heading');
@@ -219,6 +220,19 @@ for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat
     const rows=list.children.filter(Boolean);
     assert.deepEqual(rows.map(n=>n.props.key),['["p","m"]','["z","m"]','["p","a"]']);
   }
+  if(mode==='terminal'){
+    // The field terminal has one trigger for model, effort and agent-team; both the model list and team slot live in it.
+    const terminal=openPanel(mode,true,'model');let slots=0;
+    terminal.props.renderSlot=(key,props)=>{slots++;return {type:'slot',props:{...props,key}};};
+    const panel=terminal.render(),team=terminal.find(panel,slot);
+    assert.equal(terminal.find(panel,n=>n.props.className==='acid-effort-trigger'),undefined,'one trigger in terminal mode');
+    assert.equal(terminal.find(panel,n=>n.props.className==='acid-model-trigger').props['aria-expanded'],true);
+    assert.equal(terminal.find(panel,n=>n.props.role==='dialog').props['aria-label'],'models.title');
+    assert.equal(terminal.find(panel,n=>n.children?.includes('models.effortTitle')),undefined);
+    assert.ok(slots>=1&&team.props.locked===false);
+    team.props.reportFailure('retry');assert.ok(terminal.find(terminal.render(),n=>n.props.role==='alert'));
+    team.props.dismiss();assert.equal(terminal.find(terminal.render(),slot),undefined);
+  }else{
   const effort=openPanel(mode,true,'effort');let slots=0;
   effort.props.renderSlot=(key,props)=>{slots++;return {type:'slot',props:{...props,key}};};
   const panel=effort.render(),team=effort.find(panel,slot);
@@ -229,6 +243,7 @@ for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat
   assert.equal(effort.find(panel,n=>n.props.role==='dialog').props['aria-label'],'models.effortTitle');
   team.props.reportFailure('retry');assert.ok(effort.find(effort.render(),n=>n.props.role==='alert'));
   team.props.dismiss();assert.equal(effort.find(effort.render(),slot),undefined);
+  }
 });
 
 test('CORE failed saves restore both the range and the controller without replaying MAX',async()=>{
