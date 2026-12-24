@@ -688,6 +688,17 @@ test('selecting the field terminal survives a refresh without resetting sound or
   assert.equal(next.storage.has(prefix+'canvas'),false);
 });
 
+test('the host native 3-in-1 model menu is a fork option that leaves the skin panel unmounted', t => {
+  const prefix='dsh-industrial-acid-skin:', r=harness({storage:{[prefix+'effort-panel']:'native'}});
+  r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {control,settings,find}=materialSettings(r);
+  assert.equal(control('effort-panel').value,'native');
+  assert.equal(r.slots.has('industrial.model-controls'),false,'native mode leaves the host selector in place');
+  const select=find(settings(),n=>n[1]?.id==='acid-effort-panel');
+  assert.ok(select.slice(2).some(n=>n[1]?.value==='native'));
+  assert.ok(find(settings(),n=>n[1]?.id==='acid-effort-panel')!==undefined);
+});
+
 test('Material Lab borrows independent parts, leaves manual marks alone and pauses for every contract',()=>{
   const prefix='dsh-industrial-acid-skin:',r=harness({lab:true,storage:{[prefix+'workspace-marks']:'{"w":"hazard:7"}',[prefix+'canvas']:'night'}});
   r.html.setAttribute('data-acid-lab-mark','prior');const prior=[...r.attributes];

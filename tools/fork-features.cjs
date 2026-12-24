@@ -158,7 +158,7 @@ const FORK_FEATURES = [
   },
   {
     id: 'model-options-owner', file: 'src/model-controls.js', marker: 'if (slots.spec?.(options)) return besideNative();', upstream: 'no', restore: '3ffb98a',
-    summary: '原生面板已占用选项子槽时改挂邻槽，保留团队与详情入口',
+    summary: '原生面板已占用选项子槽时保留单一原生三合一菜单，不再并排挂第二个面板',
   },
   {
     id: 'provider-list-write',
