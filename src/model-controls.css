@@ -239,7 +239,7 @@ html[data-acid-core-glitch=off] .acid-core-stripe,html[data-industrial-motion=of
 /* 3.5 · the field terminal. The model and effort panel is a handheld device: a dark tracker card with a screen
    plate (dial + loaded card) over a keypad plate, one shaped key per reasoning level. Its colours are the
    device's own, so they hold in day mode and under contract. */
-.acid-model-popover[data-device=terminal]{--term-lime:var(--acid-ws-context,var(--acid-accent-display,#C1FE04));--term-pink:#FF5E7E;--term-key:#E9F1FF;--term-lit:#E46BFF;--term-slate:#2C3652;--term-slate-2:#20283D;--term-dot:rgba(140,190,230,.3);width:min(440px,calc(100vw - 24px));padding:0;border:0;border-left:3px solid var(--term-lime);border-radius:0;background:rgba(17,20,27,.96);color:#E8ECF2;box-shadow:0 18px 44px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+.acid-model-popover[data-device=terminal]{--term-lime:#C1FE04;--term-ws:var(--acid-ws-context,var(--term-lime));--term-pink:#FF5E7E;--term-key:#E9F1FF;--term-lit:#E46BFF;--term-slate:#2C3652;--term-slate-2:#20283D;--term-dot:rgba(140,190,230,.3);width:min(440px,calc(100vw - 24px));padding:0;border:0;border-left:3px solid var(--term-ws);border-radius:0;background:rgba(17,20,27,.96);color:#E8ECF2;box-shadow:0 18px 44px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
 .acid-model-popover[data-device=terminal] .acid-term-head{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;margin:0;padding:12px 12px 12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
 .acid-term-head-icon{position:relative;justify-self:center;width:15px;height:19px;border:2px solid currentColor;border-radius:3px}
 .acid-term-head-icon:after{content:'';position:absolute;left:2px;right:2px;top:3px;height:2px;background:currentColor}
