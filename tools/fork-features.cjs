@@ -165,7 +165,7 @@ const FORK_FEATURES = [
     file: 'src/model-core.js',
     marker: "'data-terminal':'', 'data-max':snapshot.max?'':undefined, disabled,",
     upstream: 'no',
-    restore: '48532fa',
+    restore: '47101fa',
     summary: '战地终端单触发器显示 [终端图标] 模型 / [推理强度]，MAX 时强度用工作区色',
   },
   {
