@@ -700,9 +700,17 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
       h('span', { className:'acid-term-status' }, busy ? t('models.saving') : t('models.next')))) : coreModal;
   return h('div', { ref: anchor, className:'acid-model-controls', 'data-model-provider':state.current?.provider,
     'data-model-id':state.current?.model, 'data-model-effort':snapshot.effort, 'data-model-status':state.status, 'data-energy-motion':motion },
-    h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', disabled,
+    // @fork terminal-trigger — the field terminal shows one readout: [model] · [effort].
+    terminalMode ? h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', 'data-terminal':'', disabled,
+      'aria-label':`${t('models.terminalTitle')}：[${modelLabel}]${snapshot.effortLabel !== undefined ? ` · [${snapshot.effortLabel}]` : ''}`, title:`[${modelLabel}]${snapshot.effortLabel !== undefined ? ` · [${snapshot.effortLabel}]` : ''}`, 'aria-expanded':open, 'aria-controls':open?id:undefined,
+      onClick:event=>toggle('model',event.currentTarget) },
+      h('span',{className:'acid-model-name'},'[',modelLabel,']'),
+      snapshot.effortLabel !== undefined ? h('span',{className:'acid-term-trigger-effort'},'· [',glText(snapshot.effortLabel),']') : null,
+      h(ModelGlyph,{kind:'chevron'}))
+    : h('button', { ref:modelButton, type:'button', className:'acid-model-trigger', disabled,
       'aria-label':`${t('models.model')}：${modelLabel}`, title:modelLabel, 'aria-expanded':open && !effortOnly, 'aria-controls':open && !effortOnly?id:undefined,
       onClick:event=>toggle('model',event.currentTarget) }, h(ModelGlyph), h('span',{className:'acid-model-name'},modelLabel), h(ModelGlyph,{kind:'chevron'})),
+    // @endfork
     !terminalMode && snapshot.effortLabel !== undefined ? h('button', { ref:effortButton, type:'button', className:'acid-effort-trigger', disabled,
       'data-max':snapshot.max?'':undefined, 'data-rc':snapshot.index>=0?String(Math.round(rcState(snapshot.levels[snapshot.index])[1])):undefined, title:t('models.effortTitle'), 'aria-label':`${t('models.effortTitle')}：${snapshot.effortLabel}`, 'aria-expanded':open && effortOnly, 'aria-controls':open && effortOnly?id:undefined,
       onClick:event=>toggle('effort',event.currentTarget) }, null,

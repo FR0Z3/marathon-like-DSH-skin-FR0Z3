@@ -5,6 +5,13 @@
 .acid-model-trigger:focus-visible,.acid-effort-trigger:focus-visible,.acid-model-popover button:focus-visible,.acid-model-popover input:focus-visible{outline:2px solid var(--acid-blue);outline-offset:2px}
 .acid-model-trigger:disabled,.acid-effort-trigger:disabled{opacity:.5;cursor:default}
 .acid-model-trigger{flex:1 1 auto;max-width:min(280px,42cqw)}
+/* The field terminal's single trigger reads [model] · [effort], with the effort in its own bracketed cell. */
+.acid-model-trigger[data-terminal]{flex:none;max-width:min(360px,60cqw);gap:0;padding:0 8px}
+.acid-model-trigger[data-terminal]>.acid-model-name{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(220px,40cqw)}
+.acid-model-trigger[data-terminal]>.acid-model-name:before{content:'';}
+.acid-model-trigger[data-terminal]>.acid-model-trigger[data-terminal]-effort{flex:none;margin-left:4px;color:var(--acid-accent-display);font-family:var(--acid-mono);font-size:12px;white-space:nowrap}
+.acid-model-trigger[data-terminal]>.acid-model-trigger[data-terminal]-effort>span{position:static}
+.acid-model-trigger[data-terminal]>svg{flex:none;margin-left:6px}
 .acid-model-trigger svg,.acid-effort-trigger svg{flex:none}
 .acid-model-name{display:var(--dsh-composer-model-text-display,block);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .acid-effort-trigger{flex:none;isolation:isolate;white-space:nowrap}

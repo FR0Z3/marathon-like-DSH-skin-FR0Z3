@@ -161,6 +161,14 @@ const FORK_FEATURES = [
     summary: '原生面板已占用选项子槽时保留单一原生三合一菜单，不再并排挂第二个面板',
   },
   {
+    id: 'terminal-trigger',
+    file: 'src/model-core.js',
+    marker: "'data-terminal':'', disabled,",
+    upstream: 'no',
+    restore: '16af09c',
+    summary: '战地终端单触发器显示 [模型] · [推理强度]，不再渲染第二个强度按钮',
+  },
+  {
     id: 'model-pane',
     file: 'src/model-core.js',
     marker: 'const [pane, setPane] = React.useState(null);',
