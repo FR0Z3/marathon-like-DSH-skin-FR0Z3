@@ -149,7 +149,7 @@ const FORK_FEATURES = [
     summary: '安装期按偏好选择经典拆分 / CORE 拆分与合并 / 战地终端',
   },
   {
-    id: 'optional-terminal', file: 'src/model-core.js', marker: "terminalMode = appearance.effortPanel === 'terminal'", upstream: 'partial', restore: '3ffb98a',
+    id: 'optional-terminal', file: 'src/model-core.js', marker: "panelMode = React.useRef(appearance.effortPanel).current", upstream: 'partial', restore: '351d868',
     summary: '上游战地终端改为可选，不替换经典和 CORE，不受 CORE 故障开关影响',
   },
   {

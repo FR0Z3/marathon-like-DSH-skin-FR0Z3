@@ -246,6 +246,22 @@ for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat
   }
 });
 
+test('the CORE layout is fixed at mount so changing the effort-panel setting cannot morph it into another layout',()=>{
+  let mode='core-split';
+  const r=panelHarness('core-split');
+  r.props.useAppearance=()=>({mode:'day',effortPanel:mode,effectiveMotion:'full',modelList:'flat',providerStripe:'auto',providerColors:{},palettes:api.DEFAULT_PALETTES});
+  const state=base();r.props.directory={getSnapshot:()=>state};
+  r.render();r.flush();
+  const before=r.find(r.render(),n=>n.props.className==='acid-effort-trigger');
+  before.props.onClick({currentTarget:r.el()});
+  const split=r.render();r.flush();
+  assert.ok(r.find(split,n=>n.props.className==='acid-core-segs'),'core-split shows the CORE slider');
+  mode='classic';
+  const after=r.render();
+  assert.ok(r.find(after,n=>n.props.className==='acid-core-segs'),'the mounted layout must not switch to merged CORE');
+  assert.equal(r.find(after,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],true);
+});
+
 test('CORE failed saves restore both the range and the controller without replaying MAX',async()=>{
   for(const failure of ['rejected','thrown']){
     const {render,find,props}=openPanel('core-split',true,'effort');
