@@ -165,7 +165,7 @@ const FORK_FEATURES = [
     file: 'src/model-core.js',
     marker: 'const [pane, setPane] = React.useState(null);',
     upstream: 'no',
-    restore: '247266f',
+    restore: '16af09c',
     summary: '皮肤模型面板向选项行提供 openPane 并渲染 keyed pane 子槽，让智能体协作设置可点开',
   },
   {
