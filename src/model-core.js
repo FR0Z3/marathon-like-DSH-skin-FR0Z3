@@ -430,13 +430,12 @@ const CORE_EMPTY_MODEL_STORE = Object.freeze({
   subscribe: () => () => {},
   getSnapshot: () => CORE_EMPTY_MODEL_SNAPSHOT
 });
-function CorePanel({ locked, available, directory, load, select, t, renderSlot, useAppearance }) {
+function CorePanel({ locked, available, directory, load, select, t, renderSlot, useAppearance, layoutMode }) {
   const store = directory ?? CORE_EMPTY_MODEL_STORE;
   const state = React.useSyncExternalStore(fn => store.subscribe(fn), () => store.getSnapshot());
   // @fork optional-terminal — CORE and the field terminal share the directory, not the glitch preference.
-  // The layout is chosen once at mount. Reading the live preference here let a
-  // settings change morph the already-mounted CORE panel into another layout before the promised reload.
-  const appearance = useAppearance(), panelMode = React.useRef(appearance.effortPanel).current;
+  // The registered host wrapper passes the current skin layout; direct mounts use the preference.
+  const appearance = useAppearance(), panelMode = layoutMode ?? appearance.effortPanel;
   const terminalMode = panelMode === 'terminal';
   const glitchOff = globalThis.document?.documentElement?.dataset?.acidCoreGlitch === 'off';
   const motion = !terminalMode && glitchOff ? 'off' : appearance.effectiveMotion;
@@ -726,5 +725,19 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
 // @fork shared-model-slot — all layouts must handle the same native options owner.
 function installCoreControls(ctx, useAppearance) {
   installModelControls(ctx, useAppearance, CorePanel);
+}
+// @endfork
+
+// @fork panel-switcher — one model-slot registration serves every skin layout, switching live.
+function ModelPanelHost(props) {
+  const appearance = props.useAppearance();
+  // Native's registration belongs to the host and cannot be rebuilt after the skin has declared the
+  // child slots. Keep the last skin layout on screen until a restart applies the native choice.
+  const lastSkin = React.useRef(appearance.effortPanel === 'native' ? 'classic' : appearance.effortPanel);
+  if (appearance.effortPanel !== 'native') lastSkin.current = appearance.effortPanel;
+  const mode = lastSkin.current;
+  return mode === 'classic'
+    ? h(IndustrialModelControls, props)
+    : h(CorePanel, { ...props, layoutMode: mode, key: mode });
 }
 // @endfork

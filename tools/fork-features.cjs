@@ -143,18 +143,22 @@ const FORK_FEATURES = [
   {
     id: 'panel-dispatch',
     file: 'src/client.js',
-    marker: "installCoreControls(ctx, useAppearance)",
+    marker: "installModelControls(ctx, useAppearance, ModelPanelHost)",
     upstream: 'no',
     restore: '3ffb98a',
-    summary: '安装期按偏好选择经典拆分 / CORE 拆分与合并 / 战地终端',
+    summary: '一次注册覆盖经典拆分 / CORE 拆分与合并 / 战地终端，设置变化时即时切换；原生三合一仍是启动选项',
   },
   {
-    id: 'optional-terminal', file: 'src/model-core.js', marker: "panelMode = React.useRef(appearance.effortPanel).current", upstream: 'partial', restore: '561c8f9',
+    id: 'optional-terminal', file: 'src/model-core.js', marker: "panelMode = layoutMode ?? appearance.effortPanel", upstream: 'partial', restore: '561c8f9',
     summary: '上游战地终端改为可选，不替换经典和 CORE，不受 CORE 故障开关影响',
   },
   {
     id: 'shared-model-slot', file: 'src/model-core.js', marker: 'installModelControls(ctx, useAppearance, CorePanel);', upstream: 'no', restore: '3ffb98a',
     summary: '所有面板复用同一注册器，避免 CORE 漏掉注册修复',
+  },
+  {
+    id: 'panel-switcher', file: 'src/model-core.js', marker: 'function ModelPanelHost(props) {', upstream: 'no', restore: '561c8f9',
+    summary: '单一模型槽注册内按设置即时切换皮肤布局；切到宿主原生三合一时保留上一个皮肤布局直到重启',
   },
   {
     id: 'model-options-owner', file: 'src/model-controls.js', marker: 'if (slots.spec?.(options)) return besideNative();', upstream: 'no', restore: '3ffb98a',

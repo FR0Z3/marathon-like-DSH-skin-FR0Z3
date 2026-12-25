@@ -149,7 +149,7 @@ test('the CORE controller removes its scroll listener on dispose', () => {
 
 function panelHarness(mode='classic') {
   const code = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8')
-    .replace("return { inject: ['slots'", "return { IndustrialModelControls, CorePanel, inject: ['slots'");
+    .replace("return { inject: ['slots'", "return { IndustrialModelControls, CorePanel, ModelPanelHost, inject: ['slots'");
   let api, cursor = 0, hooks = [], effects = [];
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
@@ -180,7 +180,9 @@ function panelHarness(mode='classic') {
   const find = (node, predicate) => { if (!node || typeof node !== 'object') return undefined; if (predicate(node)) return node; for (const child of node.children || []) { const hit = find(child, predicate); if (hit) return hit; } };
   const render = () => { cursor = 0; return (mode==='classic'?api.IndustrialModelControls:api.CorePanel)(props); };
   const flush = () => { for (const fn of effects.splice(0)) fn(); };
-  return {render,flush,find,props,el};
+  const host = () => { cursor = 0; return api.ModelPanelHost(props); };
+  const setMode = next => { mode = next; };
+  return {render,flush,find,props,el,host,setMode,api};
 }
 
 test('opening the panel with no directory keeps the custom control instead of throwing', () => {
@@ -246,20 +248,32 @@ for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat
   }
 });
 
-test('the CORE layout is fixed at mount so changing the effort-panel setting cannot morph it into another layout',()=>{
-  let mode='core-split';
-  const r=panelHarness('core-split');
-  r.props.useAppearance=()=>({mode:'day',effortPanel:mode,effectiveMotion:'full',modelList:'flat',providerStripe:'auto',providerColors:{},palettes:api.DEFAULT_PALETTES});
-  const state=base();r.props.directory={getSnapshot:()=>state};
-  r.render();r.flush();
-  const before=r.find(r.render(),n=>n.props.className==='acid-effort-trigger');
-  before.props.onClick({currentTarget:r.el()});
-  const split=r.render();r.flush();
-  assert.ok(r.find(split,n=>n.props.className==='acid-core-segs'),'core-split shows the CORE slider');
-  mode='classic';
-  const after=r.render();
-  assert.ok(r.find(after,n=>n.props.className==='acid-core-segs'),'the mounted layout must not switch to merged CORE');
-  assert.equal(r.find(after,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],true);
+test('the effort-panel setting switches the registered layout at runtime',()=>{
+  const r=panelHarness('classic');
+  let tree=r.host();
+  assert.equal(tree.type.name,'IndustrialModelControls');
+  r.setMode('core-split');tree=r.host();
+  assert.equal(tree.type.name,'CorePanel');
+  assert.equal(tree.props.layoutMode,'core-split');
+  r.setMode('core');tree=r.host();
+  assert.equal(tree.type.name,'CorePanel');
+  assert.equal(tree.props.layoutMode,'core');
+  r.setMode('terminal');tree=r.host();
+  assert.equal(tree.type.name,'CorePanel');
+  assert.equal(tree.props.layoutMode,'terminal');
+  r.setMode('native');tree=r.host();
+  assert.equal(tree.type.name,'CorePanel','native keeps the last skin layout mounted until a restart');
+  assert.equal(tree.props.layoutMode,'terminal');
+  r.setMode('classic');tree=r.host();
+  assert.equal(tree.type.name,'IndustrialModelControls','returning to a skin layout switches immediately');
+});
+
+test('CORE trusts the layout given by the registered wrapper even when the live preference says native',()=>{
+  const r=panelHarness('native'),state=base();
+  r.props.directory={getSnapshot:()=>state};
+  const tree=r.api.CorePanel({...r.props,layoutMode:'terminal'});
+  assert.ok(r.find(tree,n=>n.props.className==='acid-model-trigger'&&n.props['data-terminal']===''));
+  assert.equal(r.find(tree,n=>n.props.className==='acid-effort-trigger'),undefined);
 });
 
 test('CORE failed saves restore both the range and the controller without replaying MAX',async()=>{

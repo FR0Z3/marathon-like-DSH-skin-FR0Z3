@@ -676,16 +676,43 @@ test('selecting the field terminal survives a refresh without resetting sound or
   r.exports.apply(r.ctx);t.after(()=>r.dispose());
   const {control,change}=materialSettings(r);
   assert.equal(control('effort-panel').value,'classic');
-  assert.equal(r.slots.get('industrial.model-controls').Component.name,'IndustrialModelControls');
+  assert.equal(r.slots.get('industrial.model-controls').Component.name,'ModelPanelHost');
   change('sound','quiet');change('effort-panel','terminal');
   const next=harness({storage:Object.fromEntries(r.storage)});next.exports.apply(next.ctx);t.after(()=>next.dispose());
   const settings=materialSettings(next);
   assert.equal(settings.control('effort-panel').value,'terminal');
   assert.equal(settings.control('sound').value,'quiet');
-  assert.equal(next.slots.get('industrial.model-controls').Component.name,'CorePanel');
+  assert.equal(next.slots.get('industrial.model-controls').Component.name,'ModelPanelHost');
+  const [type]=next.slots.get('industrial.model-controls').Component({useAppearance:settings.head.useAppearance});
+  assert.equal(type.name,'CorePanel');
   assert.equal(next.attributes.get('data-acid-faction'),'dpsk');
   assert.equal(next.attributes.get('data-industrial-mode'),'day');
   assert.equal(next.storage.has(prefix+'canvas'),false);
+});
+
+test('changing the effort-panel setting swaps the skin layout live without registering the model slot again', t => {
+  const prefix='dsh-industrial-acid-skin:',r=harness({storage:{[prefix+'effort-panel']:'classic'}});
+  let modelRegistrations=0;const register=r.ctx.slots.register;
+  r.ctx.slots.register=(options,Component)=>{if(options.name==='conversation.input.model')modelRegistrations++;return register(options,Component);};
+  r.exports.apply(r.ctx);t.after(()=>r.dispose());
+  const {change,head}=materialSettings(r);
+  const entry=r.slots.get('industrial.model-controls'),render=()=>entry.Component({useAppearance:head.useAppearance});
+  assert.equal(modelRegistrations,1);
+  assert.equal(render()[0].name,'IndustrialModelControls');
+  change('effort-panel','core-split');
+  assert.equal(r.slots.get('industrial.model-controls'),entry,'the same slot registration stays mounted');
+  let [type,props]=render();
+  assert.equal(type.name,'CorePanel');assert.equal(props.layoutMode,'core-split');
+  change('effort-panel','core');
+  [type,props]=render();assert.equal(type.name,'CorePanel');assert.equal(props.layoutMode,'core');
+  change('effort-panel','terminal');
+  [type,props]=render();assert.equal(type.name,'CorePanel');assert.equal(props.layoutMode,'terminal');
+  change('effort-panel','native');
+  assert.equal(r.slots.has('industrial.model-controls'),true,'the skin panel stays mounted while native is pending a restart');
+  assert.equal(head.useAppearance().effortPanel,'native');
+  change('effort-panel','classic');
+  [type]=render();assert.equal(type.name,'IndustrialModelControls');
+  assert.equal(modelRegistrations,1,'settings changes never re-register the model slot');
 });
 
 test('the host native 3-in-1 model menu is a fork option that leaves the skin panel unmounted', t => {
