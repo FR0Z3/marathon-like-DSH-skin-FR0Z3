@@ -145,11 +145,11 @@ const FORK_FEATURES = [
     file: 'src/client.js',
     marker: "installModelControls(ctx, useAppearance, ModelPanelHost)",
     upstream: 'no',
-    restore: '3ffb98a',
+    restore: '0490857',
     summary: '一次注册覆盖经典拆分 / CORE 拆分与合并 / 战地终端，设置变化时即时切换；原生三合一仍是启动选项',
   },
   {
-    id: 'optional-terminal', file: 'src/model-core.js', marker: "panelMode = layoutMode ?? appearance.effortPanel", upstream: 'partial', restore: '561c8f9',
+    id: 'optional-terminal', file: 'src/model-core.js', marker: "panelMode = layoutMode ?? appearance.effortPanel", upstream: 'partial', restore: '0490857',
     summary: '上游战地终端改为可选，不替换经典和 CORE，不受 CORE 故障开关影响',
   },
   {
@@ -157,7 +157,7 @@ const FORK_FEATURES = [
     summary: '所有面板复用同一注册器，避免 CORE 漏掉注册修复',
   },
   {
-    id: 'panel-switcher', file: 'src/model-core.js', marker: 'function ModelPanelHost(props) {', upstream: 'no', restore: '561c8f9',
+    id: 'panel-switcher', file: 'src/model-core.js', marker: 'function ModelPanelHost(props) {', upstream: 'no', restore: '0490857',
     summary: '单一模型槽注册内按设置即时切换皮肤布局；切到宿主原生三合一时保留上一个皮肤布局直到重启',
   },
   {
