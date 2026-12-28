@@ -151,23 +151,27 @@ function panelHarness(mode='classic') {
   const code = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8')
     .replace("return { inject: ['slots'", "return { IndustrialModelControls, CorePanel, ModelPanelHost, inject: ['slots'");
   let api, cursor = 0, hooks = [], effects = [];
+  const docListeners = new Map(), bodyAppended = [];
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
     useState: initial => { const i = cursor++; if (!hooks[i]) hooks[i] = { value: initial }; return [hooks[i].value, v => (hooks[i].value = v)]; },
     useRef: initial => { const i = cursor++; return (hooks[i] ||= { current: initial }); },
     useMemo: fn => fn(), useId: () => 'qa',
     useSyncExternalStore: (_s, get) => get(),
-    useEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((d, j) => d !== old.dependencies[j])) { hooks[i] = { dependencies: deps }; effects.push(fn); } },
-    useLayoutEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((d, j) => d !== old.dependencies[j])) { hooks[i] = { dependencies: deps }; effects.push(fn); } },
+    useEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((d, j) => d !== old.dependencies[j])) { hooks[i] = { dependencies: deps, cleanup: old?.cleanup }; effects.push(() => { if (typeof hooks[i].cleanup === 'function') hooks[i].cleanup(); hooks[i].cleanup = fn(); }); } },
+    useLayoutEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((d, j) => d !== old.dependencies[j])) { hooks[i] = { dependencies: deps, cleanup: old?.cleanup }; effects.push(() => { if (typeof hooks[i].cleanup === 'function') hooks[i].cleanup(); hooks[i].cleanup = fn(); }); } },
   };
   const el = () => ({ style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { contains: () => false, add() {}, remove() {} },
     children: [], append() {}, prepend() {}, remove() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
     addEventListener() {}, removeEventListener() {}, focus() {}, contains: () => false, querySelector: () => null, querySelectorAll: () => [],
     closest: () => null, matches: () => false, getBoundingClientRect: () => ({ width: 400, height: 300, left: 0, top: 0, right: 400, bottom: 300 }),
     animate: () => ({ finished: Promise.resolve(), cancel() {} }) });
+  const body = el();
+  body.append = (...nodes) => bodyAppended.push(...nodes);
+  const document = { documentElement: Object.assign(el(), { dataset: {acidModelList:'flat',acidEffortPanel:mode} }), body, querySelector: () => null, querySelectorAll: () => [], addEventListener(type, fn) { if (!docListeners.has(type)) docListeners.set(type, new Set()); docListeners.get(type).add(fn); }, removeEventListener(type, fn) { docListeners.get(type)?.delete(fn); }, createElement: el, activeElement: null };
   vm.runInNewContext(code, {
     window: { innerWidth: 1200, innerHeight: 800, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), __ModuleLoader__: { load: m => { api = m.factory(n => (n === 'react' ? React : { createPortal: x => x })); } } },
-    document: { documentElement: Object.assign(el(), { dataset: {acidModelList:'flat',acidEffortPanel:mode} }), body: el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, createElement: el, activeElement: null },
+    document,
     localStorage: { getItem: () => null, setItem() {} },
     performance: { now: () => 0 },
     getComputedStyle: () => ({ position: 'relative', getPropertyValue: () => '', display: 'block' }),
@@ -175,14 +179,15 @@ function panelHarness(mode='classic') {
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {},
     ResizeObserver: class { observe() {} disconnect() {} }, devicePixelRatio: 1,
   });
+  let selectImpl = async () => ({ ok: true });
   const props = { locked: false, available: true, directory: undefined, load() {}, t: key => key,
-    useAppearance: () => ({ mode: 'day', effortPanel: mode, effectiveMotion: 'full', modelList: 'flat', providerStripe: 'auto', providerColors: {}, palettes: api.DEFAULT_PALETTES }), async select() { return { ok: true }; } };
+    useAppearance: () => ({ mode: 'day', effortPanel: mode, effectiveMotion: 'full', modelList: 'flat', providerStripe: 'auto', providerColors: {}, palettes: api.DEFAULT_PALETTES }), async select(selection) { props.selected = selection; return selectImpl(selection); } };
   const find = (node, predicate) => { if (!node || typeof node !== 'object') return undefined; if (predicate(node)) return node; for (const child of node.children || []) { const hit = find(child, predicate); if (hit) return hit; } };
   const render = () => { cursor = 0; return (mode==='classic'?api.IndustrialModelControls:api.CorePanel)(props); };
   const flush = () => { for (const fn of effects.splice(0)) fn(); };
   const host = () => { cursor = 0; return api.ModelPanelHost(props); };
   const setMode = next => { mode = next; };
-  return {render,flush,find,props,el,host,setMode,api};
+  return {render,flush,find,props,el,host,setMode,api,docListeners,bodyAppended,document,setSelect(fn) { selectImpl = fn; }};
 }
 
 test('opening the panel with no directory keeps the custom control instead of throwing', () => {
@@ -290,4 +295,99 @@ test('CORE failed saves restore both the range and the controller without replay
     assert.equal(find(render(),slider).props.value,0);
     assert.ok(find(render(),n=>n.props.role==='alert'));
   }
+});
+
+// ---- field terminal: the footer's two keys are real, including when focus left the panel ----
+function terminalOpen(reasoning = true) {
+  const r = openPanel('terminal', reasoning);
+  r.render(); r.flush();
+  const panel = r.find(r.render(), n => n.props.role === 'dialog');
+  return { r, panel };
+}
+function fireDoc(r, event) {
+  for (const fn of [...(r.docListeners.get('keydown') || [])]) fn(event);
+}
+const keyEvent = (key, extra = {}) => ({ key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, isComposing: false, defaultPrevented: false,
+  preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...extra });
+
+test('terminal: Enter on the document deploys the shown model and effort, closes, and announces', async () => {
+  const { r } = terminalOpen(true);
+  r.setSelect(async () => ({ ok: true }));
+  const ev = keyEvent('Enter');
+  fireDoc(r, ev);
+  assert.equal(ev.defaultPrevented, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(normalize(r.props.selected), { provider: 'p', model: 'm', reasoningEffort: 'low' });
+  const tree = r.render();
+  assert.equal(r.find(tree, n => n.props.role === 'dialog'), undefined, 'panel closes after a successful deploy');
+  assert.equal(r.bodyAppended.filter(n => n.className === 'acid-term-banner').length, 1, 'deployment banner is announced');
+});
+
+test('terminal: Enter deploys the current selection even without a reasoning block', async () => {
+  const { r } = terminalOpen(false);
+  r.setSelect(async () => ({ ok: true }));
+  fireDoc(r, keyEvent('Enter'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(normalize(r.props.selected), { provider: 'p', model: 'm' });
+});
+
+test('terminal: a failed deploy keeps the panel open and reports the error', async () => {
+  const { r } = terminalOpen(true);
+  r.setSelect(async () => ({ ok: false, error: { code: 'offline', message: 'no route' } }));
+  fireDoc(r, keyEvent('Enter'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(r.find(r.render(), n => n.props.role === 'alert'));
+  assert.ok(r.find(r.render(), n => n.props.role === 'dialog'), 'panel stays open on failure');
+});
+
+test('terminal: modified Enter, IME composition and pending saves never deploy', async () => {
+  const { r } = terminalOpen(true);
+  let calls = 0; r.setSelect(async () => { calls++; return { ok: true }; });
+  for (const extra of [{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }]) {
+    const ev = keyEvent('Enter', extra); fireDoc(r, ev); assert.equal(ev.defaultPrevented, false);
+  }
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 0);
+  assert.ok(r.find(r.render(), n => n.props.role === 'dialog'));
+});
+
+test('terminal: Enter leaves native activation to focused controls instead of double-firing', () => {
+  const { r } = terminalOpen(true);
+  const controls = [
+    { closest: sel => 'button', matches: () => false },
+    { closest: sel => '[role=option]', matches: () => false },
+    { closest: sel => 'button', matches: () => true },
+    { closest: () => null, matches: sel => sel.startsWith('input') },
+  ];
+  for (const target of controls) {
+    const ev = keyEvent('Enter', { target }); fireDoc(r, ev); assert.equal(ev.defaultPrevented, false, 'native control owns Enter');
+  }
+  const search = { closest: () => null, matches: () => false };
+  const ev = keyEvent('Enter', { target: search }); fireDoc(r, ev); assert.equal(ev.defaultPrevented, true, 'the search field still deploys');
+});
+
+test('terminal: document Escape closes the panel after focus falls to <body>', async () => {
+  const { r } = terminalOpen(true);
+  const ev = keyEvent('Escape');
+  fireDoc(r, ev);
+  assert.equal(ev.defaultPrevented, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(r.find(r.render(), n => n.props.role === 'dialog'), undefined);
+});
+
+test('terminal: the document listener only runs while the panel is open', () => {
+  const r = panelHarness('terminal');
+  r.render(); r.flush();
+  assert.equal(r.docListeners.get('keydown')?.size ?? 0, 0);
+});
+
+test('terminal: plugin rows and their panes read the terminal palette instead of host day ink', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../src/model-controls.css'), 'utf8');
+  const bundle = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8');
+  for (const marker of [
+    '--dsw-alias-label-primary:#E8ECF2', '--dsw-alias-label-secondary:#AEB6C6',
+    '.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitem]',
+    'button[role=menuitemradio][aria-checked=true]', 'button[role=switch][aria-checked=true]',
+  ]) assert.ok(css.includes(marker), marker);
+  assert.ok(bundle.includes('--dsw-alias-label-primary:#E8ECF2'), 'the built bundle carries the terminal palette rule');
 });

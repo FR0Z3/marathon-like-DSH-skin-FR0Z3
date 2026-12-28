@@ -493,6 +493,23 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     document.addEventListener('pointerdown', outside); document.addEventListener('focusin', outside);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
   }, [open]);
+  // A click on the terminal screen or any other non-focusable area leaves focus on <body>, outside
+  // the popover: its own onKeyDown never sees that key. While open, listen on the document for the
+  // footer's two promises (Esc stows, Enter deploys); a nested dialog or menu keeps its own Escape.
+  React.useEffect(() => {
+    if (!open) return;
+    const keys = event => {
+      if (panel.current?.contains(event.target)) return;
+      if (event.key === 'Escape') {
+        if (event.defaultPrevented || event.isComposing) return;
+        const nested = event.target?.closest?.('[role=dialog],[role=alertdialog],[role=menu],dialog[open]');
+        if (nested && !panel.current?.contains(nested)) return;
+        event.preventDefault(); event.stopPropagation(); close(true);
+      } else if (terminalMode && event.key === 'Enter') terminalEnter(event);
+    };
+    document.addEventListener('keydown', keys);
+    return () => document.removeEventListener('keydown', keys);
+  }, [open, terminalMode, disabled, state.current?.provider, state.current?.model, snapshot.model?.id, snapshot.effort, snapshot.index, snapshot.levels.length, snapshot.modelLabel]);
   React.useLayoutEffect(() => {
     if (!open || !panel.current || !anchor.current) return;
     function place() {
@@ -591,9 +608,30 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     return stripeMode === 'accent' ? 'var(--acid-accent-display)' : `hsl(${coreProviderHue(group.id)} 65% 52%)`;
   };
   // @endfork
+  // Enter deploys what the device shows: the current provider/model and its landed effort. This is
+  // the model-row success path (banner + lock cue) and it also runs when that selection is already
+  // active, so the footer's Enter promise is never a dead key.
+  function deployTerminal() {
+    if (disabled || pending.current || !state.current || !snapshot.model) return false;
+    if (snapshot.levels.length && snapshot.index < 0) return false;
+    const effort = snapshot.levels.length ? snapshot.effort : undefined;
+    submit({ provider: state.current.provider, model: state.current.model,
+      ...(effort === undefined ? {} : { reasoningEffort: effort }) }, true, false, snapshot.modelLabel || snapshot.model.name);
+    return true;
+  }
+  function terminalEnter(event) {
+    if (!terminalMode || event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return false;
+    const target = event.target;
+    // Focused buttons, links, menus and the option/radio keys already activate on Enter natively.
+    if (target?.closest?.('button,a,select,textarea,[contenteditable=true],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option],[role=radio],[role=switch]')) return false;
+    if (target?.matches?.('input:not([type=search]):not([type=range])')) return false;
+    if (!deployTerminal()) return false;
+    event.preventDefault(); event.stopPropagation(); return true;
+  }
   function onKey(event) {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
-    else if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
+    if (terminalEnter(event)) return;
+    if (event.key === 'ArrowDown' && event.target === search.current) { event.preventDefault(); panel.current.querySelector('[role=option]')?.focus(); }
     else if (event.target.getAttribute('role') === 'option' && ['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
       event.preventDefault(); const options = [...panel.current.querySelectorAll('[role=option]')], at = options.indexOf(event.target);
       options[event.key === 'Home' ? 0 : event.key === 'End' ? options.length-1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();

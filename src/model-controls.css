@@ -349,6 +349,65 @@ html[data-industrial-motion=quiet] .acid-term[data-tier] :is(.acid-term-slash,.a
 .acid-model-popover[data-device=terminal] .acid-model-notice{margin:8px 16px 0;color:#F0B4C0;font-size:12px}
 .acid-model-popover[data-device=terminal] .acid-model-error{margin:10px 16px 0}
 .acid-model-popover[data-device=terminal] .acid-model-team{margin:10px 16px 0}
+/* The device's own palette for plugin rows (agent-team, WorkBuddy session account) and their panes.
+   Host controls read the dsw-* tokens, so without these the day theme paints dark ink on the
+   terminal's dark glass. The slot anchors are display:contents; the box lives on the real controls. */
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane),
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane) [data-slot]>div{
+  --dsw-radius-md:0;--dsw-radius-full:0;--dsw-alias-label-primary:#E8ECF2;--dsw-alias-label-secondary:#AEB6C6;
+  --dsw-alias-label-tertiary:#8D96A8;--dsw-alias-label-caption:#8D96A8;--dsw-alias-interactive-bg-hover:rgba(255,255,255,.06);
+  --dsw-alias-border-l2:rgba(255,255,255,.08);--dsw-alias-border-l3:#2F3A57;--dsw-alias-border-l4:rgba(255,255,255,.14);
+  --dsw-alias-brand-primary:var(--term-lime);--dsw-alias-switch-thumb:#E8ECF2;--dsw-alias-label-primary-foreground:#0B0C0D;
+  --dsw-alias-state-error-primary:#F0B4C0;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team{padding-top:10px;border-top-color:rgba(255,255,255,.08)}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitem],
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitemradio]{
+  box-sizing:border-box;width:100%;border:0!important;border-radius:0!important;background:transparent!important;
+  color:#C9D0DC!important;text-align:left!important;font-family:inherit;font-size:13px;line-height:20px;cursor:pointer;
+}
+/* Host menu rows are flex (label, state, chevron); WorkBuddy's plain trigger is a block of text. */
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitem][data-model-menu-pane]{
+  display:flex;align-items:center;gap:6px;height:auto;min-height:36px;padding:7px 10px;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitem]:not([data-model-menu-pane]){
+  display:block;min-height:36px;padding:7px 10px!important;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitemradio]{
+  display:block;min-height:32px;padding:6px 10px 6px 22px!important;border-top:1px solid rgba(255,255,255,.06)!important;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] small{
+  display:block;padding:2px 10px 0;color:#8D96A8;font-size:11px;font-weight:400;line-height:16px;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitemradio] small{padding:2px 0 0}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] :is(button[role=menuitem],button[role=menuitemradio]):is(:hover,:focus-visible){
+  background:rgba(255,255,255,.05)!important;color:#F2F5FA!important;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] :is(button[role=menuitem],button[role=menuitemradio]):focus-visible{
+  outline:2px solid var(--term-lime);outline-offset:-2px;
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitem][aria-expanded=true]{color:var(--term-lime)!important}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] button[role=menuitemradio][aria-checked=true]{
+  color:var(--term-lime)!important;background:rgba(193,254,4,.07)!important;box-shadow:inset 2px 0 0 var(--term-lime);
+}
+.acid-model-popover[data-device=terminal] .acid-model-team [data-slot] :is(button[role=menuitem],button[role=menuitemradio]):disabled{opacity:.45;cursor:default}
+/* Agent-team pane: the same square, quiet switch language as the terminal keycaps. */
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane) [data-slot] button[role=switch]{
+  width:36px!important;height:20px!important;padding:2px!important;border:0!important;border-radius:2px!important;
+  box-shadow:inset 0 0 0 1px #3D4A66!important;background:#151A28!important;
+}
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane) [data-slot] button[role=switch][aria-checked=true]{
+  background:var(--term-lime)!important;box-shadow:inset 0 0 0 1px #0B0C0D!important;
+}
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane) [data-slot] button[role=switch] span{
+  width:16px!important;height:16px!important;border-radius:2px!important;background:#8D96A8!important;transform:none!important;
+}
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane) [data-slot] button[role=switch][aria-checked=true] span{
+  background:#0B0C0D!important;transform:translate(16px)!important;
+}
+.acid-model-popover[data-device=terminal] :is(.acid-model-team,.acid-model-pane) [data-slot] button[role=switch]:focus-visible{
+  outline:2px solid var(--term-lime);outline-offset:2px;
+}
 .acid-model-popover[data-device=terminal] .acid-term-foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0 0;padding:10px 16px 12px;border-top:1px solid rgba(255,255,255,.08);color:#AEB6C6;font-size:12px}
 .acid-term-hint{display:inline-flex;gap:6px;align-items:center}
 .acid-term-hint kbd{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border:1.5px solid #C9D0DC;border-radius:4px;color:#E8ECF2;font:10px/1 var(--acid-mono);box-shadow:0 0 0 2px rgba(201,208,220,.14)}
