@@ -391,3 +391,11 @@ test('terminal: plugin rows and their panes read the terminal palette instead of
   ]) assert.ok(css.includes(marker), marker);
   assert.ok(bundle.includes('--dsw-alias-label-primary:#E8ECF2'), 'the built bundle carries the terminal palette rule');
 });
+
+test('the native model key folds beside the skin controls with and without the 0.4.0-rc.1 wrapper', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/model-controls.css'), 'utf8');
+  const outlet = '[data-slot="conversation.input.model"]';
+  assert.ok(css.includes(`:has(.acid-model-controls) + :is(${outlet},:has(>${outlet})){--dsh-composer-model-text-display:none`));
+  const disabled = `${outlet} button[aria-haspopup=menu]:disabled`;
+  assert.ok(css.includes(`:has(+ ${disabled},+ * > ${disabled}) .acid-model-controls{display:none!important}`));
+});

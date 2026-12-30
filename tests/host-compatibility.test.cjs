@@ -11,7 +11,7 @@ test('rc.4 is additive: the fork and theme peer retain the older host ranges inc
   assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-client-ui-theme'], pkg.engines.dsh);
   const ranges = pkg.engines.dsh.split(' || ');
   for (const version of ['>=0.2.0-rc.2 <0.2.2-0', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.5',
-    '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.4', '0.3.0', '0.4.0-alpha.1']) assert.ok(ranges.includes(version), version);
+    '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.4', '0.3.0', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0-rc.2', '0.4.1-alpha.1']) assert.ok(ranges.includes(version), version);
 });
 
 test('installed host maps right sidebar and font controls to their actual stylesheets', { skip: !process.env.DSH_ASAR }, () => {
