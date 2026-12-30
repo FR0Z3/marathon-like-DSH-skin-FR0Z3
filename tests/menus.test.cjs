@@ -52,3 +52,13 @@ test('the plus signs inside a shortcut are type, not menu rules, and stay clear 
   assert.doesNotMatch(source, /\[class\*="_separator"\]\{/);
   assert.match(source, /\[class\*="_shortcutKeys"\]\{[^}]*background:var\(--mn-sheet\)/);
 });
+
+test('provider groups wrap the model tiles without breaking the three-column grid', () => {
+  // DSH 0.4.0-rc.2 wraps each provider in a MenuGroup <section data-menu-group> with its own heading.
+  // The tile grid must live on the section too, or the section itself becomes one grid cell and the
+  // model buttons stack in one column.
+  assert.match(source, /\[data-model-menu\]\[role=group\]:not\(\[class\*="_settingsMenu"\]\) \[class\*="_groups"\]\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(source, /\[class\*="_groups"\]>\[data-menu-group\]\{display:grid!important;grid-column:1\/-1;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(source, /\[data-menu-group\]>\[data-menu-group-heading\]\{grid-column:1\/-1\}/);
+  assert.ok(source.includes('[data-menu-group]'), 'the rc.2 group wrapper is handled');
+});

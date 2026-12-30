@@ -79,7 +79,11 @@ ${MM} :is([data-slot],[data-slot-item]){display:contents}
 /* Settings (root) and models: square tiles, glyph at the head, number in the corner, label at the foot. */
 ${ROOT}{display:grid!important;grid-template-columns:repeat(3,92px);gap:6px;width:auto!important}
 ${MODEL}{display:flex!important;flex-direction:column;width:min(312px,calc(100vw - 24px))!important}
-${MODEL} [class*="_groups"]{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;overflow-y:auto}
+${MODEL} [class*="_groups"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow-y:auto}
+/* DSH 0.4.0-rc.2 wraps every provider in a MenuGroup section (data-menu-group) with its own heading; the section spans
+   the full row and carries the same three-column tile grid, so the tiles stay tiles instead of one-column sections. */
+${MODEL} [class*="_groups"]>[data-menu-group]{display:grid!important;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;min-width:0;margin:0}
+${MODEL} [class*="_groups"]>[data-menu-group]>[data-menu-group-heading]{grid-column:1/-1}
 ${MM} :is([class*="_cell"]:is(button,[role]),[data-model-menu-pane],${MODEL} [class*="_option"]:is(button,[role]),${EFFORT} [role=menuitemradio]){counter-increment:acid-mm;position:relative;box-sizing:border-box;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;width:auto;min-width:0;height:auto!important;min-height:0;aspect-ratio:1;margin:0;padding:8px!important;border:2px solid var(--mn-ink)!important;border-radius:0!important;background:transparent!important;color:var(--mn-ink)!important;text-align:left;overflow:hidden}
 ${MM}{counter-reset:acid-mm}
 ${ROOT}:before{grid-column:1/-1}
