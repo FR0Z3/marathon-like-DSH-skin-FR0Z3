@@ -62,3 +62,14 @@ test('provider groups wrap the model tiles without breaking the three-column gri
   assert.match(source, /\[data-menu-group\]>\[data-menu-group-heading\]\{grid-column:1\/-1\}/);
   assert.ok(source.includes('[data-menu-group]'), 'the rc.2 group wrapper is handled');
 });
+
+test('the WorkBuddy account list in the host native model menu stays a full-width stack of rows', () => {
+  const marker = '[data-slot-item]:has(>button[role=menuitem]:not([data-model-menu-pane]))';
+  assert.ok(source.includes(marker), 'the WorkBuddy multi-row slot item is detected');
+  const rules = source.split('\n').filter(line => line.includes(marker));
+  assert.ok(rules.some(line => line.includes('display:block!important;grid-column:1/-1')), 'the slot item spans the whole tile row');
+  assert.ok(rules.some(line => line.includes('button[role=menuitemradio]') && line.includes('aspect-ratio:auto!important')), 'rows are full-width, not square tiles');
+  assert.ok(rules.some(line => line.includes('small{display:block')), 'the served/credit small lines are styled');
+  assert.ok(!rules.some(line => /\[data-slot-item\]\{display:block/.test(line)), 'slot items are not globally turned into blocks (agent-team keeps its tile)');
+  assert.ok(!source.includes('[data-model-menu-pane]{display:block'), 'the agent-team summary is not targeted');
+});
