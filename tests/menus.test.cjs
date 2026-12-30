@@ -73,3 +73,10 @@ test('the WorkBuddy account list in the host native model menu stays a full-widt
   assert.ok(!rules.some(line => /\[data-slot-item\]\{display:block/.test(line)), 'slot items are not globally turned into blocks (agent-team keeps its tile)');
   assert.ok(!source.includes('[data-model-menu-pane]{display:block'), 'the agent-team summary is not targeted');
 });
+
+test('the native root model menu scrolls when tile head plus plugin rows exceed the host height cap', () => {
+  // The host caps the menu at 360px with overflow:hidden. The skin's 92px tile head plus the
+  // expanded WorkBuddy account list can exceed that, so the root pane must scroll instead of clipping.
+  assert.match(source, /\[data-model-menu\]\[role=menu\]\[class\*="_settingsMenu"\]\{display:grid!important;grid-template-columns:repeat\(3,92px\);gap:6px;width:auto!important;overflow-y:auto!important/);
+  assert.ok(source.includes('overscroll-behavior:contain'), 'the root pane keeps the wheel scroll contained');
+});

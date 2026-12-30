@@ -77,7 +77,8 @@ ${MM}:after{content:'';position:absolute;top:7px;right:8px;z-index:3;width:12px;
 ${MM} :is([data-slot],[data-slot-item]){display:contents}
 
 /* Settings (root) and models: square tiles, glyph at the head, number in the corner, label at the foot. */
-${ROOT}{display:grid!important;grid-template-columns:repeat(3,92px);gap:6px;width:auto!important}
+/* The host caps the root menu at 360px and hides the overflow. With the tile head and multi-row plugin entries (WorkBuddy's account list) the content can exceed that, so the root pane scrolls instead of clipping. */
+${ROOT}{display:grid!important;grid-template-columns:repeat(3,92px);gap:6px;width:auto!important;overflow-y:auto!important;overscroll-behavior:contain}
 ${MODEL}{display:flex!important;flex-direction:column;width:min(312px,calc(100vw - 24px))!important}
 ${MODEL} [class*="_groups"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow-y:auto}
 /* DSH 0.4.0-rc.2 wraps every provider in a MenuGroup section (data-menu-group) with its own heading; the section spans
