@@ -113,6 +113,12 @@ html[data-industrial-acid] [data-slot="conversation.input.right"]{display:flex!i
    Since 0.4.0-rc.1 the composer wraps the model outlet in a box of its own. */
 html[data-industrial-acid] [data-slot="conversation.input.right"]:has(.acid-model-controls) + :is([data-slot="conversation.input.model"],:has(>[data-slot="conversation.input.model"])){--dsh-composer-model-text-display:none;--dsh-composer-model-icon-display:block}
 html[data-industrial-acid] [data-slot="conversation.input.right"]:has(+ [data-slot="conversation.input.model"] button[aria-haspopup=menu]:disabled,+ * > [data-slot="conversation.input.model"] button[aria-haspopup=menu]:disabled) .acid-model-controls{display:none!important}
+/* WorkBuddy's composer readout is owned by its plugin (React text nodes). Keep that button and
+   its click target intact, hide only its text, and paint the skin's compact [@CN-自选]：1,797
+   label from the attribute the skin keeps in sync. */
+html[data-industrial-acid] .dsm-workbuddy-composer-credits-trigger.acid-wb-credit{font-size:0!important;gap:0!important;letter-spacing:0!important}
+html[data-industrial-acid] .dsm-workbuddy-composer-credits-trigger.acid-wb-credit>*{font-size:0!important}
+html[data-industrial-acid] .dsm-workbuddy-composer-credits-trigger.acid-wb-credit::after{content:attr(data-acid-wb-label);font-size:12px;line-height:18px;font-weight:400;letter-spacing:0;color:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* v3c-model-bar-host: align with new composer trailing cluster */
 html[data-industrial-acid] .GRgSLq_standardControls,html[data-industrial-acid] .GRgSLq_trailing{display:flex!important;align-items:center!important;gap:8px;padding-right:12px;min-height:36px;box-sizing:border-box}
@@ -241,6 +247,23 @@ html[data-acid-core-glitch=off] .acid-core-stripe,html[data-industrial-motion=of
 .acid-model-team [data-slot] button[role=switch]{border:0!important;border-radius:0!important;padding:2px!important;box-shadow:inset 0 0 0 1px var(--acid-rule)!important;background:var(--dsw-alias-bg-layer-2)!important}
 .acid-model-team [data-slot] button[role=switch][aria-checked=true]{background:var(--acid-accent-display)!important;box-shadow:inset 0 0 0 1px var(--acid-ink)!important}
 .acid-model-team [data-slot] button[role=switch] span{border-radius:0!important}
+/* WorkBuddy contributes its session-account trigger and submenu as siblings. Keep the row
+   flush with the skin's options area instead of wrapping it in the agent-team tile box. */
+.acid-model-team [data-slot]>div:has(.dsm-workbuddy-session-trigger){border:0;padding:0;min-height:0;gap:0;font-size:13px;font-weight:400}
+.acid-model-team .dsm-workbuddy-session-trigger{border-radius:0;color:var(--dsw-alias-label-primary)}
+.acid-model-team .dsm-workbuddy-session-trigger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+/* WorkBuddy's session-account row shown alone in the model catalogue. The host list slot is
+   filtered to its id when supported; on older hosts hide every other entry as a fallback. */
+.acid-model-wb{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--acid-rule)}
+.acid-model-wb:empty,.acid-model-wb:has(>[data-slot]:empty),.acid-model-wb:not(:has(.dsm-workbuddy-session-trigger)){display:none}
+.acid-model-wb [data-slot-item]:not(:has(.dsm-workbuddy-session-trigger)){display:none!important}
+.acid-model-wb .dsm-workbuddy-session-trigger{border-radius:0;color:var(--dsw-alias-label-primary)}
+.acid-model-wb .dsm-workbuddy-session-trigger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+/* WorkBuddy's session-account row belongs to the model catalogue, not the effort panel.
+   The host's list slot can filter to one id but cannot exclude one, so hide that entry when
+   the popover is opened for reasoning effort only. */
+.acid-model-popover[data-acid-effort-only] .acid-model-team [data-slot-item]:has(.dsm-workbuddy-session-trigger){display:none!important}
+.acid-model-popover[data-acid-effort-only] .acid-model-team :is(.dsm-workbuddy-session-trigger,.dsm-workbuddy-session-submenu){display:none!important}
 /* Plugin detail panes (for example agent-team settings) opened from an options row inside the skin panel. */
 .acid-model-pane{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--acid-rule)}
 .acid-model-pane-back{border:0;background:none;padding:0 0 8px;color:var(--acid-accent-display);font:600 12px/1.3 var(--acid-mono);letter-spacing:.06em;cursor:pointer}

@@ -76,16 +76,54 @@ for (const install of [api.installModelControls, api.installCoreControls]) {
     assert.deepEqual(calls, ['load', 'chosen']);
   });
 
-  for (const hasSpec of [true, false]) test(`${install.name} native-first: keep the team outlet and mount beside it (spec: ${hasSpec})`, () => {
+  for (const hasSpec of [true, false]) test(`${install.name} native-first: shadow the model seat and reuse the host-declared options child (spec: ${hasSpec})`, () => {
     const child = 'conversation.input.model.options', native = { kind: 'list', scope: 'session' };
-    const seats = new Map([['conversation.input.model', 'native'], [child, 'agent-team']]);
+    const pane = { kind: 'keyed', scope: 'session' };
+    const seats = new Map([['conversation.input.model', 'native']]);
+    const declared = new Set(hasSpec ? [child, 'conversation.input.model.pane'] : []);
     let dispose;
     const slots = {
       inject: (_key, build) => (dispose = build()),
-      spec: hasSpec ? key => key === child ? native : undefined : undefined,
+      spec: hasSpec ? key => key === child ? native : key === 'conversation.input.model.pane' ? pane : undefined : undefined,
       register(options, Component) {
-        if (options.children?.[child]) throw Error(`slot "${child}" is already declared`);
-        assert.equal(seats.has(options.name), false);
+        // The real SlotCore only walks enumerable own keys when re-declaring children.
+        for (const key of Object.keys(options.children ?? {})) {
+          if (declared.has(key)) throw Error(`slot "${key}" is already declared`);
+          declared.add(key);
+        }
+        seats.set(options.name, { options, Component });
+        return () => { seats.delete(options.name); for (const key of Object.keys(options.children ?? {})) declared.delete(key); };
+      }
+    };
+    install({ inject: (_deps, factory) => factory({ slots }) }, () => ({}));
+    const panel = seats.get('conversation.input.model');
+    assert.equal(panel.options.priority, -100);
+    assert.equal(panel.options.id, 'industrial.model-controls');
+    assert.equal(typeof panel.options.inject, 'function');
+    // The renderer reads entry.children[key] to authorize renderSlot, while the slot core only
+    // enumerates own keys. A host-declared child is exposed read-only (non-enumerable) so the
+    // skin panel keeps its outlet without re-declaring what the host already declared.
+    if (hasSpec) {
+      assert.deepEqual(normalize(panel.options.children[child]), native);
+      assert.deepEqual(Object.keys(panel.options.children), []);
+    } else {
+      assert.deepEqual(normalize(panel.options.children[child]), native);
+      assert.ok(Object.keys(panel.options.children).includes(child));
+    }
+    assert.equal(seats.has('conversation.input.right'), false, 'no duplicate panel beside the host menu');
+    dispose();
+    assert.deepEqual([...seats.keys()], []);
+    assert.deepEqual([...declared], hasSpec ? [child, 'conversation.input.model.pane'] : []);
+  });
+
+  test(`${install.name}: an older registry without spec() falls back to the adjacent seat`, () => {
+    const child = 'conversation.input.model.options';
+    const seats = new Map();
+    let dispose;
+    const slots = {
+      inject: (_key, build) => (dispose = build()),
+      register(options, Component) {
+        for (const key of Object.keys(options.children ?? {})) throw Error(`slot "${key}" is already declared`);
         seats.set(options.name, { options, Component });
         return () => seats.delete(options.name);
       }
@@ -93,13 +131,12 @@ for (const install of [api.installModelControls, api.installCoreControls]) {
     install({ inject: (_deps, factory) => factory({ slots }) }, () => ({}));
     const panel = seats.get('conversation.input.right');
     assert.equal(panel.options.id, 'industrial.model-controls');
-    assert.equal(typeof panel.options.inject, 'function');
     const live = { useSession: read => read({ removed: false }), available: true };
     assert.equal(typeof panel.Component(live).type, 'function');
     assert.equal(panel.Component({ ...live, available: false }), null);
     assert.equal(panel.Component({ useSession: read => read({ removed: true }), available: true }), null);
     dispose();
-    assert.deepEqual([...seats.values()], ['native', 'agent-team']);
+    assert.equal(seats.size, 0);
   });
 
   test(`${install.name}: unrelated registration errors are not treated as duplicate options`, () => {
@@ -223,7 +260,7 @@ for(const mode of ['classic','core-split','core','terminal'])test(`${mode}: flat
     assert.equal(find(panel,n=>n.props.className==='acid-model-trigger').props['aria-expanded'],true);
     if(levels&&mode!=='terminal')assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger').props['aria-expanded'],false);
     if(mode==='terminal')assert.equal(find(panel,n=>n.props.className==='acid-effort-trigger'),undefined,'the field terminal has one trigger');
-    assert.equal(!!find(panel,slot),!levels||mode==='core'||mode==='terminal');
+    assert.equal(!!find(panel,slot),true,'every skin layout keeps the plugin options slot, with or without reasoning levels');
     props.renderSlot=()=>null;
     assert.equal(find(render(),n=>n.children?.includes('models.team')),undefined,'no empty team heading');
     const list=find(panel,n=>n.props.role==='listbox');
@@ -401,4 +438,124 @@ test('the native model key folds beside the skin controls with and without the 0
   assert.ok(css.includes(`:has(.acid-model-controls) + :is(${outlet},:has(>${outlet})){--dsh-composer-model-text-display:none`));
   const disabled = `${outlet} button[aria-haspopup=menu]:disabled`;
   assert.ok(css.includes(`:has(+ ${disabled},+ * > ${disabled}) .acid-model-controls{display:none!important}`));
+});
+
+test('WorkBuddy composer readout is shortened to [@CN-自选]：1,797 without replacing the plugin button', () => {
+  assert.equal(api.workBuddyCreditsLabel('WB CN · 1,797 · 会话首选', 'manual'), '[@CN-自选]：1,797');
+  assert.equal(api.workBuddyCreditsLabel('WB CN · 1,797 · 当前绑定', 'auto'), '[@CN-自选]：1,797');
+  assert.equal(api.workBuddyCreditsLabel('WB AI · 2,345 · 跟随全局', 'follow'), '[@WW-全局]：2,345');
+  assert.equal(api.workBuddyCreditsLabel('WB AI · 1,234', 'follow'), '[@WW-全局]：1,234');
+  assert.equal(api.workBuddyCreditsLabel('WB CN · 不可用 · 跟随全局', 'unavailable'), null);
+  assert.equal(api.workBuddyCreditsLabel('WB CN · 待选择', 'pending'), null);
+  assert.equal(api.workBuddyCreditsLabel('WB CN · 1,797', 'loading'), null);
+  assert.equal(api.workBuddyCreditsLabel('', 'manual'), null);
+});
+
+function workBuddyDom() {
+  const makeButton = (text, mode) => {
+    const attrs = new Map([['data-session-mode', mode]]);
+    const classes = new Set();
+    return { nodeType: 1, textContent: text, classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
+      getAttribute: k => attrs.get(k) ?? null, setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: k => attrs.delete(k),
+      matches: () => false, querySelector: () => null };
+  };
+  const buttons = [];
+  const containers = [{ nodeType: 1, querySelector: () => buttons[0] ?? null }];
+  const observers = [], frames = [];
+  const document = { body: {}, querySelectorAll(sel) {
+    if (sel === '.dsm-workbuddy-composer-credits') return containers;
+    if (sel === '.dsm-workbuddy-composer-credits-trigger') return buttons;
+    return [];
+  } };
+  class MutationObserver { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} disconnect() { this.disconnected = true; } }
+  let api;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8'), {
+    window: { addEventListener() {}, removeEventListener() {}, __ModuleLoader__: { load: mod => { api = mod.factory(() => ({ createElement: (type, props) => ({ type, props }) })); } } },
+    document, MutationObserver, requestAnimationFrame: fn => frames.push(fn), cancelAnimationFrame() {},
+    setTimeout: () => 0, clearTimeout() {}
+  });
+  return { api, buttons, observers, flush() { while (frames.length) frames.shift()(); }, makeButton };
+}
+
+test('WorkBuddy label decorator follows plugin re-renders and cleans up on non-ready or dispose', () => {
+  const dom = workBuddyDom(), button = dom.makeButton('WB CN · 1,797 · 会话首选', 'manual');
+  dom.buttons.push(button);
+  const dispose = dom.api.installWorkBuddyCreditsLabel();
+  assert.equal(button.classList.contains('acid-wb-credit'), true);
+  assert.equal(button.getAttribute('data-acid-wb-label'), '[@CN-自选]：1,797');
+  button.textContent = 'WB AI · 2,345 · 跟随全局';
+  button.setAttribute('data-session-mode', 'follow');
+  dom.observers[0].cb([{ type: 'characterData', target: button }]);
+  dom.flush();
+  assert.equal(button.getAttribute('data-acid-wb-label'), '[@WW-全局]：2,345');
+  button.textContent = 'WB CN · 不可用 · 跟随全局';
+  button.setAttribute('data-session-mode', 'unavailable');
+  dom.observers[0].cb([{ type: 'characterData', target: button }]);
+  dom.flush();
+  assert.equal(button.classList.contains('acid-wb-credit'), false);
+  assert.equal(button.getAttribute('data-acid-wb-label'), null);
+  button.textContent = 'WB CN · 1,797 · 会话首选';
+  button.setAttribute('data-session-mode', 'manual');
+  dom.observers[0].cb([{ type: 'characterData', target: button }]);
+  dom.flush();
+  assert.equal(button.getAttribute('data-acid-wb-label'), '[@CN-自选]：1,797');
+  dispose();
+  assert.equal(dom.observers[0].disconnected, true);
+  assert.equal(dom.observers[1].disconnected, true);
+  assert.equal(button.classList.contains('acid-wb-credit'), false);
+  assert.equal(button.getAttribute('data-acid-wb-label'), null);
+});
+
+test('WorkBuddy integration is inert when the plugin is not installed', () => {
+  const dom = workBuddyDom();
+  const dispose = dom.api.installWorkBuddyCreditsLabel();
+  assert.doesNotThrow(() => dom.flush());
+  dispose();
+  assert.equal(dom.observers[0].disconnected, true);
+  assert.equal(dom.observers[1].disconnected, true);
+  assert.equal(dom.api.workBuddyCreditsLabel('', 'manual'), null);
+});
+
+test('classic and core-split model catalogues request only the WorkBuddy account row', () => {
+  for (const mode of ['classic', 'core-split']) {
+    const r = openPanel(mode, true);
+    let seen, calls = 0;
+    r.props.renderSlot = (key, props, opts) => {
+      if (key === 'conversation.input.model.options') { calls++; seen = { key, props, opts }; }
+      return { type: 'slot', props: { ...props, key } };
+    };
+    r.render();
+    assert.ok(seen, `${mode}: options slot rendered with reasoning levels`);
+    assert.equal(calls, 1, `${mode}: the model catalogue renders one filtered options slot`);
+    assert.deepEqual(normalize(seen.opts), { only: 'workbuddy-session-account' });
+    assert.equal(seen.props.locked, false);
+    assert.equal(typeof seen.props.dismiss, 'function');
+    assert.equal(typeof seen.props.reportFailure, 'function');
+    assert.equal(typeof seen.props.openPane, 'function');
+    assert.equal(r.find(r.render(), n => n.props['data-acid-effort-only']), undefined,
+      `${mode}: the model catalogue is not marked as an effort-only popover`);
+    assert.equal(r.find(r.render(), n => n.children?.includes('models.team')), undefined,
+      `${mode}: the agent-team heading stays out of the model catalogue`);
+    const effort = openPanel(mode, true, 'effort');
+    const full = [];
+    effort.props.renderSlot = (key, props, opts) => { full.push(opts); return { type: 'slot', props: { ...props, key } }; };
+    effort.render();
+    assert.equal(full.length, 1);
+    assert.equal(full[0], undefined, `${mode}: the effort panel still renders the full options slot`);
+    assert.equal(effort.find(effort.render(), n => n.props['data-acid-effort-only'] !== undefined)?.props['data-acid-effort-only'], '',
+      `${mode}: the effort panel marks WorkBuddy's account row as hidden`);
+  }
+});
+
+test('the WorkBuddy composer label CSS ships in the bundle and is installed by apply', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../src/model-controls.css'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '../src/client.js'), 'utf8');
+  const bundle = fs.readFileSync(path.join(__dirname, '../lib/client.js'), 'utf8');
+  assert.ok(css.includes('.dsm-workbuddy-composer-credits-trigger.acid-wb-credit::after{content:attr(data-acid-wb-label)'));
+  assert.ok(css.includes('.acid-model-wb [data-slot-item]:not(:has(.dsm-workbuddy-session-trigger)){display:none!important}'),
+    'older hosts without the list-slot filter still hide non-WorkBuddy rows in the catalogue');
+  assert.ok(css.includes('.acid-model-popover[data-acid-effort-only] .acid-model-team [data-slot-item]:has(.dsm-workbuddy-session-trigger){display:none!important}'),
+    'the effort-only popover hides the WorkBuddy account row');
+  assert.ok(client.includes('ctx.effect(installWorkBuddyCreditsLabel'));
+  assert.ok(bundle.includes('data-acid-wb-label'));
 });

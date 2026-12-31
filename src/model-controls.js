@@ -53,6 +53,100 @@ function modelPopoverPlacement(anchor, panel, viewport, inset = 12) {
     top: useAbove ? Math.max(inset, anchor.top - gap - height) : anchor.bottom + gap };
 }
 
+// WorkBuddy's composer readout is rendered by the plugin as "WB CN · 1,797 · 会话首选".
+// Keep the plugin's button and click handler, but replace only its visible text with the
+// shorter [@CN-自选]：1,797 form so the composer row does not collapse the model button.
+function workBuddyCreditsLabel(text, mode) {
+  if (typeof text !== 'string') return null;
+  const match = text.trim().match(/^WB\s+(CN|AI)\s*·\s*([^·]+?)(?:\s*·\s*.*)?$/u);
+  if (!match) return null;
+  const modeLabel = mode === 'manual' || mode === 'auto' ? '自选' : mode === 'follow' ? '全局' : null;
+  if (!modeLabel) return null;
+  const value = match[2].trim();
+  if (!/^[\d,]+(?:\.\d+)?$/u.test(value)) return null;
+  return `[${match[1] === 'CN' ? '@CN' : '@WW'}-${modeLabel}]：${value}`;
+}
+
+// The plugin re-renders the readout on account/balance changes. Decorate the existing DOM
+// button instead of owning a copy, so its panel, keyboard handling and accessibility stay intact.
+function installWorkBuddyCreditsLabel() {
+  if (typeof document === 'undefined' || !document.body || typeof MutationObserver === 'undefined') return () => {};
+  const selector = '.dsm-workbuddy-composer-credits-trigger';
+  const containerSelector = '.dsm-workbuddy-composer-credits';
+  const query = value => {
+    try { return Array.from(document.querySelectorAll?.(value) ?? []); } catch { return []; }
+  };
+  const previousAria = new WeakMap();
+  const observed = new Set();
+  let pending = null;
+  const clean = node => {
+    node.classList.remove('acid-wb-credit');
+    node.removeAttribute('data-acid-wb-label');
+    if (previousAria.has(node)) {
+      const previous = previousAria.get(node);
+      if (previous === null) node.removeAttribute('aria-label');
+      else node.setAttribute('aria-label', previous);
+      previousAria.delete(node);
+    }
+  };
+  // React owns the readout's text and re-renders it on balance/account changes, so follow the
+  // credit pill itself. Watching the whole body for text would turn every streamed token into
+  // a DOM query; the body observer only notices a credit pill being mounted or removed.
+  const pillObserver = new MutationObserver(records => {
+    if (records.some(record => record.type === 'attributes' || record.type === 'characterData' ||
+      record.addedNodes?.length || record.removedNodes?.length)) schedule();
+  });
+  const hasPill = node => node?.nodeType === 1 &&
+    (node.matches?.(containerSelector) || node.querySelector?.(containerSelector));
+  const bodyObserver = new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes || [], ...record.removedNodes || []].some(hasPill))) schedule();
+  });
+  function schedule() {
+    if (pending !== null) return;
+    if (typeof requestAnimationFrame === 'function') pending = requestAnimationFrame(sync);
+    else pending = setTimeout(sync, 0);
+  }
+  function sync() {
+    pending = null;
+    const containers = query(containerSelector);
+    // A session switch unmounts the previous pill. Stop observing nodes that left the page so
+    // long-lived sessions do not retain every composer they ever rendered.
+    if ([...observed].some(container => !containers.includes(container))) {
+      pillObserver.disconnect();
+      observed.clear();
+    }
+    for (const container of containers) {
+      if (observed.has(container)) continue;
+      observed.add(container);
+      pillObserver.observe(container, { childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['data-session-mode'] });
+    }
+    for (const node of query(selector)) {
+      const label = workBuddyCreditsLabel(node.textContent ?? '', node.getAttribute('data-session-mode'));
+      if (!label) { clean(node); continue; }
+      if (!node.classList.contains('acid-wb-credit')) node.classList.add('acid-wb-credit');
+      if (node.getAttribute('data-acid-wb-label') !== label) node.setAttribute('data-acid-wb-label', label);
+      if (!previousAria.has(node)) previousAria.set(node, node.getAttribute('aria-label'));
+      if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
+    }
+  }
+  const onAccountChange = () => schedule();
+  bodyObserver.observe(document.body, { childList: true, subtree: true });
+  window?.addEventListener?.('dsh-connect-workbuddy:session-account-changed', onAccountChange);
+  sync();
+  return () => {
+    bodyObserver.disconnect();
+    pillObserver.disconnect();
+    window?.removeEventListener?.('dsh-connect-workbuddy:session-account-changed', onAccountChange);
+    if (pending !== null) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(pending);
+      else clearTimeout(pending);
+      pending = null;
+    }
+    for (const node of query(selector)) clean(node);
+  };
+}
+
 function ModelGlyph({ kind = 'model' }) {
   if (kind === 'effort') return h('span', { className: 'acid-reason-bars', 'aria-hidden': true }, ...[0,1,2].map(i => h('i', { key: i })));
   return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.2, 'aria-hidden': true },
@@ -260,8 +354,18 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     return slot && h('div', { className:'acid-model-team' },
       h('div', { className: 'acid-model-section' }, h('span', null, targetEffort ? '02' : '01'), t('models.team')), slot);
   };
+  // WorkBuddy registers its session-account entry in the shared options slot, but it belongs
+  // in the model catalogue too. Render only that entry here so the agent-team row stays with
+  // the effort slider. The host list slot filters by id; older hosts are handled by CSS.
+  const workBuddyRow = () => {
+    if (typeof renderSlot !== 'function') return null;
+    const slot = renderSlot('conversation.input.model.options',
+      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)), openPane:next=>setPane(next) },
+      { only:'workbuddy-session-account' });
+    return slot && h('div', { className:'acid-model-wb' }, slot);
+  };
   const modal = open ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': targetEffort ? t('models.effortTitle') : t('models.title'), 'aria-modal': false,
-    className: 'acid-model-popover', onKeyDown: onKey,
+    className: 'acid-model-popover', 'data-acid-effort-only': targetEffort ? '' : undefined, onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
     h('header', { className: 'acid-model-popover-head' }, h('span', null, targetEffort ? 'RSN.EFRT / AGNT.COOP' : 'RGD.MDL.CTLG'),
       h('h2', null, targetEffort ? t('models.effortTitle') : t('models.title')),
@@ -308,6 +412,9 @@ function IndustrialModelControls({ locked, available, directory, load, select, t
     optionsRow(),
     ] : []),
     // @endfork
+    // The model catalogue shows only WorkBuddy's session-account row; the agent-team row stays
+    // in the effort panel whenever there is an effort chip to reach it.
+    ...(!targetEffort && snapshot.effortLabel !== undefined ? [workBuddyRow()] : []),
     (error || state.error) ? h('div', { className:'acid-model-error', role:'alert' }, error || state.error,
       h('button',{type:'button',disabled:busy,onClick:()=>{setError('');load();}},t('models.retry'))) : null,
     pane && typeof renderSlot === 'function' ? h('div', { className:'acid-model-pane' }, h('button', { type:'button', className:'acid-model-pane-back', onClick:()=>setPane(null) }, '← ', t('models.back')), renderSlot('conversation.input.model.pane', { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }, { entryKey:pane.key })) : null,
@@ -344,23 +451,31 @@ function installModelControls(ctx, useAppearance, Panel = IndustrialModelControl
     };
     slots.inject(model, () => {
       // @fork model-options-owner — issue #25
-      // Priority shadows a single seat, NOT its child declarations. When the native selector
-      // already owns options, leave its team rows and detail panes reachable and mount beside it.
-      const besideNative = () => slots.inject('conversation.input.right', () => slots.register({
-        ...registration, name:'conversation.input.right', order:100
-      }, props => {
-        const removed = props.useSession(session => session.removed);
-        return removed || !props.available ? null : h(Panel, props);
-      }));
-      if (slots.spec?.(options)) return besideNative();
+      // Priority shadows a single seat, NOT its child declarations. When the host (or a plugin)
+      // already declared the options / pane children, keep them in place and hand our panel a
+      // children table that exposes them read-only: the slot core enumerates only our own keys
+      // (so it never tries to re-declare them), while the renderer still sees them as ours and
+      // injects renderSlot. That lets the skin own the model seat again — no second native key —
+      // and the panel keeps the team / plugin option rows and detail panes working.
+      const childSpecs = { [options]:{kind:'list',scope:'session'}, [model+'.pane']:{kind:'keyed',scope:'session'} };
+      const children = {};
+      for (const [key, spec] of Object.entries(childSpecs)) {
+        if (slots.spec?.(key)) Object.defineProperty(children, key, { get: () => spec, enumerable: false, configurable: true });
+        else children[key] = spec;
+      }
+      const skinRegistration = { ...registration, name:model, priority:-100, children };
       try {
-        return slots.register({ ...registration, name:model, priority:-100,
-          children:{[options]:{kind:'list',scope:'session'},[model+'.pane']:{kind:'keyed',scope:'session'}}
-        }, Panel);
+        return slots.register(skinRegistration, Panel);
       } catch (error) {
-        // Older registries may expose register/inject only. Never swallow other setup failures.
-        if (!error?.message?.includes(`slot "${options}" is already declared`)) throw error;
-        return besideNative();
+        // A registry without spec() (or one that still enumerates inherited children) cannot
+        // share the host's declarations. Never swallow other setup failures.
+        if (!/slot "conversation\.input\.model\.(options|pane)" is already declared/.test(error?.message ?? '')) throw error;
+        return slots.inject('conversation.input.right', () => slots.register({
+          ...registration, name:'conversation.input.right', order:100
+        }, props => {
+          const removed = props.useSession(session => session.removed);
+          return removed || !props.available ? null : h(Panel, props);
+        }));
       }
       // @endfork
     });

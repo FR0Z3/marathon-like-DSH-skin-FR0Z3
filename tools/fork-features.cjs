@@ -161,8 +161,8 @@ const FORK_FEATURES = [
     summary: '单一模型槽注册内按设置即时切换皮肤布局；切到宿主原生三合一时保留上一个皮肤布局直到重启',
   },
   {
-    id: 'model-options-owner', file: 'src/model-controls.js', marker: 'if (slots.spec?.(options)) return besideNative();', upstream: 'no', restore: '3ffb98a',
-    summary: '原生面板已占用选项子槽时改挂邻槽，保留团队与详情入口',
+    id: 'model-options-owner', file: 'src/model-controls.js', marker: "slots.inject('conversation.input.right', () => slots.register({", upstream: 'no', restore: '3ffb98a',
+    summary: '宿主或插件已声明 options/pane 子槽时，皮肤仍在模型槽位注册面板，只把自己的子槽声明为可枚举，宿主已声明的以只读 getter 借给 renderSlot',
   },
   {
     id: 'terminal-trigger',

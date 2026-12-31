@@ -646,6 +646,12 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
   const optionsRow = () => typeof renderSlot !== 'function' ? null
     : h('div', { className:'acid-model-team' }, renderSlot('conversation.input.model.options',
       { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)), openPane:next=>setPane(next) }));
+  // The model catalogue side of a split only carries WorkBuddy's session-account entry; the
+  // agent-team row stays beside the effort core, which is where the plugin registered it.
+  const workBuddyRow = () => typeof renderSlot !== 'function' ? null
+    : h('div', { className:'acid-model-wb' }, renderSlot('conversation.input.model.options',
+      { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)), openPane:next=>setPane(next) },
+      { only:'workbuddy-session-account' }));
   // @fork model-pane — the host's agent-team pane is registered on the keyed child slot; open it inside this popover.
   const paneContent = () => pane && typeof renderSlot === 'function'
     ? h('div', { className:'acid-model-pane' }, renderSlot('conversation.input.model.pane', { locked:disabled, dismiss:()=>close(true), reportFailure:message=>setError(String(message)) }, { entryKey:pane.key }))
@@ -671,7 +677,7 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     ? CoreBlock({ levels:snapshot.levels, shownIndex:Math.max(0,shownIndex), nearest:visual.nearest, landed:snapshot.index, motion, coreRef, triggerRef:effortButton, rangeRef:range, rangeProps, label:label ?? t('models.none') })
     : h('p', { className:'acid-model-notice' }, t('models.none'));
   const coreModal = open && !terminalMode ? h('section', { ref: panel, id, role: 'dialog', 'aria-label': effortOnly ? t('models.effortTitle') : t('models.coreTitle'), 'aria-modal': false,
-    className: 'acid-model-popover', 'data-panel': effortOnly ? 'core' : 'loadout', onKeyDown: onKey,
+    className: 'acid-model-popover', 'data-panel': effortOnly ? 'core' : 'loadout', 'data-acid-effort-only': effortOnly ? '' : undefined, onKeyDown: onKey,
     style: position ? { ...position, visibility: 'visible' } : { visibility: 'hidden', top: 0, left: 0 } },
     h('header', { className: 'acid-model-popover-head', 'data-gl-row': '' }, glText(effortOnly ? 'RSN.EFRT / AGNT.COOP' : 'RGD.MDL.CTLG', { className:'acid-model-eyebrow' }), h('h2', null, effortOnly ? t('models.effortTitle') : t('models.coreTitle')),
       h('button', { type:'button', className:'acid-model-close', onClick:()=>close(true), 'aria-label': t('models.close') }, '×')),
@@ -699,6 +705,9 @@ function CorePanel({ locked, available, directory, load, select, t, renderSlot, 
     // @fork core-team-fallback — no chip means the catalog owns the options slot.
     showEffort || snapshot.effortLabel === undefined ? optionsRow() : null,
     // @endfork
+    // The WorkBuddy session-account row shares this slot; show only it in the catalogue side of
+    // the split, leaving the agent-team row beside the effort core.
+    !showEffort && snapshot.effortLabel !== undefined ? workBuddyRow() : null,
     pane ? h('div', { className:'acid-model-pane' }, h('button', { type:'button', className:'acid-model-pane-back', onClick:()=>setPane(null) }, '← ', t('models.back')), paneContent()) : null,
     h('footer', { className:'acid-model-note', role:'status', 'data-gl-row':'' }, glText('DSH CORE', { className:'acid-model-note-code', 'aria-hidden':true }), h('span', null, busy ? t('models.saving') : t('models.next')))) : null;
   const providerName = snapshot.group?.name ?? state.current?.provider;
