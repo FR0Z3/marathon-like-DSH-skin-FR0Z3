@@ -76,15 +76,14 @@ for (const install of [api.installModelControls, api.installCoreControls]) {
     assert.deepEqual(calls, ['load', 'chosen']);
   });
 
-  for (const hasSpec of [true, false]) test(`${install.name} native-first: keep only the host 3-in-1 menu when the options child is already declared (spec: ${hasSpec})`, () => {
+  for (const hasSpec of [true, false]) test(`${install.name} native-first: keep the team outlet and mount beside it (spec: ${hasSpec})`, () => {
     const child = 'conversation.input.model.options', native = { kind: 'list', scope: 'session' };
     const seats = new Map([['conversation.input.model', 'native'], [child, 'agent-team']]);
-    let dispose; const names = [];
+    let dispose;
     const slots = {
       inject: (_key, build) => (dispose = build()),
       spec: hasSpec ? key => key === child ? native : undefined : undefined,
       register(options, Component) {
-        names.push(options.name);
         if (options.children?.[child]) throw Error(`slot "${child}" is already declared`);
         assert.equal(seats.has(options.name), false);
         seats.set(options.name, { options, Component });
@@ -92,9 +91,13 @@ for (const install of [api.installModelControls, api.installCoreControls]) {
       }
     };
     install({ inject: (_deps, factory) => factory({ slots }) }, () => ({}));
-    assert.deepEqual(names, hasSpec ? [] : ['conversation.input.model']);
-    assert.equal(seats.has('conversation.input.right'), false, 'no duplicate panel beside the host menu');
-    assert.deepEqual([...seats.keys()], ['conversation.input.model', child]);
+    const panel = seats.get('conversation.input.right');
+    assert.equal(panel.options.id, 'industrial.model-controls');
+    assert.equal(typeof panel.options.inject, 'function');
+    const live = { useSession: read => read({ removed: false }), available: true };
+    assert.equal(typeof panel.Component(live).type, 'function');
+    assert.equal(panel.Component({ ...live, available: false }), null);
+    assert.equal(panel.Component({ useSession: read => read({ removed: true }), available: true }), null);
     dispose();
     assert.deepEqual([...seats.values()], ['native', 'agent-team']);
   });
